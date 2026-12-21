@@ -1,6 +1,6 @@
 /* The thick highlight border marking each stop's popup control.
  * Design: visual-design-design.md § Clickable popup controls
- * @spec VISUAL-CLICK-001, VISUAL-COLOR-004 */
+ * @spec VISUAL-CLICK-001, VISUAL-CLICK-004, VISUAL-CLICK-005, VISUAL-COLOR-004 */
 [data-popup-control] {
   appearance: none;
   background: none;
@@ -20,4 +20,12 @@
   height: 2.25rem;
   font-size: 1.25rem;
   line-height: 1;
+}
+
+/* In full motion the border pulses, the same grow-and-fade as the calendar's "learn more"
+ * outline; in reduced motion it stays steady. */
+html[data-mode='full'] [data-popup-control] { animation: popup-control-pulse 1.6s ease-in-out infinite; }
+@keyframes popup-control-pulse {
+  0%, 100% { outline-offset: 4px; outline-width: 4px; }
+  50% { outline-offset: 10px; outline-width: 1px; }
 }

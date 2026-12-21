@@ -3,7 +3,6 @@
 
 html, body { margin: 0; }
 html {
-  overscroll-behavior: none;
   scrollbar-gutter: stable;
   background: var(--background);
   color: var(--ink);

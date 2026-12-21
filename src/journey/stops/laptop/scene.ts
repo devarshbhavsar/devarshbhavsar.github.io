@@ -47,8 +47,9 @@ function render(progress: number) {
   if (!start) return;
   const k = progress >= ZOOM_END ? 0 : 1 - easeOut(progress / ZOOM_END);
   section.dataset.zoom = progress >= ZOOM_END ? 'rest' : progress > 0 ? 'moving' : 'start';
-  object.style.transform =
-    k === 0 ? '' : `translate(${start.dx * k}px, ${start.dy * k}px) scale(${1 + (start.scale - 1) * k})`;
+  // The transform stays set even at rest (scale 1): removing it on the last frame makes Safari
+  // re-render the device, which shows as a flicker just as it settles.
+  object.style.transform = `translate(${start.dx * k}px, ${start.dy * k}px) scale(${1 + (start.scale - 1) * k})`;
 }
 
 export const scene: StopScene = {

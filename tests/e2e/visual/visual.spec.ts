@@ -76,12 +76,41 @@ test.describe('popup controls', () => {
     const blue = await tokenRgb(page, 'highlight');
     for (const id of WITH_POPUP) {
       const style = await control(page, id).evaluate((el) => {
+        // Read the border at the start of its pulse (VISUAL-CLICK-004), where it is at full thickness.
+        for (const a of el.getAnimations()) { a.pause(); a.currentTime = 0; }
         const s = getComputedStyle(el);
         return { color: s.outlineColor, width: parseFloat(s.outlineWidth), outline: s.outlineStyle };
       });
       expect(style.outline, id).not.toBe('none');
       expect(style.color, id).toBe(blue);
       expect(style.width, id).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  const pulsing = (page: Page, id: StopId) =>
+    control(page, id).evaluate((el) => el.getAnimations().some((a) => a.playState === 'running'));
+
+  // @spec VISUAL-CLICK-004
+  test('in full motion, every shown popup control’s border pulses, even after a popup has been opened', async ({ page }) => {
+    await passBothGates(page);
+    for (const id of WITH_POPUP) {
+      await goTo(page, id);
+      expect(await pulsing(page, id), id).toBe(true);
+    }
+    await goTo(page, 'laptop');
+    await control(page, 'laptop').click();
+    await page.keyboard.press('Escape');
+    expect(await pulsing(page, 'laptop'), 'after a popup').toBe(true);
+  });
+
+  // @spec VISUAL-CLICK-005
+  test('in reduced motion, popup control borders are steady', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await passBothGates(page);
+    for (const id of WITH_POPUP) {
+      expect(await pulsing(page, id), id).toBe(false);
+      const style = await control(page, id).evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(style, id).not.toBe('none');
     }
   });
 

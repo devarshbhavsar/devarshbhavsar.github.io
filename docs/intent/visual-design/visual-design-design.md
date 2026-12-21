@@ -61,7 +61,7 @@ A single line in `ink`, the same weight as object outlines, runs through the who
 
 ## Clickable popup controls
 
-Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick highlight border in `highlight` around its outline, so every popup control reads the same way. The first clickable object of the journey, the laptop, also shows a "tap for more" hint until the visitor has opened any popup.
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady. The first clickable object of the journey, the laptop, also shows a "tap for more" hint until the visitor has opened any popup.
 
 The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` until the visitor activates it (see `../journey/calendar/calendar-design.md`).
 
@@ -84,7 +84,7 @@ Both are free, open-licence fonts, served from the site itself rather than a fon
 
 ## Motion
 
-Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. The one loop is the pulse around the calendar's "learn more", which marks the journey's first action and ends when the visitor activates it. The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
+Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. The one loop is the highlight pulse that marks what can be clicked: around the calendar's "learn more" until the visitor activates it, and around each popup control's border. The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
 
 ## The calendar app
 
@@ -104,6 +104,7 @@ Every object is drawn as an inline SVG whose fills and strokes use the color rol
 
 | Decision | Alternatives considered | Rationale |
 |---|---|---|
+| Popup control borders pulse in full motion, with the same pulse as the "learn more" outline. | A steady border; pulsing only until the visitor opens a popup. | One pulse for everything clickable makes the marker read the same everywhere. |
 | Cartoon objects in a clean children's-book style, after Devarsh's reference laptop. | Printed paper objects on a paper surface; a blueprint drawing; transit signage; soft toy-like shapes; hand-drawn doodles. | Objects that are clearly a laptop, a phone, an S3 bucket, a pipeline, an LLM tell the story at a glance, and the calm outlined style feels hand-made rather than generated. |
 | The calendar app is layered: a `chrome` frame with a `surface` calendar card, and its own item colors (`teal`, `violet`). | A single flat surface with ink gridlines; copying a familiar calendar product's palette and controls. | A layered, color-coded app reads as a real product at a glance, which flat lines did not. Its own palette keeps it original, and leaving out non-working controls keeps every visible control honest. |
 | Two looks: a crisp calendar app for the landing page, cartoon objects for the rest. | Cartoon throughout; everything drawn in one printed-ink style. | The landing page should feel like a real app the visitor recognizes before the journey begins; zooming out to reveal it on a cartoon laptop is the bridge between the two looks. |

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   openJourney, stop, scrollY, stopTop, stopMaxScroll, settle, sampleScroll, gestureScroll,
-  completeCalendar, completeChat, passBothGates, expectNear, progress,
+  completeCalendar, completeChat, passBothGates, expectNear,
 } from '../helpers';
 
 async function reachChat(page: import('@playwright/test').Page) {
@@ -148,13 +148,20 @@ test.describe('completing gates', () => {
 
   // @spec JOURNEY-FLOW-GATE-006
   test('in full motion, completing the calendar gate smoothly scrolls to where the laptop settles', async ({ page }) => {
-    await openJourney(page);
-    await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
-    const samples = await sampleScroll(page, 600);
-    const final = await settle(page);
-    expect(await progress(page, 'laptop'), 'lands where the device settles').toBeCloseTo(0.6, 2);
-    const intermediate = new Set(samples.filter((y) => y > 0 && y < final));
-    expect(intermediate.size, 'smooth, not a jump').toBeGreaterThanOrEqual(3);
+    // 844 tall: the landing point falls between whole pixels.
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await openJourney(page);
+      await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
+      const samples = await sampleScroll(page, 600);
+      const final = await settle(page);
+      const top = await stopTop(page, 'laptop');
+      const settlePoint = top + 0.6 * ((await stopMaxScroll(page, 'laptop')) - top);
+      expect(final, `reaches the settle point at ${size.height}`).toBeGreaterThanOrEqual(settlePoint);
+      expect(final - settlePoint, `lands at the settle point at ${size.height}`).toBeLessThan(2);
+      const intermediate = new Set(samples.filter((y) => y > 0 && y < final));
+      expect(intermediate.size, 'smooth, not a jump').toBeGreaterThanOrEqual(3);
+    }
   });
 
   // @spec JOURNEY-FLOW-GATE-020

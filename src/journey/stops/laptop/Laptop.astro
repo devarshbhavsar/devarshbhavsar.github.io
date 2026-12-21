@@ -1,7 +1,7 @@
 ---
 // Stop 2: the calendar zooms out to reveal it on a laptop, or a phone on tall screens.
 // Design: docs/intent/journey/laptop/laptop-design.md
-// @spec JOURNEY-LAPTOP-SCREEN-001, JOURNEY-LAPTOP-SCREEN-003, JOURNEY-LAPTOP-ZOOM-003, JOURNEY-LAPTOP-ZOOM-004, JOURNEY-LAPTOP-ZOOM-006, JOURNEY-LAPTOP-ZOOM-007, JOURNEY-LAPTOP-MODE-001
+// @spec JOURNEY-LAPTOP-LAYOUT-001, JOURNEY-LAPTOP-LAYOUT-002, JOURNEY-LAPTOP-TEXT-001, JOURNEY-LAPTOP-TEXT-002, JOURNEY-LAPTOP-TEXT-003, JOURNEY-LAPTOP-SCREEN-001, JOURNEY-LAPTOP-SCREEN-003, JOURNEY-LAPTOP-ZOOM-003, JOURNEY-LAPTOP-ZOOM-004, JOURNEY-LAPTOP-ZOOM-006, JOURNEY-LAPTOP-ZOOM-007, JOURNEY-LAPTOP-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import Device from '../../devices/Device.astro';
@@ -24,8 +24,8 @@ const popupId = 'popup-laptop';
         </span>
       </button>
       <div class="laptop-text" data-floating-text>
-        <h2 id="stop-laptop-label">{text.label}</h2>
-        <p>{text.line}</p>
+        <h2 id="stop-laptop-label" data-laptop-title>{text.label}</h2>
+        <p data-laptop-subtitle>{text.line}</p>
         <span data-hint>{content.ui.tapForMore}</span>
       </div>
     </div>
@@ -34,20 +34,24 @@ const popupId = 'popup-laptop';
 </StopSection>
 
 <style is:global>
-  /* The device sits centered; the floating text takes the space beside it
-     (or below it on a tall screen). */
+  /* A laptop rests beside its floating text, the pair centered together; a phone
+     rests centered with its text below. */
   .laptop-stage { display: block; padding: 0; overflow: clip; }
   .laptop-scene {
     position: relative; z-index: 1; height: 100%; min-height: 100vh; box-sizing: border-box;
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 2rem 1rem;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 2.5rem; row-gap: 1.5rem;
+    padding: 2rem 1rem;
   }
-  .laptop-scene .device-control { grid-column: 2; padding: 0; border-radius: 0.75rem; }
+  .laptop-scene .device-control { flex: none; padding: 0; border-radius: 0.75rem; }
   .laptop-scene .device-object { display: block; width: auto; will-change: transform; }
-  .laptop-scene .laptop-text { grid-column: 3; justify-self: start; margin-left: 2rem; }
+  .laptop-scene .laptop-text { flex: 0 1 18rem; min-width: 10rem; }
+  .laptop-scene .laptop-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .laptop-scene .laptop-text p { font-size: 1rem; }
   @media (max-aspect-ratio: 999/1000) {
-    .laptop-scene { grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; justify-items: center; }
+    .laptop-scene { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; justify-items: center; }
     .laptop-scene .device-control { grid-column: 1; grid-row: 2; }
-    .laptop-scene .laptop-text { grid-column: 1; grid-row: 3; align-self: start; margin: 1.5rem 0 0; text-align: center; }
+    .laptop-scene .laptop-text { grid-column: 1; grid-row: 3; align-self: start; margin: 1.5rem 0 0; text-align: center; min-width: 0; }
+    .laptop-scene .laptop-text h2 { font-size: 1.375rem; }
   }
 
   /* In full motion the stop's stretch begins on the calendar's screen. Its stage covers
@@ -59,7 +63,13 @@ const popupId = 'popup-laptop';
   html[data-mode='full'] section[data-stop='laptop']:not([data-zoom='moving'], [data-zoom='rest']) .laptop-stage { visibility: hidden; }
 
   /* While the device is zooming, only the device shows. @spec JOURNEY-LAPTOP-ZOOM-004 */
-  section[data-zoom='moving'] .laptop-text { visibility: hidden; }
-  section[data-zoom='moving'] .device-control { outline: none; }
-  section[data-zoom='moving'] .device-control:focus-visible { outline: none; }
+  section[data-zoom='moving'] .laptop-text { visibility: hidden; opacity: 0; }
+  section[data-zoom='moving'] .device-control,
+  section[data-zoom='moving'] .device-control:focus-visible { outline-color: transparent; }
+
+  /* As the device settles they fade in, and fade out when the visitor scrolls back into the
+     zoom-out. Visibility switches at the start of a fade in and the end of a fade out.
+     @spec JOURNEY-LAPTOP-ZOOM-008 */
+  .laptop-text { transition: opacity 0.3s ease-out, visibility 0.3s; }
+  .laptop-scene .device-control { transition: outline-color 0.3s ease-out; }
 </style>

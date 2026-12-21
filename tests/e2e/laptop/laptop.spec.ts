@@ -5,6 +5,7 @@ import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, ex
  * Laptop stop markers (beyond those in helpers.ts):
  *   [data-device="laptop"|"phone"]   the two device drawings; only one shows at a time
  *   [data-device-screen]             the device's screen area, holding the calendar copy
+ *   [data-laptop-title], [data-laptop-subtitle]   the floating text's title and the line below it
  */
 
 const TODAY = new Date(2026, 11, 20, 10, 0, 0);
@@ -166,6 +167,33 @@ test.describe('the zoom-out', () => {
     expect(hit, 'the device is on top').toBe(true);
   });
 
+  // @spec JOURNEY-LAPTOP-ZOOM-008
+  test('as the device settles, its text, hint and border fade in over 0.2 to 0.4 seconds', async ({ page }) => {
+    await open(page, { size: { width: 1280, height: 800 } });
+    await at(page, 0.5);
+    const top = await stopTop(page, 'laptop');
+    const max = await stopMaxScroll(page, 'laptop');
+    // Cross into the rest and sample the text's opacity on every frame until it is fully shown.
+    const samples: [number, number][] = await page.evaluate(async (y) => {
+      const text = document.querySelector('#laptop [data-floating-text]')!;
+      const out: [number, number][] = [];
+      window.scrollTo(0, y);
+      const t0 = performance.now();
+      while (performance.now() - t0 < 800) {
+        await new Promise(requestAnimationFrame);
+        out.push([performance.now() - t0, parseFloat(getComputedStyle(text).opacity)]);
+      }
+      return out;
+    }, Math.ceil(top + 0.7 * (max - top)));
+    const partial = samples.filter(([, o]) => o > 0.05 && o < 0.95);
+    expect(partial.length, 'fades rather than switching').toBeGreaterThanOrEqual(3);
+    const done = samples.find(([, o]) => o >= 0.99)![0];
+    expect(done).toBeGreaterThanOrEqual(150);
+    expect(done).toBeLessThanOrEqual(450);
+    const controlFade = await lap(page).locator('[data-popup-control]').evaluate((el) => getComputedStyle(el).transitionProperty);
+    expect(controlFade, 'border fades too').toMatch(/outline-color|all/);
+  });
+
   // @spec JOURNEY-LAPTOP-ZOOM-005
   test('scrolling down from the calendar starts the zoom-out without the calendar on screen sliding up', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
@@ -216,7 +244,7 @@ test.describe('the zoom-out', () => {
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-003
-  test('from 60% on, the device rests centered at about half size', async ({ page }) => {
+  test('from 60% on, the device rests still at about half size', async ({ page }) => {
     for (const [size, kind] of [[{ width: 1280, height: 800 }, 'laptop'], [{ width: 390, height: 844 }, 'phone']] as const) {
       await open(page, { size });
       const boxes = [];
@@ -230,10 +258,21 @@ test.describe('the zoom-out', () => {
       }
       const v = await viewport(page);
       const b = boxes[0];
-      await expectNear(b.x + b.width / 2, v.w / 2, 2, `${kind} centered`);
       const share = kind === 'laptop' ? b.width / v.w : b.height / v.h;
       expect(share, `${kind} about half`).toBeGreaterThanOrEqual(0.4);
       expect(share, `${kind} about half`).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  // @spec JOURNEY-LAPTOP-ZOOM-003
+  test('a resize at rest keeps the device at rest, its text still shown', async ({ page }) => {
+    await open(page, { size: { width: 1288, height: 690 } });
+    // 311 tall: 0.6 of the stretch falls between whole pixels.
+    for (const height of [311, 527, 690]) {
+      await page.setViewportSize({ width: 1288, height });
+      await settle(page, 300);
+      await expect(lap(page), `at ${height}`).toHaveAttribute('data-zoom', 'rest');
+      await expect(lap(page).locator('[data-floating-text]'), `at ${height}`).toBeVisible();
     }
   });
 
@@ -241,14 +280,82 @@ test.describe('the zoom-out', () => {
   test('below 60% the floating text, hint and highlight border are hidden; at rest they show', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
     const control = lap(page).locator('[data-popup-control]');
+    /** The border shows when it has a style and a color that is not fully transparent. */
+    const borderShown = () =>
+      control.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return c.outlineStyle !== 'none' && !/rgba\(.*,\s*0\)$|transparent/.test(c.outlineColor);
+      });
     await at(page, 0.3);
     await expect(lap(page).locator('[data-floating-text]')).toBeHidden();
     await expect(lap(page).locator('[data-hint]')).toBeHidden();
-    expect(await control.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    await expect.poll(borderShown).toBe(false);
     await at(page, 0.8);
     await expect(lap(page).locator('[data-floating-text]')).toBeVisible();
     await expect(lap(page).locator('[data-hint]')).toBeVisible();
-    expect(await control.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    await expect.poll(borderShown).toBe(true);
+  });
+});
+
+test.describe('the resting layout', () => {
+  // @spec JOURNEY-LAPTOP-LAYOUT-001
+  test('a laptop rests with its text on the right, the pair centered', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 900, height: 700 }]) {
+      await open(page, { size });
+      await at(page, 1);
+      const d = (await shown(page).boundingBox())!;
+      const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
+      const v = await viewport(page);
+      expect(t.x, `text right of the laptop at ${size.width}`).toBeGreaterThanOrEqual(d.x + d.width);
+      const left = Math.min(d.x, t.x);
+      const right = Math.max(d.x + d.width, t.x + t.width);
+      await expectNear((left + right) / 2, v.w / 2, v.w * 0.02, `pair centered at ${size.width}`);
+      expect(d.x + d.width / 2, 'laptop left of center').toBeLessThan(v.w / 2);
+    }
+  });
+
+  // @spec JOURNEY-LAPTOP-LAYOUT-002
+  test('a phone rests centered with its text below', async ({ page }) => {
+    await open(page, { size: { width: 390, height: 844 } });
+    await at(page, 1);
+    const d = (await shown(page).boundingBox())!;
+    const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
+    const v = await viewport(page);
+    await expectNear(d.x + d.width / 2, v.w / 2, 2, 'phone centered');
+    expect(t.y).toBeGreaterThanOrEqual(d.y + d.height);
+  });
+});
+
+test.describe('floating text', () => {
+  const title = (page: Page) => lap(page).locator('[data-floating-text] [data-laptop-title]');
+  const subtitle = (page: Page) => lap(page).locator('[data-floating-text] [data-laptop-subtitle]');
+
+  // @spec JOURNEY-LAPTOP-TEXT-001
+  test('the title reads “Appointment Scheduling App”', async ({ page }) => {
+    await open(page, { size: { width: 1280, height: 800 } });
+    await at(page, 1);
+    await expect(title(page)).toHaveText('Appointment Scheduling App');
+  });
+
+  // @spec JOURNEY-LAPTOP-TEXT-002
+  test('the Dick’s line sits below the title in a smaller size', async ({ page }) => {
+    await open(page, { size: { width: 1280, height: 800 } });
+    await at(page, 1);
+    await expect(subtitle(page)).toHaveText('Dick’s Sporting Goods Internship (2020)');
+    const tb = (await title(page).boundingBox())!;
+    const sb = (await subtitle(page).boundingBox())!;
+    expect(sb.y).toBeGreaterThanOrEqual(tb.y + tb.height - 1);
+    const size = (l: ReturnType<typeof title>) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(await size(subtitle(page))).toBeLessThan(await size(title(page)));
+  });
+
+  // @spec JOURNEY-LAPTOP-TEXT-003
+  test('“tap for more” sits below the Dick’s line', async ({ page }) => {
+    await open(page, { size: { width: 1280, height: 800 } });
+    await at(page, 1);
+    const sb = (await subtitle(page).boundingBox())!;
+    const hb = (await lap(page).locator('[data-hint]').boundingBox())!;
+    expect(hb.y).toBeGreaterThanOrEqual(sb.y + sb.height - 1);
   });
 });
 

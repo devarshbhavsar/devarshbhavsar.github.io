@@ -113,7 +113,8 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     // In reduced motion every stop shows its finished picture, so its start is where it lands.
     const landing = mode === 'full' ? next.landing ?? 0 : 0;
     const span = Math.max(1, height(next) - vh());
-    glideTo(top(next) + landing * span, landing > 0 ? GLIDE_THROUGH_MS : GLIDE_MS);
+    // Rounded up, so the scroll position (whole pixels) reaches the landing point rather than stopping just short of it.
+    glideTo(Math.ceil(top(next) + landing * span), landing > 0 ? GLIDE_THROUGH_MS : GLIDE_MS);
   }
 
   // ---- the glide ---------------------------------------------------------------
@@ -279,7 +280,9 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
       resizeFrame = null;
       layout();
       const s = byId(saved.id);
-      window.scrollTo(0, top(s) + saved.fraction * Math.max(1, height(s) - vh()));
+      // Rounded up: Safari keeps scroll positions in whole pixels, and rounding down could leave
+      // the visitor just short of a point a scene changes at (such as where the laptop settles).
+      window.scrollTo(0, Math.ceil(top(s) + saved.fraction * Math.max(1, height(s) - vh())));
       noteAnchor();
       updateScenes();
     });

@@ -20,6 +20,8 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 ## Clickable popup controls
 
 - [x] **VISUAL-CLICK-001**: The site shall mark each popup control with a thick border in the `highlight` role around its outline.
+- [x] **VISUAL-CLICK-004**: While the page is in full-motion mode, the site shall pulse each shown popup control's highlight border continuously, with the same grow-and-fade as the outline around the calendar's "learn more".
+- [x] **VISUAL-CLICK-005**: While the page is in reduced-motion mode, the site shall show each popup control's highlight border steady, without a pulse.
 - [x] **VISUAL-CLICK-002**: While the visitor has not opened any popup during the current page load, the site shall show a "tap for more" hint beside the laptop stop's popup control.
 - [x] **VISUAL-CLICK-003**: When the visitor opens any popup, the site shall remove the laptop stop's "tap for more" hint for the rest of the page load.
 

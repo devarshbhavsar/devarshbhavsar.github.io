@@ -35,10 +35,12 @@ The stop's stretch of scroll divides in two:
 
 | Progress | What happens |
 |---|---|
-| 0 to 0.6 | **The zoom-out.** The device starts scaled so its screen exactly covers the visitor's screen, and shrinks smoothly to its resting size, centered. The motion eases out, slowing as it settles, with a slight settle at the end in the visual design's gentle style. |
-| 0.6 to 1 | **The rest.** The device holds still at its resting size. The floating text, the "tap for more" hint and the start of the wire are shown. |
+| 0 to 0.6 | **The zoom-out.** The device starts scaled so its screen exactly covers the visitor's screen, and shrinks smoothly to its resting size and place. The motion eases out, slowing as it settles, with a slight settle at the end in the visual design's gentle style. |
+| 0.6 to 1 | **The rest.** The device holds still at its resting size. The floating text, the "tap for more" hint and the device's highlight border fade in over about a third of a second as it settles, and fade out the same way when the visitor scrolls back into the zoom-out, so the settle reads as one smooth moment rather than a switch. The start of the wire is shown. |
 
-At its resting size the device takes about half the screen's width for a laptop and about half its height for a phone, leaving room for the floating text beside it (above or below it on a phone).
+At its resting size the device takes about half the screen's width for a laptop and about half its height for a phone.
+
+**The resting layout.** A laptop rests beside its floating text: the device on the left, the text on the right, the pair centered on the screen together, so the laptop sits a little left of center. A phone rests centered, with its floating text below it.
 
 Scrolling back up plays the zoom-out in reverse, as every scrubbed stop does.
 
@@ -52,7 +54,13 @@ The device is the laptop stop's main object and popup control (`../flow/flow-des
 
 ## Floating text and the wire
 
-A few words about the role float beside the resting device, from the site's content file. The wire starts at the device (from the laptop's base, or the phone's bottom edge) and runs on to the event stop.
+The floating text names the project and the role, from the site's content file:
+
+- a title, **Appointment Scheduling App**;
+- below it, in a smaller size, **Dick’s Sporting Goods Internship (2020)**;
+- below that, the "tap for more" hint.
+
+The wire starts at the device (from the laptop's base, or the phone's bottom edge) and runs on to the event stop.
 
 ## Modes
 
@@ -68,6 +76,7 @@ A few words about the role float beside the resting device, from the site's cont
 | How the zoom-out stays seamless | The device's screen is drawn with the visitor's screen's shape, and starts scaled to cover it exactly. | A fixed-shape screen with a crossfade from the calendar. | Matching the shape lets the first frame of the stop look exactly like the landing page, so the pull-back reads as one camera move. |
 | The stretch starts on the calendar's screen | The laptop stop's stretch begins at the calendar's hold point, and the calendar shows while progress is 0. | The stretch starting one screen below the calendar, as stops normally follow each other. | Starting below would slide the calendar away and bring in an identical picture of it, so leaving the calendar would look like arriving back at it. |
 | Where the glide lands | Progress 0.6, where the device settles. | The start of the stop. | The start of the stop looks exactly like the calendar, so landing there shows no change; landing at the rest plays the reveal. |
+| Where the laptop rests | Beside its floating text, the pair centered, so the laptop sits left of center. | The laptop centered with the text off to its right. | Centering the pair balances the screen; a centered laptop leaves the text crowded at the right edge. |
 | Split of the stretch | Zoom-out over the first 60%, rest over the last 40%. | Zoom-out over the whole stretch; a short rest. | The rest gives the visitor a still moment to read the floating text and notice the device can be clicked before the next stop starts. |
 | The device faces the visitor | Drawn face-on. | The three-quarter view the other cartoon objects use. | Only a face-on screen can match the visitor's screen exactly at the start of the zoom-out. |
 | The drawings | New cartoon laptop and phone in the site's style. | Tracing the reference laptop. | The reference sets the style; the site's own drawings keep the design original and consistent with the other objects. |
@@ -75,7 +84,7 @@ A few words about the role float beside the resting device, from the site's cont
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. **The floating text's words** for the Dick's role come with the Content design.
+None.
 
 ## References
 
