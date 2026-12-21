@@ -198,10 +198,9 @@ const LINKS = ['resume', 'linkedin', 'email'] as const;
   }
 
   /* The outline that marks the journey's first action.
-     @spec JOURNEY-CALENDAR-LEARN-004, JOURNEY-CALENDAR-LEARN-005, JOURNEY-CALENDAR-LEARN-006 */
-  section[data-gate='open'] .learn-more { outline: 4px solid var(--highlight); outline-offset: 3px; }
-  html[data-mode='full'] section[data-gate='open'] .learn-more { animation: learn-more-pulse 1.6s ease-in-out infinite; }
-  section[data-gate='completed'] .learn-more:not(:focus-visible) { outline: none; animation: none; }
+     @spec JOURNEY-CALENDAR-LEARN-004, JOURNEY-CALENDAR-LEARN-005 */
+  section[data-gate] .learn-more { outline: 4px solid var(--highlight); outline-offset: 3px; }
+  html[data-mode='full'] section[data-gate] .learn-more { animation: learn-more-pulse 1.6s ease-in-out infinite; }
   @keyframes learn-more-pulse {
     0%, 100% { outline-offset: 3px; outline-width: 4px; }
     50% { outline-offset: 9px; outline-width: 1px; }

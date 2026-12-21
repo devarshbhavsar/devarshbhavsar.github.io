@@ -3,7 +3,7 @@
 // Renders the stop's section with the markers flow and the tests rely on:
 // its piece of the wire, its main object (and popup control), its floating
 // text, visitor slots, and its popup.
-// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002, VISUAL-CLICK-002
+// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002
 import Popup from './flow/Popup.astro';
 import StopSection from './StopSection.astro';
 import PlaceholderObject from './PlaceholderObject.astro';
@@ -18,9 +18,8 @@ interface Props {
   shape?: 'box' | 'phone';
   /** The popup control is an ⓘ badge on the object rather than the object itself. */
   badge?: boolean;
-  hint?: boolean;
 }
-const { id, shows = [], shape = 'box', badge = false, hint = false } = Astro.props;
+const { id, shows = [], shape = 'box', badge = false} = Astro.props;
 const text = content.stops[id] as { label: string; line: string; role?: string; details?: string };
 const popupId = `popup-${id}`;
 const hasPopup = !!text.role;
@@ -53,7 +52,6 @@ const controlName = `${text.role}: ${content.ui.readMore}`;
         <p>{text.line}</p>
         {shows.includes('name') && <p><span data-visitor="name">{guest.name}</span></p>}
         {shows.includes('masked-name') && <p><span data-visitor="masked-name">{guest.maskedName}</span></p>}
-        {hint && <span data-hint>{content.ui.tapForMore}</span>}
         <slot />
       </div>
     </div>

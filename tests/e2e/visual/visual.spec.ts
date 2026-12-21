@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, WITH_POPUP, type StopId } from '../helpers';
+import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, WITH_POPUP, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
@@ -13,13 +13,8 @@ const tokenRgb = (page: Page, role: string) =>
     return c;
   }, role);
 
-async function goTo(page: Page, id: StopId) {
-  // The laptop stop's start is the calendar's own screen; its device shows once it settles.
-  if (id === 'laptop') return laptopAtRest(page);
-  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, id));
-  await settle(page);
-}
-/** The laptop stop at rest, where its hint and border show (JOURNEY-LAPTOP-ZOOM-004). */
+const goTo = goToStop;
+/** The laptop stop at rest, where its border shows (JOURNEY-LAPTOP-ZOOM-004). */
 async function laptopAtRest(page: Page) {
   await page.evaluate((y) => window.scrollTo(0, y), await stopMaxScroll(page, 'laptop'));
   await settle(page);
@@ -29,7 +24,8 @@ test.describe('cartoon objects', () => {
   // @spec VISUAL-DRAW-001
   test('every main object is an inline SVG coloured only by color roles', async ({ page }) => {
     await openJourney(page);
-    for (const id of WITH_POPUP) {
+    // The event stop's red dot is a light, not a drawn object (VISUAL-DRAW-001).
+    for (const id of WITH_POPUP.filter((s) => s !== 'event')) {
       const svg = stop(page, id).locator('[data-main-object] svg, svg[data-main-object]').first();
       await expect(svg, id).toHaveCount(1);
       const paints = await svg.evaluate((el) =>
@@ -67,6 +63,19 @@ test.describe('cartoon objects', () => {
     }
     expect(await stop(page, 'calendar').locator('[data-wire]').count()).toBe(0);
   });
+
+  // @spec VISUAL-DRAW-004
+  test('the wire is 6 pixels wide', async ({ page }) => {
+    await passBothGates(page);
+    for (const id of WITH_POPUP) {
+      await goTo(page, id);
+      const width = await stop(page, id).locator('[data-wire]').evaluate((svg) => {
+        const line = svg.querySelector('line, path')!;
+        return { stroke: parseFloat(getComputedStyle(line).strokeWidth), scaling: getComputedStyle(line).getPropertyValue('vector-effect') };
+      });
+      expect(width, id).toEqual({ stroke: 6, scaling: 'non-scaling-stroke' });
+    }
+  });
 });
 
 test.describe('popup controls', () => {
@@ -75,6 +84,7 @@ test.describe('popup controls', () => {
     await passBothGates(page);
     const blue = await tokenRgb(page, 'highlight');
     for (const id of WITH_POPUP) {
+      await goTo(page, id);
       const style = await control(page, id).evaluate((el) => {
         // Read the border at the start of its pulse (VISUAL-CLICK-004), where it is at full thickness.
         for (const a of el.getAnimations()) { a.pause(); a.currentTime = 0; }
@@ -112,23 +122,6 @@ test.describe('popup controls', () => {
       const style = await control(page, id).evaluate((el) => getComputedStyle(el).outlineStyle);
       expect(style, id).not.toBe('none');
     }
-  });
-
-  // @spec VISUAL-CLICK-002
-  test('the laptop shows a "tap for more" hint until a popup is opened', async ({ page }) => {
-    await passBothGates(page);
-    await laptopAtRest(page);
-    await expect(stop(page, 'laptop').locator('[data-hint]')).toBeVisible();
-  });
-
-  // @spec VISUAL-CLICK-003
-  test('opening any popup removes the laptop’s hint for the rest of the page load', async ({ page }) => {
-    await passBothGates(page);
-    await goTo(page, 'buckets');
-    await control(page, 'buckets').click();
-    await page.keyboard.press('Escape');
-    await laptopAtRest(page);
-    await expect(stop(page, 'laptop').locator('[data-hint]')).toBeHidden();
   });
 });
 

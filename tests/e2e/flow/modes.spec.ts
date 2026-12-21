@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openJourney, stop, progress, settle, completeCalendar, STOPS, SCRUBBED, WITH_POPUP } from '../helpers';
+import { openJourney, stop, progress, settle, completeCalendar, STOPS, SCRUBBED, WITH_POPUP, finishedAt } from '../helpers';
 
 test.describe('choosing a mode', () => {
   // @spec JOURNEY-FLOW-MODE-001
@@ -36,7 +36,7 @@ test.describe('reduced-motion mode', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openJourney(page);
     for (const id of SCRUBBED) {
-      expect(await progress(page, id), id).toBe(1);
+      expect(await progress(page, id), id).toBe(finishedAt(id));
     }
   });
 
@@ -48,7 +48,7 @@ test.describe('reduced-motion mode', () => {
     for (const y of [200, 900, 1600]) {
       await page.evaluate((top) => window.scrollBy(0, top), y);
       await settle(page);
-      expect(await progress(page, 'event')).toBe(1);
+      expect(await progress(page, 'event')).toBe(finishedAt('event'));
     }
   });
 });

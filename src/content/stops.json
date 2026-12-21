@@ -13,8 +13,7 @@
       "length": "Keep it to 24 characters."
     },
     "readMore": "read more",
-    "close": "Close",
-    "tapForMore": "tap for more"
+    "close": "Close"
   },
   "links": {
     "resume": {
@@ -44,8 +43,8 @@
       "details": "Placeholder details: golf club-fitting appointment scheduler."
     },
     "event": {
-      "label": "Event",
-      "line": "Placeholder line for the event stop.",
+      "label": "Notification System",
+      "line": "Philips Respironics Internship (2021)",
       "role": "Philips Respironics · Software Engineer Intern",
       "details": "Placeholder details: Care Orchestrator notifications."
     },

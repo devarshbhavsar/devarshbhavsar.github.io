@@ -21,13 +21,13 @@ Three lenses from the HLD shape every child:
 
 In journey order. The first stop is the landing page, about Devarsh. Each role in Devarsh's career then has one stop. The last stop shows Devarsh's personal LLM project, the Assistant, and is where the visitor reaches Devarsh.
 
-A single line, the wire, runs through the whole journey and connects every stop's main object. The visitor's data travels along it.
+A single line, the wire, runs through the whole journey and connects every stop's main object. The visitor's data travels along it. Between the two devices it runs straight down from the middle of the first device's bottom edge, so the second device sits on the same vertical line as the first.
 
 | # | Stop | Work it represents | What the visitor sees |
 |---|---|---|---|
 | 1 | Calendar (landing) | Devarsh: name, and the question the journey answers | A digital calendar app zoomed into today's date, marked with a red circle. The month heading carries Devarsh's name. Today's box holds an event titled with the question the journey answers, what Devarsh has worked on, and a "learn more" action; activating it means the visitor wants to learn about Devarsh, and starts the journey. |
 | 2 | Laptop | Dick's Sporting Goods intern: golf club-fitting appointment scheduler | The calendar zooms out to reveal it is on the screen of a device, a laptop or a phone (see *The devices* below), which pauses here. |
-| 3 | Event | Philips Respironics intern: Care Orchestrator notifications | Today's red circle from the calendar leaves the device as a bright red notification dot travelling along the wire, pausing halfway. |
+| 3 | Event | Philips Respironics intern: notification system | A bright red notification dot appears where the wire leaves the device and travels down the wire, pausing halfway. |
 | 4 | Chat | Capital One intern: dealership live chat | The wire reaches a second device, a laptop or a phone (see *The devices* below), with a chat open, asking for the visitor's name, with Guest as the alternative. |
 | 5 | Buckets | Capital One Associate Software Engineer: S3 bulk-migration tool | The wire runs into an S3 bucket holding the visitor's data as files, and the files move across into a second bucket. |
 | 6 | Machine | Capital One Software Engineer: remediation engine | A processing pipeline machine scans and processes the visitor's data and masks their name. |

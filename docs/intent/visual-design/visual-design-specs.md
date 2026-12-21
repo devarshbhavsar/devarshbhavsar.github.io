@@ -13,17 +13,16 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 ## Cartoon objects
 
-- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object as an inline SVG whose fills and strokes use color roles.
-- [x] **VISUAL-DRAW-002**: Cartoon objects shall use flat fills only, with no gradients, patterns, filters or drop shadows.
+- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the event stop's red dot as an inline SVG whose fills and strokes use color roles.
+- [x] **VISUAL-DRAW-002**: Cartoon objects other than the event stop's red dot shall use flat fills only, with no gradients, patterns, filters or drop shadows.
 - [x] **VISUAL-DRAW-003**: The site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
+- [x] **VISUAL-DRAW-004**: The site shall draw the wire 6 pixels wide.
 
 ## Clickable popup controls
 
 - [x] **VISUAL-CLICK-001**: The site shall mark each popup control with a thick border in the `highlight` role around its outline.
 - [x] **VISUAL-CLICK-004**: While the page is in full-motion mode, the site shall pulse each shown popup control's highlight border continuously, with the same grow-and-fade as the outline around the calendar's "learn more".
 - [x] **VISUAL-CLICK-005**: While the page is in reduced-motion mode, the site shall show each popup control's highlight border steady, without a pulse.
-- [x] **VISUAL-CLICK-002**: While the visitor has not opened any popup during the current page load, the site shall show a "tap for more" hint beside the laptop stop's popup control.
-- [x] **VISUAL-CLICK-003**: When the visitor opens any popup, the site shall remove the laptop stop's "tap for more" hint for the rest of the page load.
 
 ## Floating text
 

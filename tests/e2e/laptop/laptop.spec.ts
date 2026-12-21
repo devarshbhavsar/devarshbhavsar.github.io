@@ -168,30 +168,35 @@ test.describe('the zoom-out', () => {
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-008
-  test('as the device settles, its text, hint and border fade in over 0.2 to 0.4 seconds', async ({ page }) => {
+  test('as the device settles, its border fades in over 0.2 to 0.4 seconds', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
     await at(page, 0.5);
-    const top = await stopTop(page, 'laptop');
-    const max = await stopMaxScroll(page, 'laptop');
-    // Cross into the rest and sample the text's opacity on every frame until it is fully shown.
-    const samples: [number, number][] = await page.evaluate(async (y) => {
-      const text = document.querySelector('#laptop [data-floating-text]')!;
-      const out: [number, number][] = [];
-      window.scrollTo(0, y);
-      const t0 = performance.now();
-      while (performance.now() - t0 < 800) {
-        await new Promise(requestAnimationFrame);
-        out.push([performance.now() - t0, parseFloat(getComputedStyle(text).opacity)]);
+    const controlFade = await lap(page).locator('[data-popup-control]').evaluate((el) => {
+      const c = getComputedStyle(el);
+      const i = c.transitionProperty.split(',').map((p) => p.trim()).findIndex((p) => p === 'outline-color' || p === 'all');
+      return i < 0 ? null : parseFloat(c.transitionDuration.split(',')[i]);
+    });
+    expect(controlFade, 'border fades').not.toBeNull();
+    expect(controlFade!).toBeGreaterThanOrEqual(0.2);
+    expect(controlFade!).toBeLessThanOrEqual(0.4);
+  });
+
+  // @spec JOURNEY-LAPTOP-ZOOM-009
+  test('the text zooms out with the device, keeping its place beside it', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      await at(page, 1);
+      const rest = await relative(page);
+      for (const p of [0.15, 0.3, 0.45]) {
+        await at(page, p);
+        const now = await relative(page);
+        // Positions are measured in units of the device's own width, so they hold at any scale.
+        await expectNear(now.dx, rest.dx, 0.02, `text beside the device at ${p} (${size.width})`);
+        await expectNear(now.dy, rest.dy, 0.02, `text level with the device at ${p} (${size.width})`);
+        await expectNear(now.scale, rest.scale, 0.02, `text scaled with the device at ${p} (${size.width})`);
+        expect(now.visible, `text not hidden at ${p}`).toBe(true);
       }
-      return out;
-    }, Math.ceil(top + 0.7 * (max - top)));
-    const partial = samples.filter(([, o]) => o > 0.05 && o < 0.95);
-    expect(partial.length, 'fades rather than switching').toBeGreaterThanOrEqual(3);
-    const done = samples.find(([, o]) => o >= 0.99)![0];
-    expect(done).toBeGreaterThanOrEqual(150);
-    expect(done).toBeLessThanOrEqual(450);
-    const controlFade = await lap(page).locator('[data-popup-control]').evaluate((el) => getComputedStyle(el).transitionProperty);
-    expect(controlFade, 'border fades too').toMatch(/outline-color|all/);
+    }
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-005
@@ -277,7 +282,7 @@ test.describe('the zoom-out', () => {
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-004
-  test('below 60% the floating text, hint and highlight border are hidden; at rest they show', async ({ page }) => {
+  test('below 60% the highlight border is hidden; at rest it shows', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
     const control = lap(page).locator('[data-popup-control]');
     /** The border shows when it has a style and a color that is not fully transparent. */
@@ -287,15 +292,29 @@ test.describe('the zoom-out', () => {
         return c.outlineStyle !== 'none' && !/rgba\(.*,\s*0\)$|transparent/.test(c.outlineColor);
       });
     await at(page, 0.3);
-    await expect(lap(page).locator('[data-floating-text]')).toBeHidden();
-    await expect(lap(page).locator('[data-hint]')).toBeHidden();
     await expect.poll(borderShown).toBe(false);
     await at(page, 0.8);
-    await expect(lap(page).locator('[data-floating-text]')).toBeVisible();
-    await expect(lap(page).locator('[data-hint]')).toBeVisible();
     await expect.poll(borderShown).toBe(true);
   });
 });
+
+/** The text's position and size relative to the shown device, in units of the device's width. */
+async function relative(page: Page) {
+  return page.evaluate(() => {
+    const device = [...document.querySelectorAll<HTMLElement>('#laptop [data-device]')].find((el) => el.offsetParent !== null)!;
+    const text = document.querySelector<HTMLElement>('#laptop [data-floating-text]')!;
+    const title = text.querySelector('h2')!;
+    const d = device.getBoundingClientRect();
+    const t = text.getBoundingClientRect();
+    const c = getComputedStyle(text);
+    return {
+      dx: (t.left - d.left) / d.width,
+      dy: (t.top - d.top) / d.width,
+      scale: title.getBoundingClientRect().height / d.width,
+      visible: c.visibility !== 'hidden' && parseFloat(c.opacity) > 0.99,
+    };
+  });
+}
 
 test.describe('the resting layout', () => {
   // @spec JOURNEY-LAPTOP-LAYOUT-001
@@ -315,14 +334,34 @@ test.describe('the resting layout', () => {
   });
 
   // @spec JOURNEY-LAPTOP-LAYOUT-002
-  test('a phone rests centered with its text below', async ({ page }) => {
+  test('a phone rests centered with its text above', async ({ page }) => {
     await open(page, { size: { width: 390, height: 844 } });
     await at(page, 1);
     const d = (await shown(page).boundingBox())!;
     const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
     const v = await viewport(page);
     await expectNear(d.x + d.width / 2, v.w / 2, 2, 'phone centered');
-    expect(t.y).toBeGreaterThanOrEqual(d.y + d.height);
+    expect(t.y + t.height, 'text ends above the phone').toBeLessThanOrEqual(d.y);
+    expect(t.y, 'text on screen').toBeGreaterThanOrEqual(0);
+  });
+});
+
+test.describe('the wire', () => {
+  // @spec JOURNEY-LAPTOP-WIRE-001
+  test('the wire starts at the middle of the resting device’s bottom edge', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      await at(page, 1);
+      const d = (await shown(page).boundingBox())!;
+      const w = (await lap(page).locator('[data-wire]').boundingBox())!;
+      await expectNear(w.x + w.width / 2, d.x + d.width / 2, 2, `centered at ${size.width}`);
+      // No gap: the wire starts at or above the bottom of the device's drawn outline (the
+      // lowest drawn shape's geometry, which its stroke straddles).
+      const outlineBottom = await shown(page).evaluate((el) =>
+        Math.max(...[...el.querySelectorAll('svg path, svg rect')].map((n) => n.getBoundingClientRect().bottom)));
+      expect(w.y, `touches the outline at ${size.width}`).toBeLessThanOrEqual(outlineBottom);
+      expect(w.y, `starts at the bottom edge at ${size.width}`).toBeGreaterThan(outlineBottom - 12);
+    }
   });
 });
 
@@ -348,27 +387,17 @@ test.describe('floating text', () => {
     const size = (l: ReturnType<typeof title>) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(await size(subtitle(page))).toBeLessThan(await size(title(page)));
   });
-
-  // @spec JOURNEY-LAPTOP-TEXT-003
-  test('“tap for more” sits below the Dick’s line', async ({ page }) => {
-    await open(page, { size: { width: 1280, height: 800 } });
-    await at(page, 1);
-    const sb = (await subtitle(page).boundingBox())!;
-    const hb = (await lap(page).locator('[data-hint]').boundingBox())!;
-    expect(hb.y).toBeGreaterThanOrEqual(sb.y + sb.height - 1);
-  });
 });
 
 test.describe('modes', () => {
   // @spec JOURNEY-LAPTOP-MODE-001
-  test('reduced motion shows the resting device with its text, hint and wire from the start', async ({ page }) => {
+  test('reduced motion shows the resting device with its text and wire from the start', async ({ page }) => {
     await open(page, { reduced: true, size: { width: 1280, height: 800 } });
     await at(page, 0);
     const b = (await shown(page).boundingBox())!;
     const v = await viewport(page);
     expect(b.width / v.w).toBeLessThanOrEqual(0.6);
     await expect(lap(page).locator('[data-floating-text]')).toBeVisible();
-    await expect(lap(page).locator('[data-hint]')).toBeVisible();
     await expect(lap(page).locator('[data-wire]')).toBeVisible();
   });
 

@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   openJourney, stop, scrollY, stopTop, stopMaxScroll, settle, sampleScroll, gestureScroll,
-  completeCalendar, completeChat, passBothGates, expectNear,
-} from '../helpers';
+  completeCalendar, completeChat, passBothGates, expectNear, useScrollStyle, wheelGesture } from '../helpers';
 
 async function reachChat(page: import('@playwright/test').Page) {
   await openJourney(page);
@@ -164,7 +163,7 @@ test.describe('completing gates', () => {
     }
   });
 
-  // @spec JOURNEY-FLOW-GATE-020
+  // @spec JOURNEY-FLOW-GATE-021
   test('the glide from the calendar to the laptop takes 1.2 to 1.8 seconds', async ({ page }) => {
     await openJourney(page);
     await page.evaluate(() => {
@@ -243,7 +242,8 @@ test.describe('completing gates', () => {
   });
 
   // @spec JOURNEY-FLOW-GATE-011
-  test('scrolling during the glide stops it and follows the visitor', async ({ page }) => {
+  test('in the Scrub style, scrolling during the glide stops it and follows the visitor', async ({ page }) => {
+    await useScrollStyle(page, 'scrub');
     await openJourney(page);
     await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
     await page.waitForTimeout(80);
@@ -259,20 +259,25 @@ test.describe('completing gates', () => {
     await passBothGates(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await settle(page);
-    await gestureScroll(page, 3000, 'mouse');
+    await wheelGesture(page, [60]);
     await settle(page);
     expect(await scrollY(page)).toBeGreaterThan(await stopMaxScroll(page, 'calendar'));
 
     const chatTop = await stopTop(page, 'chat');
     await page.evaluate((y) => window.scrollTo(0, y), chatTop);
     await settle(page);
-    await gestureScroll(page, 3000, 'mouse');
+    await wheelGesture(page, [60]);
     await settle(page);
     expect(await scrollY(page)).toBeGreaterThan(await stopMaxScroll(page, 'chat'));
-    await gestureScroll(page, -6000, 'mouse');
+    // The chat's hold point still catches one gesture (JOURNEY-FLOW-CATCH-001); the next goes past.
+    await wheelGesture(page, [-60]);
+    await settle(page);
+    await page.waitForTimeout(350);
+    await wheelGesture(page, [-60]);
     await settle(page);
     expect(await scrollY(page)).toBeLessThan(chatTop);
   });
+
 
   // @spec JOURNEY-FLOW-GATE-020
   test('submitting a new name after the chat gate is completed moves the visitor to the buckets stop again', async ({ page }) => {

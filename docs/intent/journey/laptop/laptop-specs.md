@@ -21,22 +21,26 @@ Design: `laptop-design.md`. "The device" is the laptop stop's drawn laptop or ph
 - [x] **JOURNEY-LAPTOP-ZOOM-007**: While the page is in full-motion mode and progress is above 0, the laptop stop shall show the device in place of the calendar stop.
 - [x] **JOURNEY-LAPTOP-ZOOM-002**: While the page is in full-motion mode and progress is between 0 and 0.6, the laptop stop shall scale the device down continuously as progress increases, easing out toward its resting size.
 - [x] **JOURNEY-LAPTOP-ZOOM-003**: While progress is at least 0.6, the laptop stop shall show the device still at its resting size: a laptop about half the screen's width, a phone about half the screen's height.
-- [x] **JOURNEY-LAPTOP-ZOOM-004**: While progress is below 0.6, the laptop stop shall hide the floating text, the "tap for more" hint and the device's highlight border.
-- [x] **JOURNEY-LAPTOP-ZOOM-008**: When progress reaches 0.6 in full-motion mode, the laptop stop shall fade in the floating text, the "tap for more" hint and the device's highlight border over 0.2 to 0.4 seconds.
+- [x] **JOURNEY-LAPTOP-ZOOM-004**: While progress is below 0.6, the laptop stop shall hide the device's highlight border.
+- [x] **JOURNEY-LAPTOP-ZOOM-008**: When progress reaches 0.6 in full-motion mode, the laptop stop shall fade in the device's highlight border over 0.2 to 0.4 seconds.
+- [x] **JOURNEY-LAPTOP-ZOOM-009**: While the page is in full-motion mode and progress is above 0, the laptop stop shall scale and move the floating text together with the device, so that the text keeps its resting position relative to the device at every progress value.
 - [x] **JOURNEY-LAPTOP-ZOOM-005**: While the page is in full-motion mode, the laptop stop's progress shall start rising from 0 as soon as the visitor scrolls down from the calendar stop's hold point, without the calendar on screen sliding upward.
 - [x] **JOURNEY-LAPTOP-ZOOM-006**: While the page is in full-motion mode and the laptop stop's progress is 0, the calendar stop's "learn more" shall be the element that receives a click at its position.
 
 ## The resting layout
 
 - [x] **JOURNEY-LAPTOP-LAYOUT-001**: While the device is a laptop and progress is at least 0.6, the laptop stop shall show the floating text to the right of the laptop, with the laptop and the floating text together centered horizontally on the screen, within 2 percent of the screen's width.
-- [x] **JOURNEY-LAPTOP-LAYOUT-002**: While the device is a phone and progress is at least 0.6, the laptop stop shall show the phone centered horizontally on the screen and the floating text below it.
+- [x] **JOURNEY-LAPTOP-LAYOUT-002**: While the device is a phone and progress is at least 0.6, the laptop stop shall show the phone centered horizontally on the screen and the floating text above it, with no part of the floating text below the phone's top edge.
+
+## The wire
+
+- [x] **JOURNEY-LAPTOP-WIRE-001**: While progress is at least 0.6, the laptop stop shall draw the wire starting at the middle of the device's bottom edge, touching the device's outline with no gap, and running straight down, within 2 pixels of the device's horizontal center.
 
 ## Floating text
 
 - [x] **JOURNEY-LAPTOP-TEXT-001**: The laptop stop's floating text shall show the title "Appointment Scheduling App".
 - [x] **JOURNEY-LAPTOP-TEXT-002**: The laptop stop's floating text shall show "Dick’s Sporting Goods Internship (2020)" below the title, in a smaller font size than the title.
-- [x] **JOURNEY-LAPTOP-TEXT-003**: The laptop stop shall show the "tap for more" hint below the line "Dick’s Sporting Goods Internship (2020)".
 
 ## Modes
 
-- [x] **JOURNEY-LAPTOP-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the laptop stop shall show the device at its resting size with the floating text, the hint and the wire.
+- [x] **JOURNEY-LAPTOP-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the laptop stop shall show the device at its resting size with the floating text and the wire.

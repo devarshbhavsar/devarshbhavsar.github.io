@@ -23,7 +23,6 @@ import { expect } from '@playwright/test';
  *   [data-popup]                                the stop's popup; [data-popup-close] closes it
  *   [data-floating-text]                        the stop's few words beside its main object
  *   [data-wire]                                 the stop's piece of the wire
- *   [data-hint]                                 the laptop's "tap for more" hint
  */
 
 export const STOPS = ['calendar', 'laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'] as const;
@@ -31,6 +30,10 @@ export type StopId = (typeof STOPS)[number];
 export const SCRUBBED: StopId[] = ['laptop', 'event', 'buckets', 'machine', 'airport'];
 /** Every stop with a popup: all but the calendar. */
 export const WITH_POPUP: StopId[] = ['laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'];
+
+/** Each scrubbed stop's finished picture as a progress value, where it is not the end (1). */
+export const FINISHED: Partial<Record<StopId, number>> = { event: 0.55 };
+export const finishedAt = (id: StopId) => FINISHED[id] ?? 1;
 
 export const stop = (page: Page, id: StopId): Locator => page.locator(`section[data-stop="${id}"]`);
 
@@ -135,4 +138,40 @@ export async function gestureScroll(
 
 export async function expectNear(actual: number, expected: number, tolerance: number, label?: string) {
   expect(Math.abs(actual - expected), `${label ?? ''} ${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
+}
+
+/**
+ * Scroll to where a stop shows its finished picture: for a scrubbed stop, the progress
+ * its design names (the laptop at rest, the event stop's paused dot); otherwise its start.
+ */
+export async function goToStop(page: Page, id: StopId) {
+  const top = await stopTop(page, id);
+  const y = SCRUBBED.includes(id) ? Math.ceil(top + finishedAt(id) * ((await stopMaxScroll(page, id)) - top)) : top;
+  await page.evaluate((to) => window.scrollTo(0, to), y);
+  await settle(page);
+}
+
+/** Run the page with the given scroll style instead of the one the site ships with. */
+export async function useScrollStyle(page: Page, style: 'step' | 'scrub') {
+  await page.addInitScript((value) => {
+    (window as unknown as { __scrollStyle?: string }).__scrollStyle = value;
+  }, style);
+}
+
+/**
+ * One wheel gesture: the given steps, about a frame apart. The steps are sent on the test's
+ * own clock without waiting for each to be handled, so a busy machine does not stretch the
+ * gaps between them into a new gesture.
+ */
+export async function wheelGesture(page: Page, steps: number[], gapMs = 16) {
+  const v = page.viewportSize()!;
+  await page.mouse.move(v.width / 2, v.height / 2);
+  const client = await page.context().newCDPSession(page);
+  const sent: Promise<unknown>[] = [];
+  for (const dy of steps) {
+    sent.push(client.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: v.width / 2, y: v.height / 2, deltaX: 0, deltaY: dy }));
+    await new Promise((r) => setTimeout(r, gapMs));
+  }
+  await Promise.all(sent);
+  await client.detach();
 }

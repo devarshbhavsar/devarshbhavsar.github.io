@@ -1,6 +1,6 @@
 # Flow — EARS Specs
 
-Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, machine, airport, contact) are the journey's stops in order, defined in `../journey-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the three presentation modes defined in `flow-design.md § Presentation modes`.
+Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, machine, airport, contact) are the journey's stops in order, defined in `../journey-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the three presentation modes defined in `flow-design.md § Presentation modes`. A "catch point" is a stop's scroll position defined in `flow-design.md § Catch points and the scroll style`: a hold stop's hold point, the laptop stop at progress 0.6, the event stop at progress 0.55, and any other scrubbed stop at its start. A "scroll gesture" is one wheel or trackpad gesture (wheel input in one direction with no gap of 80 milliseconds or more; see JOURNEY-FLOW-CATCH-010), one touch from finger-down to finger-up with its momentum, or one press of a scrolling key (arrow keys, Page Up, Page Down, Space, Home, End) with its repeats while held. The "scroll style" is the setting defined there, Step or Scrub. A "Step glide" is the smooth scroll the site starts in the Step style to take the visitor to a catch point.
 
 ## Stop kinds
 
@@ -18,27 +18,50 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, ma
 - [x] **JOURNEY-FLOW-GATE-004**: The site shall keep content past an uncompleted gate readable by screen readers.
 - [x] **JOURNEY-FLOW-GATE-005**: When the visitor activates "learn more" on the calendar stop, the site shall mark the calendar gate completed.
 - [x] **JOURNEY-FLOW-GATE-006**: When the calendar gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the laptop stop's progress 0.6, where its device settles.
-- [x] **JOURNEY-FLOW-GATE-020**: When the calendar gate is completed in full-motion mode, the site shall take between 1.2 and 1.8 seconds for the smooth scroll to the laptop stop.
+- [x] **JOURNEY-FLOW-GATE-021**: When the calendar gate is completed in full-motion mode, the site shall take between 1.2 and 1.8 seconds for the smooth scroll to the laptop stop.
 - [x] **JOURNEY-FLOW-GATE-007**: When the calendar gate is completed in reduced-motion mode, the site shall move the visitor to the start of the laptop stop without a smooth scroll.
 - [x] **JOURNEY-FLOW-GATE-008**: When the visitor's name is accepted or the visitor chooses Guest on the chat stop, the site shall mark the chat gate completed.
 - [x] **JOURNEY-FLOW-GATE-009**: When the chat gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the buckets stop.
 - [x] **JOURNEY-FLOW-GATE-010**: When the chat gate is completed in reduced-motion mode, the site shall move the visitor to the start of the buckets stop without a smooth scroll.
-- [x] **JOURNEY-FLOW-GATE-011**: If the visitor scrolls while the site is smoothly scrolling them after a completed gate, then the site shall stop the smooth scroll where it is and follow the visitor's scroll.
+- [x] **JOURNEY-FLOW-GATE-011**: While the scroll style is Scrub, if the visitor scrolls while the site is smoothly scrolling them after a completed gate, then the site shall stop the smooth scroll where it is and follow the visitor's scroll.
 - [x] **JOURNEY-FLOW-GATE-012**: The site shall control the calendar gate and the chat gate each by a single setting whose value is either Required or Scroll past.
 - [x] **JOURNEY-FLOW-GATE-013**: The site shall ship with both the calendar gate setting and the chat gate setting set to Required.
 - [x] **JOURNEY-FLOW-GATE-014**: Where the calendar gate is set to Scroll past, when the visitor scrolls beyond the calendar stop before activating "learn more", the site shall start the journey as if "learn more" had been activated.
 - [x] **JOURNEY-FLOW-GATE-015**: Where the chat gate is set to Scroll past, when the visitor scrolls beyond the chat stop before submitting a name or choosing Guest, the site shall continue the journey as if the visitor had chosen Guest.
 - [x] **JOURNEY-FLOW-GATE-019**: When the calendar gate or the chat gate is completed by scrolling past it under the Scroll past setting, the site shall not start a smooth scroll to the next stop.
 - [x] **JOURNEY-FLOW-GATE-020**: When the visitor submits an accepted name or chooses Guest on the chat stop after the chat gate is already completed, the site shall move the visitor to the start of the buckets stop, smoothly in full-motion mode and without a smooth scroll in reduced-motion mode.
-- [x] **JOURNEY-FLOW-GATE-016**: Once the calendar gate or the chat gate is completed, the site shall allow scrolling past that hold point in both directions for the rest of the page load.
+- [x] **JOURNEY-FLOW-GATE-016**: Once the calendar gate or the chat gate is completed, the site shall allow scrolling past that hold point in both directions for the rest of the page load, with the hold point still a catch point (JOURNEY-FLOW-CATCH-001).
 - [x] **JOURNEY-FLOW-GATE-017**: The site shall end the page at the contact stop, with no journey content after it, in every presentation mode.
+
+## Catch points
+
+- [x] **JOURNEY-FLOW-CATCH-001**: While the page is in full-motion mode and the scroll style is Scrub, when a scroll gesture would move the scroll position past a catch point, the site shall stop the scroll position on that catch point.
+- [x] **JOURNEY-FLOW-CATCH-002**: While the page is in full-motion mode, the scroll style is Scrub, and a scroll gesture has been stopped on a catch point, the site shall keep the scroll position on that catch point for the rest of that gesture.
+- [x] **JOURNEY-FLOW-CATCH-003**: While the page is in full-motion mode and the scroll style is Scrub, when a new scroll gesture starts on a catch point, the site shall let the scroll position move past that catch point, as far as the next catch point in the gesture's direction.
+- [x] **JOURNEY-FLOW-CATCH-004**: While the page is in full-motion mode and the scroll style is Scrub, the site shall stop scroll gestures on catch points when scrolling up as well as when scrolling down.
+- [x] **JOURNEY-FLOW-CATCH-005**: While the page is in full-motion mode and the scroll style is Scrub, the site shall let a scroll gesture move the scroll position freely between two neighboring catch points.
+- [ ] **JOURNEY-FLOW-CATCH-006**: While the page is in full-motion mode, when the visitor drags the scrollbar, the site shall let the scroll position move past catch points.
+- [x] **JOURNEY-FLOW-CATCH-007**: While the page is in full-motion mode, the site shall let flow's smooth scroll after a completed gate move past catch points.
+- [ ] **JOURNEY-FLOW-CATCH-009**: While the page is in full-motion mode, when find-in-page moves the scroll position, the site shall let it move past catch points.
+- [x] **JOURNEY-FLOW-CATCH-010**: While the page is in full-motion mode, when a wheel event arrives 80 milliseconds or more after the previous wheel event, or moves in the opposite direction from it, the site shall treat it as the start of a new scroll gesture, and otherwise as part of the current one.
+- [x] **JOURNEY-FLOW-CATCH-008**: While the page is in reduced-motion mode, the site shall let scroll gestures move the scroll position past catch points.
+- [x] **JOURNEY-FLOW-CATCH-011**: The site shall control the scroll style with a single setting whose value is Step or Scrub.
+- [x] **JOURNEY-FLOW-CATCH-012**: The site shall ship with the scroll style set to Step.
+- [x] **JOURNEY-FLOW-CATCH-013**: While the page is in full-motion mode and the scroll style is Step, when a scroll gesture's wheel or touch input adds up to 12 pixels in one direction, or the visitor presses a scrolling key, the site shall start a Step glide to the next catch point in that direction.
+- [x] **JOURNEY-FLOW-CATCH-014**: While the page is in full-motion mode and the scroll style is Step, the site shall start at most one Step glide per scroll gesture.
+- [x] **JOURNEY-FLOW-CATCH-015**: While the page is in full-motion mode and the scroll style is Step, the site shall not move the scroll position directly in response to wheel, touch or scrolling-key input.
+- [x] **JOURNEY-FLOW-CATCH-016**: While the page is in full-motion mode and the scroll style is Step, the site shall take between 1.0 and 1.4 seconds for each Step glide.
+- [x] **JOURNEY-FLOW-CATCH-020**: While the page is in full-motion mode and the scroll style is Step, the site shall move each Step glide fastest at its start and slow it to a stop at the catch point.
+- [x] **JOURNEY-FLOW-CATCH-017**: While a Step glide or the smooth scroll after a completed gate is in progress and the scroll style is Step, when a new scroll gesture in the same direction reaches 12 pixels, the site shall continue the smooth scroll on to the catch point after the one it was heading for.
+- [x] **JOURNEY-FLOW-CATCH-018**: While a Step glide or the smooth scroll after a completed gate is in progress and the scroll style is Step, when a new scroll gesture in the opposite direction reaches 12 pixels, the site shall turn the smooth scroll toward the next catch point in that direction from the current scroll position.
+- [x] **JOURNEY-FLOW-CATCH-019**: While the scroll style is Step, the site shall not start or continue a Step glide past the hold point of an uncompleted Required gate.
 
 ## Presentation modes
 
 - [x] **JOURNEY-FLOW-MODE-001**: When the page loads with JavaScript running and the visitor's device not asking for reduced motion, the site shall use full-motion mode.
 - [x] **JOURNEY-FLOW-MODE-002**: When the page loads with JavaScript running and the visitor's device asking for reduced motion, the site shall use reduced-motion mode.
 - [x] **JOURNEY-FLOW-MODE-003**: If the visitor's device changes its reduced-motion setting after the page has loaded, then the site shall keep the presentation mode chosen at load until the page is reloaded.
-- [x] **JOURNEY-FLOW-MODE-004**: While the page is in reduced-motion mode, the site shall show each stop's finished picture (the state its scene ends in).
+- [x] **JOURNEY-FLOW-MODE-004**: While the page is in reduced-motion mode, the site shall show each stop's finished picture, as the stop's design names it (the state its scene ends in, unless the stop names another).
 - [x] **JOURNEY-FLOW-MODE-005**: While the page is in reduced-motion mode, the site shall not animate any stop's scene from the scroll position.
 - [x] **JOURNEY-FLOW-MODE-006**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall present every stop in journey order with its finished picture and all of its text.
 - [x] **JOURNEY-FLOW-MODE-007**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall show the visitor as Guest wherever a stop shows the visitor's name or masked name.

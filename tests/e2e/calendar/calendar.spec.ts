@@ -452,7 +452,7 @@ test.describe('learn more', () => {
     });
 
   // @spec JOURNEY-CALENDAR-LEARN-004
-  test('in full motion, a pulsing highlight outline surrounds “learn more” until the gate is completed', async ({ page }) => {
+  test('in full motion, a pulsing highlight outline surrounds “learn more”', async ({ page }) => {
     await open(page);
     const o = await outline(page);
     expect(o.style).not.toBe('none');
@@ -469,17 +469,17 @@ test.describe('learn more', () => {
     expect(o.animating).toBe(false);
   });
 
-  // @spec JOURNEY-CALENDAR-LEARN-006
-  test('once the calendar gate is completed, the outline is gone for the rest of the page load', async ({ page }) => {
+  // @spec JOURNEY-CALENDAR-LEARN-004
+  test('after the journey has started, the outline still pulses around “learn more” on returning to the calendar', async ({ page }) => {
     await open(page);
-    expect((await outline(page)).style, 'outline before completing').not.toBe('none');
     await completeCalendar(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await settle(page);
     await page.mouse.click(5, 5);
     const o = await outline(page);
-    expect(o.style).toBe('none');
-    expect(o.animating).toBe(false);
+    expect(o.style).not.toBe('none');
+    expect(o.color).toBe(await tokenRgb(page, 'highlight'));
+    expect(o.animating).toBe(true);
   });
 });
 

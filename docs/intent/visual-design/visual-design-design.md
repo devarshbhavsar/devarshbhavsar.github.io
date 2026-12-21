@@ -23,7 +23,7 @@ Every cartoon object follows these rules:
 | Rule | What it means |
 |---|---|
 | **Outline** | One even line weight around every shape and inner part, in the ink color, with rounded joins and corners. Inner details (keys, slots, seams) use the same line, thinner. |
-| **Fill** | Flat color only, from the palette below. No gradients, textures, glows or drop shadows. |
+| **Fill** | Flat color only, from the palette below. No gradients, textures, glows or drop shadows. The one exception is the red notification dot of the event stop (see *The red dot* below). |
 | **Shade** | At most one darker tone for faces turned away from the viewer (a laptop's edge, a bucket's side). |
 | **Angle** | A three-quarter view, slightly from above, consistent across objects so they sit on the same imaginary table. |
 | **Detail** | Enough to recognize the real thing at a glance (a laptop's individual keys and ports, a bucket's rim and band), and no more. |
@@ -57,13 +57,13 @@ Every color on the site is a named role, defined once in a single tokens file. S
 
 ## The wire
 
-A single line in `ink`, the same weight as object outlines, runs through the whole journey and connects each stop's main object to the next. The red notification dot and, later, the visitor's data travel along it. Where the wire enters or leaves an object it attaches like a cable (to the laptop's port, the phone's base, the bucket, the machine's intake).
+A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it reads as the path through the journey rather than part of any one object, runs through the whole journey and connects each stop's main object to the next. The red notification dot and, later, the visitor's data travel along it. Where the wire enters or leaves an object it attaches like a cable (to the laptop's port, the phone's base, the bucket, the machine's intake).
 
 ## Clickable popup controls
 
-Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady. The first clickable object of the journey, the laptop, also shows a "tap for more" hint until the visitor has opened any popup.
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady.
 
-The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` until the visitor activates it (see `../journey/calendar/calendar-design.md`).
+The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` whenever the calendar is on screen (see `../journey/calendar/calendar-design.md`).
 
 ## Floating text
 
@@ -98,12 +98,17 @@ The app shows no controls that do nothing: there are no look-alike "today", arro
 
 ## How drawings are built
 
-Every object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
+### The red dot
+
+The event stop's notification dot is a light, not a drawn object: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
+
+Every other object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
 
 ## Decisions & Alternatives
 
 | Decision | Alternatives considered | Rationale |
 |---|---|---|
+| The event stop's red dot glows: a soft glow and a fading tail, the one exception to flat fills. | A flat red dot like the other objects; several glowing lights. | A notification is a signal in transit; one glowing dot makes it read as a light moving along the wire, and keeping it the only glow on the site keeps it meaningful. |
 | Popup control borders pulse in full motion, with the same pulse as the "learn more" outline. | A steady border; pulsing only until the visitor opens a popup. | One pulse for everything clickable makes the marker read the same everywhere. |
 | Cartoon objects in a clean children's-book style, after Devarsh's reference laptop. | Printed paper objects on a paper surface; a blueprint drawing; transit signage; soft toy-like shapes; hand-drawn doodles. | Objects that are clearly a laptop, a phone, an S3 bucket, a pipeline, an LLM tell the story at a glance, and the calm outlined style feels hand-made rather than generated. |
 | The calendar app is layered: a `chrome` frame with a `surface` calendar card, and its own item colors (`teal`, `violet`). | A single flat surface with ink gridlines; copying a familiar calendar product's palette and controls. | A layered, color-coded app reads as a real product at a glance, which flat lines did not. Its own palette keeps it original, and leaving out non-working controls keeps every visible control honest. |

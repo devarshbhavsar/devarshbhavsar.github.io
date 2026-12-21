@@ -1,7 +1,7 @@
 ---
 // Stop 2: the calendar zooms out to reveal it on a laptop, or a phone on tall screens.
 // Design: docs/intent/journey/laptop/laptop-design.md
-// @spec JOURNEY-LAPTOP-LAYOUT-001, JOURNEY-LAPTOP-LAYOUT-002, JOURNEY-LAPTOP-TEXT-001, JOURNEY-LAPTOP-TEXT-002, JOURNEY-LAPTOP-TEXT-003, JOURNEY-LAPTOP-SCREEN-001, JOURNEY-LAPTOP-SCREEN-003, JOURNEY-LAPTOP-ZOOM-003, JOURNEY-LAPTOP-ZOOM-004, JOURNEY-LAPTOP-ZOOM-006, JOURNEY-LAPTOP-ZOOM-007, JOURNEY-LAPTOP-MODE-001
+// @spec JOURNEY-LAPTOP-WIRE-001, JOURNEY-LAPTOP-LAYOUT-001, JOURNEY-LAPTOP-LAYOUT-002, JOURNEY-LAPTOP-TEXT-001, JOURNEY-LAPTOP-TEXT-002, JOURNEY-LAPTOP-SCREEN-001, JOURNEY-LAPTOP-SCREEN-003, JOURNEY-LAPTOP-ZOOM-003, JOURNEY-LAPTOP-ZOOM-004, JOURNEY-LAPTOP-ZOOM-006, JOURNEY-LAPTOP-ZOOM-007, JOURNEY-LAPTOP-ZOOM-009, JOURNEY-LAPTOP-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import Device from '../../devices/Device.astro';
@@ -13,7 +13,6 @@ const popupId = 'popup-laptop';
 ---
 <StopSection id="laptop" labelledby="stop-laptop-label">
   <div class="stage laptop-stage">
-    <svg class="wire from-object" data-wire viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><line x1="2" y1="0" x2="2" y2="100" /></svg>
     <div class="laptop-scene">
       <button type="button" class="device-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
         <span class="device-object" data-main-object>
@@ -21,12 +20,12 @@ const popupId = 'popup-laptop';
             <CalendarApp slot="laptop" headingId="laptop-calendar-laptop" />
             <CalendarApp slot="phone" headingId="laptop-calendar-phone" />
           </Device>
+          <svg class="wire laptop-wire" data-wire viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><line x1="2" y1="0" x2="2" y2="100" /></svg>
         </span>
       </button>
       <div class="laptop-text" data-floating-text>
         <h2 id="stop-laptop-label" data-laptop-title>{text.label}</h2>
         <p data-laptop-subtitle>{text.line}</p>
-        <span data-hint>{content.ui.tapForMore}</span>
       </div>
     </div>
     <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
@@ -43,14 +42,18 @@ const popupId = 'popup-laptop';
     padding: 2rem 1rem;
   }
   .laptop-scene .device-control { flex: none; padding: 0; border-radius: 0.75rem; }
-  .laptop-scene .device-object { display: block; width: auto; will-change: transform; }
+  .laptop-scene .device-object { position: relative; display: block; width: auto; will-change: transform; }
+  /* The wire leaves the middle of the device's bottom edge and runs straight down. */
+  /* Its top end tucks behind the device's bottom outline, so the two join with no gap. */
+  .laptop-scene .device-object .laptop-wire { position: absolute; display: block; top: calc(100% - 6px); bottom: auto; left: 50%; width: 8px; height: 100vh; z-index: -1; }
   .laptop-scene .laptop-text { flex: 0 1 18rem; min-width: 10rem; }
   .laptop-scene .laptop-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .laptop-scene .laptop-text p { font-size: 1rem; }
   @media (max-aspect-ratio: 999/1000) {
     .laptop-scene { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; justify-items: center; }
     .laptop-scene .device-control { grid-column: 1; grid-row: 2; }
-    .laptop-scene .laptop-text { grid-column: 1; grid-row: 3; align-self: start; margin: 1.5rem 0 0; text-align: center; min-width: 0; }
+    /* Above the phone: the wire runs down from the phone's bottom edge. @spec JOURNEY-LAPTOP-LAYOUT-002 */
+    .laptop-scene .laptop-text { grid-column: 1; grid-row: 1; align-self: end; margin: 0 0 1.5rem; text-align: center; min-width: 0; }
     .laptop-scene .laptop-text h2 { font-size: 1.375rem; }
   }
 
@@ -62,14 +65,11 @@ const popupId = 'popup-laptop';
   html[data-mode='full'] section[data-stop='laptop'] .laptop-stage { background: var(--background); }
   html[data-mode='full'] section[data-stop='laptop']:not([data-zoom='moving'], [data-zoom='rest']) .laptop-stage { visibility: hidden; }
 
-  /* While the device is zooming, only the device shows. @spec JOURNEY-LAPTOP-ZOOM-004 */
-  section[data-zoom='moving'] .laptop-text { visibility: hidden; opacity: 0; }
+  /* While the device and its text are zooming, the highlight border is hidden. @spec JOURNEY-LAPTOP-ZOOM-004 */
   section[data-zoom='moving'] .device-control,
   section[data-zoom='moving'] .device-control:focus-visible { outline-color: transparent; }
 
-  /* As the device settles they fade in, and fade out when the visitor scrolls back into the
-     zoom-out. Visibility switches at the start of a fade in and the end of a fade out.
-     @spec JOURNEY-LAPTOP-ZOOM-008 */
-  .laptop-text { transition: opacity 0.3s ease-out, visibility 0.3s; }
+  /* As the device settles the border fades in, and fades out when the visitor scrolls back
+     into the zoom-out. @spec JOURNEY-LAPTOP-ZOOM-008 */
   .laptop-scene .device-control { transition: outline-color 0.3s ease-out; }
 </style>

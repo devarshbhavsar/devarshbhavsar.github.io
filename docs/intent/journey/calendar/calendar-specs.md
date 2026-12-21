@@ -42,9 +42,8 @@ Design: `calendar-design.md`. "Journey date" is the visitor's date set at page l
 - [x] **JOURNEY-CALENDAR-LEARN-001**: The calendar stop shall show "learn more" from the moment the stop is first displayed, without waiting for the pointer or keyboard focus to reach it.
 - [x] **JOURNEY-CALENDAR-LEARN-002**: The calendar stop shall make "learn more" a link that the Tab key can reach and whose target is the start of the laptop stop.
 - [x] **JOURNEY-CALENDAR-LEARN-003**: While JavaScript is running, when the visitor activates "learn more", the site shall not follow the link's jump, leaving the move to the laptop stop to flow's glide.
-- [x] **JOURNEY-CALENDAR-LEARN-004**: While the page is in full-motion mode and the calendar gate is not completed, the calendar stop shall show an outline in the `highlight` color role around "learn more" that repeatedly grows and fades.
-- [x] **JOURNEY-CALENDAR-LEARN-005**: While the page is in reduced-motion mode and the calendar gate is not completed, the calendar stop shall show a steady outline in the `highlight` color role around "learn more".
-- [x] **JOURNEY-CALENDAR-LEARN-006**: When the calendar gate is completed, the calendar stop shall remove the outline around "learn more" for the rest of the page load.
+- [x] **JOURNEY-CALENDAR-LEARN-004**: While the page is in full-motion mode, the calendar stop shall show an outline in the `highlight` color role around "learn more" that repeatedly grows and fades.
+- [x] **JOURNEY-CALENDAR-LEARN-005**: While the page is in reduced-motion mode, the calendar stop shall show a steady outline in the `highlight` color role around "learn more".
 
 ## Screen sizes
 

@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { passBothGates, stop, stopTop, progress, scrollY, settle, gestureScroll, WITH_POPUP, SCRUBBED, type StopId } from '../helpers';
+import { passBothGates, stop, stopTop, goToStop, progress, scrollY, settle, gestureScroll, WITH_POPUP, SCRUBBED, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
 
 async function goTo(page: Page, id: StopId) {
-  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, id));
+  await goToStop(page, id);
   await settle(page);
 }
 

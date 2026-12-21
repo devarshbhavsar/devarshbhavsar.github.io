@@ -1,9 +1,8 @@
 // Popup behavior JavaScript adds on top of the browser's popover: focus moves into
-// an open popup and stays there, and the laptop's "tap for more" hint goes away
-// once any popup has been opened. Opening, closing (close control, Escape, click
+// an open popup and stays there. Opening, closing (close control, Escape, click
 // outside) and returning focus to the control come from the popover itself.
 // Design: flow-design.md § Popups; visual-design-design.md § Clickable popup controls
-// @spec JOURNEY-FLOW-POPUP-005, JOURNEY-FLOW-POPUP-007, VISUAL-CLICK-003
+// @spec JOURNEY-FLOW-POPUP-005, JOURNEY-FLOW-POPUP-007
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -18,7 +17,6 @@ export function startPopups(): void {
     // an open quickly followed by a close can reach `toggle` as a close alone.
     popup.addEventListener('beforetoggle', (e) => {
       if ((e as ToggleEvent).newState !== 'open') return;
-      for (const hint of document.querySelectorAll('[data-hint]')) hint.remove();
       const control = document.querySelector<HTMLElement>(`[data-popup-control][popovertarget="${popup.id}"]`);
       if (control) invokers.set(popup, control);
     });
