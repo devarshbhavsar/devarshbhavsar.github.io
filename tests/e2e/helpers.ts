@@ -90,7 +90,7 @@ export async function sampleScroll(page: Page, ms: number) {
 }
 
 export async function completeCalendar(page: Page) {
-  await page.locator('[data-learn-more]').click();
+  await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
   await settle(page);
 }
 

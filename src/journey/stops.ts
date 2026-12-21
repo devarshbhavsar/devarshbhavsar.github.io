@@ -11,11 +11,19 @@ export interface StopDef {
   kind: StopKind;
   /** Scrubbed stops: how much scroll the stop's stretch takes, in viewport heights. */
   scrollLength?: number;
+  /**
+   * Full motion only: the stop's stretch begins on the previous stop's screen rather
+   * than a screen below it, so the previous stop never scrolls out of view first.
+   */
+  startsOnPrevious?: boolean;
+  /** Where a glide to this stop lands, as the stop's progress (default 0, its start). */
+  landing?: number;
 }
 
 export const stops: readonly StopDef[] = [
   { id: 'calendar', kind: 'hold' },
-  { id: 'laptop', kind: 'scrubbed', scrollLength: 2 },
+  // @spec JOURNEY-LAPTOP-ZOOM-005
+  { id: 'laptop', kind: 'scrubbed', scrollLength: 2, startsOnPrevious: true, landing: 0.6 },
   { id: 'event', kind: 'scrubbed', scrollLength: 2 },
   { id: 'chat', kind: 'hold' },
   { id: 'buckets', kind: 'scrubbed', scrollLength: 2 },

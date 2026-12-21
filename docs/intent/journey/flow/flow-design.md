@@ -28,7 +28,7 @@ What a scrubbed stop exposes to flow: a way to render its scene at any progress 
 
 | Hold point | Gate | Completed when | Then |
 |---|---|---|---|
-| Calendar (landing) | Required | The visitor activates "learn more". | Flow smoothly scrolls the visitor to the start of the laptop stop. |
+| Calendar (landing) | Required | The visitor activates "learn more". | Flow smoothly scrolls the visitor through the laptop stop's zoom-out to where the device settles. |
 | Chat | Required | The visitor submits a name or chooses Guest. | Flow smoothly scrolls the visitor to the start of the buckets stop. |
 | Contact | None (the end) | Not applicable. | The page ends. The visitor's ways onward are the LinkedIn and email links. |
 
@@ -46,7 +46,7 @@ Two ways of reaching content stay open past an uncompleted gate, because the fac
 
 Both gates ship as Required. Changing one is a change to that setting alone, with no change to any stop's scene.
 
-**The glide after a gate.** If the visitor scrolls while flow is smoothly scrolling them to the next stop, the visitor's scroll takes over and the glide stops where it is.
+**The glide after a gate.** The glide lands on the next stop's landing point: its start, unless the stop names a later point. The laptop stop names the point where its device settles (`laptop/laptop-design.md § The zoom-out`), so completing the calendar gate plays the zoom-out rather than only arriving before it. A glide to a stop's start takes about 0.7 seconds; a glide that plays a stop's motion takes about 1.5 seconds, long enough for the motion to read as motion. If the visitor scrolls while flow is gliding, the visitor's scroll takes over and the glide stops where it is.
 
 **Once completed, a gate stays completed** for the rest of the page load. A visitor who scrolls back up past the calendar or chat can scroll down again freely. A visitor who scrolls back to the chat stop can change their name; the new name replaces the old one, every later stop shows the new name from then on, and flow moves the visitor on to the buckets stop again, exactly as it did the first time.
 

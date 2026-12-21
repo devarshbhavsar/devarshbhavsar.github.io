@@ -17,7 +17,8 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, ma
 - [ ] **JOURNEY-FLOW-GATE-018**: If find-in-page moves the visitor past an uncompleted calendar or chat gate, then the site shall treat that gate as completed for scrolling and leave the visitor's data unchanged.
 - [x] **JOURNEY-FLOW-GATE-004**: The site shall keep content past an uncompleted gate readable by screen readers.
 - [x] **JOURNEY-FLOW-GATE-005**: When the visitor activates "learn more" on the calendar stop, the site shall mark the calendar gate completed.
-- [x] **JOURNEY-FLOW-GATE-006**: When the calendar gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the laptop stop.
+- [x] **JOURNEY-FLOW-GATE-006**: When the calendar gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the laptop stop's progress 0.6, where its device settles.
+- [x] **JOURNEY-FLOW-GATE-020**: When the calendar gate is completed in full-motion mode, the site shall take between 1.2 and 1.8 seconds for the smooth scroll to the laptop stop.
 - [x] **JOURNEY-FLOW-GATE-007**: When the calendar gate is completed in reduced-motion mode, the site shall move the visitor to the start of the laptop stop without a smooth scroll.
 - [x] **JOURNEY-FLOW-GATE-008**: When the visitor's name is accepted or the visitor chooses Guest on the chat stop, the site shall mark the chat gate completed.
 - [x] **JOURNEY-FLOW-GATE-009**: When the chat gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the buckets stop.

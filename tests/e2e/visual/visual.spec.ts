@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, settle, WITH_POPUP, type StopId } from '../helpers';
+import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, WITH_POPUP, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
@@ -14,7 +14,14 @@ const tokenRgb = (page: Page, role: string) =>
   }, role);
 
 async function goTo(page: Page, id: StopId) {
+  // The laptop stop's start is the calendar's own screen; its device shows once it settles.
+  if (id === 'laptop') return laptopAtRest(page);
   await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, id));
+  await settle(page);
+}
+/** The laptop stop at rest, where its hint and border show (JOURNEY-LAPTOP-ZOOM-004). */
+async function laptopAtRest(page: Page) {
+  await page.evaluate((y) => window.scrollTo(0, y), await stopMaxScroll(page, 'laptop'));
   await settle(page);
 }
 
@@ -81,7 +88,7 @@ test.describe('popup controls', () => {
   // @spec VISUAL-CLICK-002
   test('the laptop shows a "tap for more" hint until a popup is opened', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, 'laptop');
+    await laptopAtRest(page);
     await expect(stop(page, 'laptop').locator('[data-hint]')).toBeVisible();
   });
 
@@ -91,7 +98,7 @@ test.describe('popup controls', () => {
     await goTo(page, 'buckets');
     await control(page, 'buckets').click();
     await page.keyboard.press('Escape');
-    await goTo(page, 'laptop');
+    await laptopAtRest(page);
     await expect(stop(page, 'laptop').locator('[data-hint]')).toBeHidden();
   });
 });

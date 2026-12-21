@@ -7,7 +7,9 @@ import { chooseMode, type ScriptMode } from './modes';
 import type { Visitor } from '../visitor/visitor';
 import type { StopScene } from '../scene';
 
+/** A glide to a stop's start, and a glide that plays a stop's motion on the way to its landing point. */
 const GLIDE_MS = 700;
+const GLIDE_THROUGH_MS = 1500;
 /** Scroll events this soon after wheel, touch or key input count as the visitor's own scrolling. */
 const INPUT_WINDOW_MS = 1000;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
@@ -57,8 +59,10 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     for (const s of list) {
       if (mode === 'full') {
         s.el.style.height = `${s.kind === 'scrubbed' ? (s.scrollLength ?? 1) * vh() : vh()}px`;
+        s.el.style.marginTop = s.startsOnPrevious ? `${-vh()}px` : '';
       } else {
         s.el.style.height = '';
+        s.el.style.marginTop = '';
       }
     }
   }
@@ -105,7 +109,11 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   function completeGate(id: GateId) {
     markCompleted(id);
     const next = list[list.findIndex((s) => s.id === id) + 1];
-    if (next) glideTo(top(next));
+    if (!next) return;
+    // In reduced motion every stop shows its finished picture, so its start is where it lands.
+    const landing = mode === 'full' ? next.landing ?? 0 : 0;
+    const span = Math.max(1, height(next) - vh());
+    glideTo(top(next) + landing * span, landing > 0 ? GLIDE_THROUGH_MS : GLIDE_MS);
   }
 
   // ---- the glide ---------------------------------------------------------------
@@ -115,7 +123,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     if (glide !== null) cancelAnimationFrame(glide);
     glide = null;
   }
-  function glideTo(y: number) {
+  function glideTo(y: number, ms: number) {
     cancelGlide();
     if (mode === 'reduced') {
       window.scrollTo(0, y);
@@ -125,7 +133,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     const start = performance.now();
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / GLIDE_MS);
+      const t = Math.min(1, (now - start) / ms);
       window.scrollTo(0, from + (y - from) * ease(t));
       glide = t < 1 ? requestAnimationFrame(step) : null;
     };

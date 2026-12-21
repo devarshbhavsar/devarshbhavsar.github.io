@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   openJourney, stop, scrollY, stopTop, stopMaxScroll, settle, sampleScroll, gestureScroll,
-  completeCalendar, completeChat, passBothGates, expectNear,
+  completeCalendar, completeChat, passBothGates, expectNear, progress,
 } from '../helpers';
 
 async function reachChat(page: import('@playwright/test').Page) {
@@ -142,26 +142,46 @@ test.describe('completing gates', () => {
   test('activating "learn more" completes the calendar gate', async ({ page }) => {
     await openJourney(page);
     await expect(stop(page, 'calendar')).toHaveAttribute('data-gate', 'open');
-    await page.locator('[data-learn-more]').click();
+    await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
     await expect(stop(page, 'calendar')).toHaveAttribute('data-gate', 'completed');
   });
 
   // @spec JOURNEY-FLOW-GATE-006
-  test('in full motion, completing the calendar gate smoothly scrolls to the laptop stop', async ({ page }) => {
+  test('in full motion, completing the calendar gate smoothly scrolls to where the laptop settles', async ({ page }) => {
     await openJourney(page);
-    await page.locator('[data-learn-more]').click();
+    await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
     const samples = await sampleScroll(page, 600);
     const final = await settle(page);
-    await expectNear(final, await stopTop(page, 'laptop'), 2, 'lands at laptop');
+    expect(await progress(page, 'laptop'), 'lands where the device settles').toBeCloseTo(0.6, 2);
     const intermediate = new Set(samples.filter((y) => y > 0 && y < final));
     expect(intermediate.size, 'smooth, not a jump').toBeGreaterThanOrEqual(3);
+  });
+
+  // @spec JOURNEY-FLOW-GATE-020
+  test('the glide from the calendar to the laptop takes 1.2 to 1.8 seconds', async ({ page }) => {
+    await openJourney(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__moves = [];
+      addEventListener('scroll', () => w.__moves.push(performance.now()), { passive: true });
+    });
+    const clickedAt = await page.evaluate(() => {
+      const t = performance.now();
+      (document.querySelector('section[data-stop="calendar"] [data-learn-more]') as HTMLElement).click();
+      return t;
+    });
+    await page.waitForTimeout(2500);
+    const moves: number[] = await page.evaluate(() => (window as any).__moves);
+    const took = (moves.at(-1)! - clickedAt) / 1000;
+    expect(took).toBeGreaterThanOrEqual(1.2);
+    expect(took).toBeLessThanOrEqual(1.8);
   });
 
   // @spec JOURNEY-FLOW-GATE-007
   test('in reduced motion, completing the calendar gate moves to the laptop stop without a smooth scroll', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openJourney(page);
-    await page.locator('[data-learn-more]').click();
+    await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
     const samples = await sampleScroll(page, 300);
     const target = await stopTop(page, 'laptop');
     await expectNear(await scrollY(page), target, 2, 'lands at laptop');
@@ -218,11 +238,13 @@ test.describe('completing gates', () => {
   // @spec JOURNEY-FLOW-GATE-011
   test('scrolling during the glide stops it and follows the visitor', async ({ page }) => {
     await openJourney(page);
-    await page.locator('[data-learn-more]').click();
+    await page.locator('section[data-stop="calendar"] [data-learn-more]').click();
     await page.waitForTimeout(80);
     await gestureScroll(page, -200, 'mouse');
     const final = await settle(page);
-    expect(Math.abs(final - (await stopTop(page, 'laptop'))), 'glide did not finish').toBeGreaterThan(20);
+    const top = await stopTop(page, 'laptop');
+    const landing = top + 0.6 * ((await stopMaxScroll(page, 'laptop')) - top);
+    expect(Math.abs(final - landing), 'glide did not finish').toBeGreaterThan(20);
   });
 
   // @spec JOURNEY-FLOW-GATE-016

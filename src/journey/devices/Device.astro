@@ -1,0 +1,76 @@
+---
+// A cartoon laptop and a cartoon phone, drawn around a screen area whose contents
+// come from the slot. Both are rendered; CSS shows the laptop on screens at least
+// as wide as they are tall and the phone on taller ones, swapping live on rotation.
+// The screen always has the visitor's screen's proportions: it is a fixed share
+// (--screen-k) of the viewport's width and of its height.
+// Design: journey-design.md § The devices; laptop-design.md § The device
+// @spec JOURNEY-LAPTOP-DEVICE-001, JOURNEY-LAPTOP-DEVICE-002, JOURNEY-LAPTOP-DEVICE-003, JOURNEY-LAPTOP-DEVICE-004, VISUAL-DRAW-001, VISUAL-DRAW-002
+
+interface Props {
+  /** Which look: the first device, or the chat stop's visibly different one. */
+  variant?: 'first' | 'second';
+}
+const { variant = 'first' } = Astro.props;
+---
+<div class="devices" data-variant={variant}>
+  <div class="device device-laptop" data-device="laptop">
+    <div class="lid">
+      <svg class="frame" aria-hidden="true">
+        <rect x="0" y="0" width="100%" height="100%" rx="14" fill="var(--body)" stroke="var(--ink)" stroke-width="3" />
+      </svg>
+      <div class="screen" data-device-screen inert aria-hidden="true"><div class="screen-content"><slot name="laptop" /></div></div>
+    </div>
+    <svg class="base" viewBox="0 0 228 14" aria-hidden="true">
+      <path d="M2 2 H226 L218 12 H10 Z" fill="var(--body)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M94 2 H134 L131 5.5 H97 Z" fill="var(--shade)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" />
+    </svg>
+  </div>
+  <div class="device device-phone" data-device="phone">
+    <svg class="frame" aria-hidden="true">
+      <rect x="0" y="0" width="100%" height="100%" rx="26" fill="var(--body)" stroke="var(--ink)" stroke-width="3" />
+    </svg>
+    <span class="speaker" aria-hidden="true"></span>
+    <div class="screen" data-device-screen inert aria-hidden="true"><div class="screen-content"><slot name="phone" /></div></div>
+  </div>
+</div>
+
+<style is:global>
+  .devices { --screen-k: 0.42; --bezel: 0.85rem; }
+  .device .screen {
+    position: relative; overflow: hidden;
+    width: calc(var(--screen-k) * 100vw);
+    height: calc(var(--screen-k) * 100vh);
+    height: calc(var(--screen-k) * 100svh);
+    background: var(--surface); outline: 2px solid var(--ink); border-radius: 0.2rem;
+  }
+  /* The screen's contents are laid out at the visitor's full screen size and scaled down. */
+  .device .screen-content {
+    width: 100vw; height: 100vh; height: 100svh;
+    transform: scale(var(--screen-k)); transform-origin: 0 0;
+  }
+  /* The frame's outline straddles its edge, so it may draw just outside the box. */
+  .device .frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  .device-laptop { display: flex; flex-direction: column; align-items: center; }
+  .device-laptop .lid { position: relative; padding: var(--bezel) var(--bezel) calc(var(--bezel) * 1.4); }
+  .device-laptop .lid { z-index: 1; }
+  .device-laptop .base { position: relative; z-index: 1; display: block; width: calc((var(--screen-k) * 100vw + 2 * var(--bezel)) * 1.14); margin-top: -2px; height: auto; }
+  .device-laptop .lid, .device-laptop .base { flex: none; }
+
+  .device-phone { position: relative; padding: 1.5rem 0.55rem; }
+  .device-phone .speaker {
+    position: absolute; top: 0.6rem; left: 50%; width: 2.2rem; height: 0.3rem; transform: translateX(-50%);
+    border-radius: 999px; background: var(--shade); outline: 1.5px solid var(--ink);
+  }
+
+  /* The chat stop's device differs from the first. */
+  .devices[data-variant='second'] .frame rect { fill: var(--dark); }
+
+  /* One device at a time, by the screen's shape. */
+  .device-phone { display: none; }
+  @media (max-aspect-ratio: 999/1000) {
+    .device-laptop { display: none; }
+    .device-phone { display: block; }
+  }
+</style>

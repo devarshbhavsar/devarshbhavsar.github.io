@@ -438,7 +438,7 @@ test.describe('learn more', () => {
     await open(page);
     await completeCalendar(page);
     expect(new URL(page.url()).hash).toBe('');
-    await expectNear(await scrollY(page), await stopTop(page, 'laptop'), 2, 'glided to the laptop');
+    expect(Number(await page.locator('section[data-stop="laptop"]').getAttribute('data-progress')), 'glided to the laptop').toBeCloseTo(0.6, 2);
   });
 
   const outline = (page: Page) =>
