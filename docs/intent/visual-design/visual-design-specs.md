@@ -1,0 +1,40 @@
+# Visual Design — EARS Specs
+
+Design: `visual-design-design.md`. "Color roles" are the named colors in `visual-design-design.md § Color roles`. "Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge on the chat device (`../journey/journey-design.md § Each stop's main object`). "Cartoon objects" are the drawn objects of every stop after the calendar stop, including the wire.
+
+## Color roles
+
+- [x] **VISUAL-COLOR-001**: The site shall define every color role (`background`, `ink`, `ink-muted`, `body`, `detail`, `shade`, `dark`, `screen`, `accent`, `highlight`, `signal`, `backdrop`, `chrome`, `surface`, `rule`, `teal`, `violet`) once, in a single tokens file, with the light values given in the design.
+- [x] **VISUAL-COLOR-002**: Every stop, drawing and component shall take its colors only from the color roles, with no color value written anywhere outside the tokens file.
+- [x] **VISUAL-COLOR-003**: The site shall use the `accent` role only on the calendar stop's circles around today's date (in the grid and in the sidebar's month view), the red notification dot, and the visitor's data in transit.
+- [x] **VISUAL-COLOR-004**: The site shall use the `highlight` role only on the border marking a popup control, the outline around the calendar stop's "learn more", and the keyboard focus ring.
+- [x] **VISUAL-COLOR-005**: The site shall use the `signal` role only on the construction sign.
+- [x] **VISUAL-COLOR-006**: The site shall use the `teal` and `violet` roles only in the calendar app.
+
+## Cartoon objects
+
+- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object as an inline SVG whose fills and strokes use color roles.
+- [x] **VISUAL-DRAW-002**: Cartoon objects shall use flat fills only, with no gradients, patterns, filters or drop shadows.
+- [x] **VISUAL-DRAW-003**: The site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
+
+## Clickable popup controls
+
+- [x] **VISUAL-CLICK-001**: The site shall mark each popup control with a thick border in the `highlight` role around its outline.
+- [x] **VISUAL-CLICK-002**: While the visitor has not opened any popup during the current page load, the site shall show a "tap for more" hint beside the laptop stop's popup control.
+- [x] **VISUAL-CLICK-003**: When the visitor opens any popup, the site shall remove the laptop stop's "tap for more" hint for the rest of the page load.
+
+## Floating text
+
+- [x] **VISUAL-TEXT-001**: The site shall place each stop's floating text beside its main object without overlapping the main object, at every viewport width from 320 to 1920 pixels.
+
+## Popups
+
+- [x] **VISUAL-POPUP-001**: While a popup is open, the site shall show it as a card centered on the screen, filled with the `background` role and outlined in the `ink` role.
+- [x] **VISUAL-POPUP-002**: While a popup is open, the site shall dim the rest of the page with the `backdrop` role.
+- [x] **VISUAL-POPUP-003**: The site shall show a visible close control in the top corner of every popup card.
+
+## Typography
+
+- [x] **VISUAL-TYPE-001**: The site shall set floating text, popups, the calendar app and the chat in Figtree.
+- [x] **VISUAL-TYPE-002**: The site shall set the masked name, file names and the boarding pass's printed fields in JetBrains Mono.
+- [x] **VISUAL-TYPE-003**: The site shall serve its fonts from its own origin, making no request to a font service.

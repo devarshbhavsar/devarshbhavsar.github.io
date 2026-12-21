@@ -1,0 +1,74 @@
+# Flow — EARS Specs
+
+Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, machine, airport, contact) are the journey's stops in order, defined in `../journey-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the three presentation modes defined in `flow-design.md § Presentation modes`.
+
+## Stop kinds
+
+- [x] **JOURNEY-FLOW-KIND-001**: While the page is in full-motion mode, the site shall drive the scene of each scrubbed stop (laptop, event, buckets, machine, airport) with a progress value from 0 to 1 set by the visitor's scroll position within that stop's stretch of scroll.
+- [x] **JOURNEY-FLOW-KIND-002**: While the page is in full-motion mode, when the visitor scrolls upward within a scrubbed stop, the site shall lower that stop's progress value so its scene plays backward.
+- [x] **JOURNEY-FLOW-KIND-003**: While the page is in full-motion mode, the site shall size each scrubbed stop's stretch of scroll from the scroll length that stop declares.
+- [x] **JOURNEY-FLOW-KIND-004**: While the page is in full-motion mode, when the visitor reaches a hold stop (calendar, chat, contact), the site shall let that stop's scene play its interaction at its own pace, independent of the scroll position.
+
+## Gates
+
+- [x] **JOURNEY-FLOW-GATE-001**: While the calendar gate or the chat gate is set to Required and is not yet completed, in full-motion or reduced-motion mode, the site shall prevent the visitor from scrolling past that hold point by wheel, trackpad, touch, keyboard or scrollbar.
+- [x] **JOURNEY-FLOW-GATE-002**: While the calendar gate or the chat gate is set to Required and is not yet completed, the site shall keep keyboard focus from moving past that hold point, while letting the Tab key reach the gate's own controls.
+- [ ] **JOURNEY-FLOW-GATE-003**: When the visitor uses the browser's find-in-page to locate text past an uncompleted gate, the site shall let the browser scroll to that text.
+- [ ] **JOURNEY-FLOW-GATE-018**: If find-in-page moves the visitor past an uncompleted calendar or chat gate, then the site shall treat that gate as completed for scrolling and leave the visitor's data unchanged.
+- [x] **JOURNEY-FLOW-GATE-004**: The site shall keep content past an uncompleted gate readable by screen readers.
+- [x] **JOURNEY-FLOW-GATE-005**: When the visitor activates "learn more" on the calendar stop, the site shall mark the calendar gate completed.
+- [x] **JOURNEY-FLOW-GATE-006**: When the calendar gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the laptop stop.
+- [x] **JOURNEY-FLOW-GATE-007**: When the calendar gate is completed in reduced-motion mode, the site shall move the visitor to the start of the laptop stop without a smooth scroll.
+- [x] **JOURNEY-FLOW-GATE-008**: When the visitor's name is accepted or the visitor chooses Guest on the chat stop, the site shall mark the chat gate completed.
+- [x] **JOURNEY-FLOW-GATE-009**: When the chat gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the buckets stop.
+- [x] **JOURNEY-FLOW-GATE-010**: When the chat gate is completed in reduced-motion mode, the site shall move the visitor to the start of the buckets stop without a smooth scroll.
+- [x] **JOURNEY-FLOW-GATE-011**: If the visitor scrolls while the site is smoothly scrolling them after a completed gate, then the site shall stop the smooth scroll where it is and follow the visitor's scroll.
+- [x] **JOURNEY-FLOW-GATE-012**: The site shall control the calendar gate and the chat gate each by a single setting whose value is either Required or Scroll past.
+- [x] **JOURNEY-FLOW-GATE-013**: The site shall ship with both the calendar gate setting and the chat gate setting set to Required.
+- [x] **JOURNEY-FLOW-GATE-014**: Where the calendar gate is set to Scroll past, when the visitor scrolls beyond the calendar stop before activating "learn more", the site shall start the journey as if "learn more" had been activated.
+- [x] **JOURNEY-FLOW-GATE-015**: Where the chat gate is set to Scroll past, when the visitor scrolls beyond the chat stop before submitting a name or choosing Guest, the site shall continue the journey as if the visitor had chosen Guest.
+- [x] **JOURNEY-FLOW-GATE-019**: When the calendar gate or the chat gate is completed by scrolling past it under the Scroll past setting, the site shall not start a smooth scroll to the next stop.
+- [x] **JOURNEY-FLOW-GATE-020**: When the visitor submits an accepted name or chooses Guest on the chat stop after the chat gate is already completed, the site shall move the visitor to the start of the buckets stop, smoothly in full-motion mode and without a smooth scroll in reduced-motion mode.
+- [x] **JOURNEY-FLOW-GATE-016**: Once the calendar gate or the chat gate is completed, the site shall allow scrolling past that hold point in both directions for the rest of the page load.
+- [x] **JOURNEY-FLOW-GATE-017**: The site shall end the page at the contact stop, with no journey content after it, in every presentation mode.
+
+## Presentation modes
+
+- [x] **JOURNEY-FLOW-MODE-001**: When the page loads with JavaScript running and the visitor's device not asking for reduced motion, the site shall use full-motion mode.
+- [x] **JOURNEY-FLOW-MODE-002**: When the page loads with JavaScript running and the visitor's device asking for reduced motion, the site shall use reduced-motion mode.
+- [x] **JOURNEY-FLOW-MODE-003**: If the visitor's device changes its reduced-motion setting after the page has loaded, then the site shall keep the presentation mode chosen at load until the page is reloaded.
+- [x] **JOURNEY-FLOW-MODE-004**: While the page is in reduced-motion mode, the site shall show each stop's finished picture (the state its scene ends in).
+- [x] **JOURNEY-FLOW-MODE-005**: While the page is in reduced-motion mode, the site shall not animate any stop's scene from the scroll position.
+- [x] **JOURNEY-FLOW-MODE-006**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall present every stop in journey order with its finished picture and all of its text.
+- [x] **JOURNEY-FLOW-MODE-007**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall show the visitor as Guest wherever a stop shows the visitor's name or masked name.
+- [x] **JOURNEY-FLOW-MODE-008**: The built HTML shall contain every stop's text, including the text of every stop's popup.
+
+## Resizing
+
+- [x] **JOURNEY-FLOW-RESIZE-001**: When the window is resized or the device is rotated in full-motion mode, the site shall recompute each scrubbed stop's stretch of scroll and keep the visitor at the same stop and progress value.
+
+## Popups
+
+"Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge on the chat device (`../journey-design.md § Each stop's main object`). Every stop after the calendar stop has one.
+
+- [x] **JOURNEY-FLOW-POPUP-001**: The site shall make the popup control of each stop after the calendar stop a button that the Tab key can reach and that screen readers name by the role its popup describes.
+- [x] **JOURNEY-FLOW-POPUP-002**: The site shall open a stop's popup only when the visitor activates that stop's popup control.
+- [x] **JOURNEY-FLOW-POPUP-003**: While a popup is open, the site shall prevent the page behind it from scrolling, while letting the popup's own content scroll when it is taller than the screen.
+- [x] **JOURNEY-FLOW-POPUP-004**: When the visitor opens or closes a popup, the site shall leave the scroll position and every stop's progress value unchanged.
+- [x] **JOURNEY-FLOW-POPUP-005**: While a popup is open, the site shall keep keyboard focus within the popup.
+- [x] **JOURNEY-FLOW-POPUP-006**: When the visitor activates a popup's close control, presses Escape, or clicks outside the popup's card, the site shall close the popup.
+- [x] **JOURNEY-FLOW-POPUP-007**: When a popup closes, the site shall return keyboard focus to the popup control that opened it.
+- [x] **JOURNEY-FLOW-POPUP-008**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall let the visitor open and close each stop's popup by activating its popup control and the popup's close control.
+
+## Loading
+
+- [x] **JOURNEY-FLOW-LOAD-001**: While JavaScript can run and flow is not yet ready, the site shall show a loader in place of the journey.
+- [x] **JOURNEY-FLOW-LOAD-002**: If JavaScript cannot run, then the site shall never show the loader.
+- [x] **JOURNEY-FLOW-LOAD-003**: If flow is not ready 8 seconds after the page starts loading, then the site shall replace the loader with the no-script presentation.
+- [x] **JOURNEY-FLOW-LOAD-004**: If flow's script fails to load, then the site shall replace the loader with the no-script presentation.
+- [x] **JOURNEY-FLOW-LOAD-006**: When the loader has given way to the no-script presentation, the site shall keep the no-script presentation until the page is reloaded, even if flow becomes ready later.
+- [ ] **JOURNEY-FLOW-LOAD-005**: The site shall replace the loader with the interactive calendar stop within 2.5 seconds of the page starting to load, measured on Lighthouse's mobile profile.
+
+## Reloading
+
+- [x] **JOURNEY-FLOW-RELOAD-001**: When the page loads or reloads with JavaScript running, the site shall start the visitor at the top of the page on the calendar stop with both gates uncompleted, even when the browser would restore a previous scroll position.

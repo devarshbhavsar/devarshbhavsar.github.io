@@ -1,0 +1,15 @@
+---
+// Stop: chat. Placeholder until this stop is designed (docs/intent/journey/chat/).
+import PlaceholderStop from '../../PlaceholderStop.astro';
+import content from '../../../content/stops.json';
+---
+<PlaceholderStop id="chat" shows={['name']} shape="phone" badge>
+  <div class="chat">
+    <label for="chat-name">{content.ui.nameLabel}</label>
+    <p>{content.ui.namePrompt}</p>
+    <input id="chat-name" data-chat-name type="text" autocomplete="given-name" maxlength="80" />
+    <button type="button" data-chat-submit>{content.ui.submit}</button>
+    <button type="button" data-chat-guest>{content.ui.guest}</button>
+    <p data-chat-message aria-live="polite"></p>
+  </div>
+</PlaceholderStop>

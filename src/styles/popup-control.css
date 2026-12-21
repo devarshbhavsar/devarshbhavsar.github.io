@@ -1,0 +1,23 @@
+/* The thick highlight border marking each stop's popup control.
+ * Design: visual-design-design.md § Clickable popup controls
+ * @spec VISUAL-CLICK-001, VISUAL-COLOR-004 */
+[data-popup-control] {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  cursor: pointer;
+  color: inherit;
+  outline: 4px solid var(--highlight);
+  outline-offset: 4px;
+}
+
+[data-popup-control][data-badge] {
+  border-radius: 999px;
+  padding: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+  line-height: 1;
+}

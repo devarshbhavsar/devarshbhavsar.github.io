@@ -1,0 +1,11 @@
+---
+// Stop: contact. Placeholder until this stop is designed (docs/intent/journey/contact/).
+import PlaceholderStop from '../../PlaceholderStop.astro';
+import content from '../../../content/stops.json';
+---
+<PlaceholderStop id="contact" shows={['masked-name']}>
+  <p class="contact-links">
+    <a href={content.links.linkedin.href}>{content.links.linkedin.label}</a>
+    <a href={content.links.email.href}>{content.links.email.label}</a>
+  </p>
+</PlaceholderStop>

@@ -1,0 +1,21 @@
+---
+// The <section> every stop is drawn in, carrying the markers flow reads:
+// the stop's id, its kind, its scroll length, and its gate and hold state.
+// Design: flow-design.md § Stop kinds
+import { stops, isGate, type StopId } from './stops';
+
+interface Props { id: StopId; labelledby: string }
+const { id, labelledby } = Astro.props;
+const def = stops.find((s) => s.id === id)!;
+---
+<section
+  id={id}
+  data-stop={id}
+  data-kind={def.kind}
+  data-scroll-length={def.scrollLength}
+  data-gate={isGate(id) ? 'open' : undefined}
+  data-hold={def.kind === 'hold' ? 'waiting' : undefined}
+  aria-labelledby={labelledby}
+>
+  <slot />
+</section>

@@ -1,0 +1,218 @@
+---
+// The calendar app: a month view zoomed into today's box. The built page holds the
+// no-script version (no dates); scene.ts fills in the visitor's month when the
+// journey starts. Built as one component so the laptop stop can show it again.
+// Design: calendar-design.md
+// @spec JOURNEY-CALENDAR-LOOK-001, JOURNEY-CALENDAR-LOOK-002, JOURNEY-CALENDAR-LOOK-003, JOURNEY-CALENDAR-LOOK-005, JOURNEY-CALENDAR-VIEW-003, JOURNEY-CALENDAR-VIEW-008, JOURNEY-CALENDAR-VIEW-009, JOURNEY-CALENDAR-SIDE-001, JOURNEY-CALENDAR-SIDE-002, JOURNEY-CALENDAR-SIDE-004, JOURNEY-CALENDAR-SIDE-005, JOURNEY-CALENDAR-SIDE-006, JOURNEY-CALENDAR-VIEW-005, JOURNEY-CALENDAR-TODAY-002, JOURNEY-CALENDAR-TODAY-003, JOURNEY-CALENDAR-LEARN-001, JOURNEY-CALENDAR-LEARN-002, JOURNEY-CALENDAR-NOSCRIPT-001, JOURNEY-CALENDAR-NOSCRIPT-002, JOURNEY-CALENDAR-NOSCRIPT-003
+import content from '../../../content/stops.json';
+
+interface Props { headingId: string }
+const { headingId } = Astro.props;
+const text = content.stops.calendar;
+// Without dates, a five-week grid with today's box in the middle week, midweek.
+const WEEKS = 5;
+const TODAY_INDEX = 2 * 7 + 3;
+const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const LINKS = ['resume', 'linkedin', 'email'] as const;
+---
+<div class="calendar" data-calendar style={`--col: ${TODAY_INDEX % 7}; --row: ${Math.floor(TODAY_INDEX / 7)}`}>
+  <header class="app-bar">
+    <span class="app-icon" data-app-icon aria-hidden="true"></span>
+    <h2 class="calendar-heading" id={headingId} data-calendar-heading>{text.noScriptHeading}</h2>
+  </header>
+  <div class="calendar-card" data-calendar-card>
+  <div class="day-labels" data-day-labels aria-hidden="true">
+    {DAY_NAMES.map((name) => <span data-day-label>{name}</span>)}
+  </div>
+  <div class="calendar-grid" data-calendar-grid>
+    {Array.from({ length: WEEKS * 7 }, (_, i) =>
+      i === TODAY_INDEX ? (
+        <div class="day today" data-day data-today>
+          <span class="date-number" data-date-number><span class="today-circle" data-today-circle></span></span>
+          <p class="event" data-event>{text.event}</p>
+          <a class="learn-more" href="#laptop" data-learn-more>{content.ui.learnMore}</a>
+        </div>
+      ) : (
+        <div class="day" data-day><span class="date-number" data-date-number></span></div>
+      ),
+    )}
+  </div>
+  </div>
+  <aside class="sidebar" data-sidebar>
+    <div class="mini-month" data-mini-month hidden>
+      <p class="mini-heading" data-mini-heading></p>
+      <div class="mini-grid" data-mini-grid aria-hidden="true"></div>
+    </div>
+    <ul class="sidebar-links">
+      {LINKS.map((key) => (
+        <li><a data-link={key} href={content.links[key].href}><span class="marker" data-marker aria-hidden="true"></span>{content.links[key].label}</a></li>
+      ))}
+    </ul>
+  </aside>
+</div>
+
+<style is:global>
+  /* Global, under [data-calendar], because scene.ts adds day boxes at run time. */
+  [data-calendar] {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    container-type: size;
+    background: var(--chrome);
+    --gutter: 0.6rem;
+    --side-w: 0px;
+    --card-left: var(--gutter);
+    --header: 3.5rem;
+    --labels: 2rem;
+    --top: calc(var(--header) + var(--labels));
+    --day-w: 80cqw;
+    --day-h: min(calc(var(--day-w) * 0.7), calc(100cqh - 2 * var(--top) - 1rem));
+  }
+  @media (min-width: 768px) {
+    [data-calendar] {
+      --day-w: 44cqw;
+      --side-w: min(16rem, calc((100cqw - var(--day-w)) / 2 - 1rem));
+      --card-left: var(--side-w);
+    }
+  }
+  @media (max-height: 599.98px) {
+    [data-calendar] { --header: 3rem; }
+  }
+
+  /* The app bar: icon and month heading on the frame. */
+  .app-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    height: var(--header); box-sizing: border-box; padding: 0 1.25rem;
+    display: flex; align-items: center; gap: 0.7rem;
+    background: var(--chrome);
+  }
+  .calendar-heading {
+    height: var(--header); margin: 0; display: flex; align-items: center;
+    background: var(--chrome);
+    font-size: clamp(1.2rem, 3cqw, 1.6rem); font-weight: 500;
+  }
+  /* @spec JOURNEY-CALENDAR-LOOK-004 */
+  .app-icon {
+    flex: none; display: grid; place-items: end center;
+    width: 1.75rem; height: 1.75rem; box-sizing: border-box; padding-bottom: 0.1rem;
+    border-radius: 0.35rem; background: var(--surface);
+    border: 2px solid var(--teal); border-top-width: 0.45rem;
+    color: var(--teal); font-size: 0.75rem; font-weight: 700; line-height: 1;
+  }
+
+  /* The calendar card: a white panel over the frame, beside the sidebar. */
+  .calendar-card {
+    position: absolute; top: var(--header); left: var(--card-left); right: var(--gutter); bottom: 0;
+    background: var(--surface); border-radius: 1.1rem 1.1rem 0 0; overflow: hidden;
+  }
+
+  /* The day names, pinned under the heading and lined up with the grid's columns. */
+  .day-labels {
+    position: absolute; top: 0; left: calc(50cqw - var(--card-left)); z-index: 2;
+    display: grid; grid-template-columns: repeat(7, var(--day-w));
+    height: var(--labels); align-items: center; justify-items: center;
+    transform: translateX(calc(-1 * (var(--col) + 0.5) * var(--day-w)));
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-muted);
+  }
+  .day-labels::before {
+    content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: -100vw; right: -100vw;
+    background: var(--surface); border-bottom: 1px solid var(--rule);
+  }
+
+  .calendar-grid {
+    position: absolute; left: calc(50cqw - var(--card-left)); top: calc(50cqh - var(--header));
+    display: grid;
+    grid-template-columns: repeat(7, var(--day-w));
+    grid-auto-rows: var(--day-h);
+    border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
+    transform: translate(
+      calc(-1 * (var(--col) + 0.5) * var(--day-w)),
+      calc(-1 * (var(--row) + 0.5) * var(--day-h))
+    );
+  }
+
+  .day {
+    position: relative; box-sizing: border-box;
+    border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  /* @spec JOURNEY-CALENDAR-VIEW-007 */
+  .day:not(.in-month) .date-number { color: var(--shade); }
+  .date-number {
+    position: absolute; top: 0.6rem; left: 0.75rem;
+    font-size: 0.85rem; font-weight: 500; color: var(--ink);
+  }
+
+  /* The sidebar: over the calendar on the left, clear of today's box. */
+  .sidebar {
+    position: absolute; left: 0; top: var(--header); bottom: 0; z-index: 2;
+    width: var(--side-w);
+    box-sizing: border-box; padding: 1.25rem 1rem; overflow: hidden;
+    background: var(--chrome);
+    display: none; flex-direction: column; gap: 1.75rem;
+  }
+  @media (min-width: 768px) {
+    .sidebar { display: flex; }
+  }
+  .mini-month { background: var(--surface); border-radius: 0.9rem; padding: 0.8rem 0.6rem; }
+  .mini-month[hidden] { display: none; }
+  .mini-heading { margin: 0 0 0.6rem; font-weight: 600; font-size: 0.95rem; }
+  .mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem 0; font-size: 0.75rem; justify-items: center; }
+  .mini-grid span { display: grid; place-items: center; width: min(1.5rem, 100%); aspect-ratio: 1; border-radius: 50%; }
+  .mini-grid .day-name { color: var(--ink-muted); font-weight: 600; }
+  .mini-grid .outside { color: var(--shade); }
+  .mini-grid [data-mini-today] { background: var(--accent); color: var(--background); font-weight: 600; }
+  .sidebar-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .sidebar-links a { display: flex; align-items: center; gap: 0.65rem; padding: 0.3rem 0.4rem; color: var(--ink); font-weight: 500; text-decoration: none; }
+  .sidebar-links a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .marker { flex: none; width: 0.85rem; height: 0.85rem; border-radius: 0.25rem; }
+  [data-link='resume'] .marker { background: var(--violet); }
+  [data-link='linkedin'] .marker { background: var(--teal); }
+  [data-link='email'] .marker { background: var(--dark); }
+  @media (max-height: 599.98px) {
+    .mini-month { display: none !important; }
+  }
+
+  /* Today's box: date, event, then "learn more". */
+  .today {
+    z-index: 1;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    gap: 1rem; padding: 3.25rem 1.5rem 1.5rem;
+  }
+  .today-circle {
+    display: inline-grid; place-items: center;
+    width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--accent); color: var(--surface); font-weight: 600;
+  }
+  .today-circle:empty { display: none; }
+  .event {
+    margin: 0; padding: 0.5rem 0.85rem; border-radius: 0.4rem;
+    background: var(--teal); color: var(--surface);
+    font-size: clamp(1.05rem, 2.6cqw, 1.75rem); font-weight: 600;
+  }
+  .learn-more {
+    display: inline-block; padding: 0.5rem 1.1rem;
+    border: 2px solid var(--ink); border-radius: 999px; background: var(--ink);
+    color: var(--surface); text-decoration: none; font-weight: 600;
+  }
+
+  /* The outline that marks the journey's first action.
+     @spec JOURNEY-CALENDAR-LEARN-004, JOURNEY-CALENDAR-LEARN-005, JOURNEY-CALENDAR-LEARN-006 */
+  section[data-gate='open'] .learn-more { outline: 4px solid var(--highlight); outline-offset: 3px; }
+  html[data-mode='full'] section[data-gate='open'] .learn-more { animation: learn-more-pulse 1.6s ease-in-out infinite; }
+  section[data-gate='completed'] .learn-more:not(:focus-visible) { outline: none; animation: none; }
+  @keyframes learn-more-pulse {
+    0%, 100% { outline-offset: 3px; outline-width: 4px; }
+    50% { outline-offset: 9px; outline-width: 1px; }
+  }
+
+  /* Short screens: today's contents side by side on one line.
+     @spec JOURNEY-CALENDAR-SIZE-001, JOURNEY-CALENDAR-SIZE-002 */
+  @media (max-height: 599.98px) {
+    .today { flex-direction: row; align-items: center; gap: 0.6rem; padding: 0.75rem; }
+    .today .date-number { position: static; flex: none; }
+    .event { flex: 1 1 0; min-width: 0; font-size: clamp(0.9rem, 2.4cqw, 1.4rem); padding: 0.4rem 0.6rem; }
+    .learn-more { flex: none; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+  }
+</style>

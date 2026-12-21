@@ -1,0 +1,62 @@
+---
+// Stand-in markup shared by every stop until that stop is designed.
+// Renders the stop's section with the markers flow and the tests rely on:
+// its piece of the wire, its main object (and popup control), its floating
+// text, visitor slots, and its popup.
+// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002, VISUAL-CLICK-002
+import Popup from './flow/Popup.astro';
+import StopSection from './StopSection.astro';
+import PlaceholderObject from './PlaceholderObject.astro';
+import content from '../content/stops.json';
+import { stops, type StopId } from './stops';
+import { createVisitor } from './visitor/visitor';
+
+interface Props {
+  id: StopId;
+  /** Which visitor slots this stop shows. */
+  shows?: Array<'name' | 'masked-name'>;
+  shape?: 'box' | 'phone';
+  /** The popup control is an ⓘ badge on the object rather than the object itself. */
+  badge?: boolean;
+  hint?: boolean;
+}
+const { id, shows = [], shape = 'box', badge = false, hint = false } = Astro.props;
+const text = content.stops[id] as { label: string; line: string; role?: string; details?: string };
+const popupId = `popup-${id}`;
+const hasPopup = !!text.role;
+const index = stops.findIndex((s) => s.id === id);
+// The no-script default is Guest, from the visitor interface itself.
+const guest = createVisitor().read();
+const controlName = `${text.role}: ${content.ui.readMore}`;
+---
+<StopSection id={id} labelledby={`stop-${id}-label`}>
+  <div class="stage">
+    {hasPopup && (
+      <svg
+        class:list={['wire', { 'from-object': index === 1, 'to-object': index === stops.length - 1 }]}
+        data-wire viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"
+      ><line x1="2" y1="0" x2="2" y2="100" /></svg>
+    )}
+    <div class="scene">
+      {hasPopup && (badge ? (
+        <div class="phone">
+          <span data-main-object>{Astro.slots.has('object') ? <slot name="object" /> : <PlaceholderObject shape={shape} />}</span>
+          <button type="button" data-popup-control data-badge popovertarget={popupId} aria-label={controlName}>ⓘ</button>
+        </div>
+      ) : (
+        <button type="button" data-popup-control popovertarget={popupId} aria-label={controlName}>
+          <span data-main-object>{Astro.slots.has('object') ? <slot name="object" /> : <PlaceholderObject shape={shape} />}</span>
+        </button>
+      ))}
+      <div data-floating-text>
+        <h2 id={`stop-${id}-label`}>{text.label}</h2>
+        <p>{text.line}</p>
+        {shows.includes('name') && <p><span data-visitor="name">{guest.name}</span></p>}
+        {shows.includes('masked-name') && <p><span data-visitor="masked-name">{guest.maskedName}</span></p>}
+        {hint && <span data-hint>{content.ui.tapForMore}</span>}
+        <slot />
+      </div>
+    </div>
+    {hasPopup && <Popup id={popupId} title={text.role!}><p>{text.details}</p></Popup>}
+  </div>
+</StopSection>

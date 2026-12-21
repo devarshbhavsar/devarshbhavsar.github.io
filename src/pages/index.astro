@@ -1,0 +1,48 @@
+---
+import Journey from '../journey/Journey.astro';
+import content from '../content/stops.json';
+// Self-hosted fonts and the site's styles. @spec VISUAL-TYPE-003
+import '@fontsource/figtree/400.css';
+import '@fontsource/figtree/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '../styles/tokens.css';
+import '../styles/site.css';
+import '../styles/focus.css';
+import '../styles/popup-control.css';
+---
+<html lang="en" data-mode="noscript">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Devarsh Bhavsar</title>
+    <!--
+      Runs before the first paint. Marks the page script-capable so the loader shows
+      (a page without JavaScript never sees it), and falls back to the no-script
+      presentation if flow is not ready in 8 seconds or its script fails to load.
+      Design: docs/intent/journey/flow/flow-design.md § Loading
+      @spec JOURNEY-FLOW-LOAD-002, JOURNEY-FLOW-LOAD-003, JOURNEY-FLOW-LOAD-004, JOURNEY-FLOW-LOAD-006
+    -->
+    <script is:inline>
+      (function () {
+        var html = document.documentElement;
+        html.setAttribute('data-js', '');
+        try { history.scrollRestoration = 'manual'; } catch (e) {}
+        function fallBack() {
+          if (html.hasAttribute('data-ready') || window.__journeyFallback) return;
+          window.__journeyFallback = true;
+          html.removeAttribute('data-js');
+          html.setAttribute('data-mode', 'noscript');
+        }
+        setTimeout(fallBack, 8000);
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf('/_astro/') !== -1) fallBack();
+        }, true);
+      })();
+    </script>
+  </head>
+  <body>
+    <div data-loader role="status">{content.ui.loading}</div>
+    <Journey />
+  </body>
+</html>

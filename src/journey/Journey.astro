@@ -1,0 +1,42 @@
+---
+// The journey: every stop, in order. Design: docs/intent/journey/journey-design.md
+// @spec JOURNEY-FLOW-GATE-017, JOURNEY-FLOW-MODE-006, JOURNEY-FLOW-MODE-007, JOURNEY-FLOW-MODE-008
+import Calendar from './stops/calendar/Calendar.astro';
+import Laptop from './stops/laptop/Laptop.astro';
+import Event from './stops/event/Event.astro';
+import Chat from './stops/chat/Chat.astro';
+import Buckets from './stops/buckets/Buckets.astro';
+import Machine from './stops/machine/Machine.astro';
+import Airport from './stops/airport/Airport.astro';
+import Contact from './stops/contact/Contact.astro';
+---
+<main class="journey">
+  <Calendar />
+  <Laptop />
+  <Event />
+  <Chat />
+  <Buckets />
+  <Machine />
+  <Airport />
+  <Contact />
+</main>
+
+<script>
+  import { startFlow } from './flow/flow';
+  import { startPopups } from './flow/popups';
+  import { createVisitor } from './visitor/visitor';
+  import { scene as calendar } from './stops/calendar/scene';
+  import { scene as laptop } from './stops/laptop/scene';
+  import { scene as event } from './stops/event/scene';
+  import { scene as chat } from './stops/chat/scene';
+  import { scene as buckets } from './stops/buckets/scene';
+  import { scene as machine } from './stops/machine/scene';
+  import { scene as airport } from './stops/airport/scene';
+  import { scene as contact } from './stops/contact/scene';
+
+  startPopups();
+  startFlow({
+    visitor: createVisitor(),
+    scenes: { calendar, laptop, event, chat, buckets, machine, airport, contact },
+  });
+</script>

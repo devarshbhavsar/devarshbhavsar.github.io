@@ -1,0 +1,87 @@
+/* Page-wide styles. Colors come only from tokens.css.
+ * Design: visual-design-design.md; flow-design.md § Loading, § Popups */
+
+html, body { margin: 0; }
+html {
+  overscroll-behavior: none;
+  scrollbar-gutter: stable;
+  background: var(--background);
+  color: var(--ink);
+}
+
+/* @spec VISUAL-TYPE-001 */
+body { font-family: 'Figtree', system-ui, sans-serif; }
+input, button, textarea { font: inherit; }
+
+/* @spec VISUAL-TYPE-002 */
+[data-visitor='masked-name'], .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+/* Loader: only on script-capable pages, only until flow is ready. */
+[data-loader] { display: none; }
+html[data-js]:not([data-ready]) [data-loader] {
+  display: grid; place-items: center; position: fixed; inset: 0;
+}
+html[data-js]:not([data-ready]) .journey { visibility: hidden; }
+
+/* Stops and their stage. */
+section[data-stop] { position: relative; min-height: 100vh; box-sizing: border-box; }
+.stage {
+  position: relative; min-height: 100vh; box-sizing: border-box;
+  display: grid; align-content: center; justify-items: center; gap: 1.5rem;
+  padding: 2rem 1rem;
+}
+html[data-mode='full'] section[data-kind='scrubbed'] .stage { position: sticky; top: 0; height: 100vh; }
+html[data-mode='full'] section[data-stop] { min-height: 0; overflow: clip; }
+html[data-mode='full'] .stage { min-height: 0; height: 100vh; }
+
+/* The wire runs down the stage behind the objects. @spec VISUAL-DRAW-003 */
+.wire {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; height: 100%;
+  transform: translateX(-50%);
+  stroke: var(--ink); stroke-width: 3; fill: none;
+  pointer-events: none; z-index: 0;
+}
+.wire.from-object { top: 50%; height: 50%; }
+.wire.to-object { bottom: 50%; height: 50%; }
+.stage > :not(.wire, [data-popup]) { position: relative; z-index: 1; }
+
+/* Objects and the few words that float beside them. @spec VISUAL-TEXT-001 */
+.scene { display: grid; justify-items: center; gap: 1.25rem; }
+@media (min-width: 768px) {
+  .scene { grid-template-columns: auto minmax(12rem, 20rem); align-items: center; justify-items: start; gap: 2.5rem; }
+}
+[data-main-object] { display: block; width: min(14rem, 60vw); }
+[data-main-object] svg { display: block; width: 100%; height: auto; }
+[data-floating-text] { max-width: 20rem; background: var(--background); padding: 0.25rem 0.5rem; }
+[data-floating-text] h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+[data-floating-text] p { margin: 0.25rem 0; color: var(--ink-muted); }
+[data-hint] { display: inline-block; margin-top: 0.5rem; font-weight: 600; }
+
+/* Popups. @spec JOURNEY-FLOW-POPUP-003, VISUAL-POPUP-001, VISUAL-POPUP-002, VISUAL-POPUP-003 */
+[data-popup] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 2.5rem 1.5rem 1.5rem;
+  background: var(--background);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+}
+[data-popup]::backdrop { background: var(--backdrop); }
+[data-popup-close] {
+  position: absolute; top: 0.5rem; right: 0.5rem;
+  width: 2rem; height: 2rem; border: 0; background: none; cursor: pointer;
+  font-size: 1.25rem; line-height: 1; color: var(--ink);
+}
+html:has([data-popup]:popover-open) { overflow: hidden; }
+
+/* The chat's ⓘ badge sits on the phone's corner. */
+.phone { position: relative; }
+.phone [data-badge] { position: absolute; top: -0.75rem; right: -0.75rem; background: var(--background); }
+.chat { display: grid; gap: 0.5rem; max-width: 20rem; }

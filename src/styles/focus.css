@@ -1,0 +1,6 @@
+/* The keyboard focus ring. Design: visual-design-design.md § Color roles (`highlight`)
+ * @spec VISUAL-COLOR-004 */
+:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}

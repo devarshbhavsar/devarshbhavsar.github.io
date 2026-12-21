@@ -1,0 +1,15 @@
+---
+// A stop's popup, built on the browser's own popover so it opens from its
+// control and closes (close control, Escape, click outside) with or without JavaScript.
+// Design: flow-design.md § Popups; visual-design-design.md § Popups
+// @spec JOURNEY-FLOW-POPUP-006, JOURNEY-FLOW-POPUP-008
+import content from '../../content/stops.json';
+
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+---
+<div id={id} popover data-popup role="dialog" aria-labelledby={`${id}-title`}>
+  <button type="button" data-popup-close popovertarget={id} popovertargetaction="hide" aria-label={content.ui.close}>✕</button>
+  <h3 id={`${id}-title`} data-popup-title>{title}</h3>
+  <slot />
+</div>

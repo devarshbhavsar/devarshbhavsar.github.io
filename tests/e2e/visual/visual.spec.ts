@@ -1,0 +1,199 @@
+import { test, expect, type Page } from '@playwright/test';
+import { openJourney, passBothGates, stop, stopTop, settle, WITH_POPUP, type StopId } from '../helpers';
+
+const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
+const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
+const tokenRgb = (page: Page, role: string) =>
+  page.evaluate((r) => {
+    const probe = document.createElement('div');
+    probe.style.color = `var(--${r})`;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, role);
+
+async function goTo(page: Page, id: StopId) {
+  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, id));
+  await settle(page);
+}
+
+test.describe('cartoon objects', () => {
+  // @spec VISUAL-DRAW-001
+  test('every main object is an inline SVG coloured only by color roles', async ({ page }) => {
+    await openJourney(page);
+    for (const id of WITH_POPUP) {
+      const svg = stop(page, id).locator('[data-main-object] svg, svg[data-main-object]').first();
+      await expect(svg, id).toHaveCount(1);
+      const paints = await svg.evaluate((el) =>
+        [...el.querySelectorAll('*')].flatMap((n) => ['fill', 'stroke'].map((a) => n.getAttribute(a)).filter(Boolean) as string[]),
+      );
+      for (const paint of paints) expect(paint, id).toMatch(/^(none|currentColor|var\(--[a-z-]+\))$/);
+    }
+  });
+
+  // @spec VISUAL-DRAW-002
+  test('drawings use flat fills: no gradients, patterns, filters or shadows', async ({ page }) => {
+    await openJourney(page);
+    const offenders = await page.evaluate(() =>
+      [...document.querySelectorAll('section[data-stop] svg')].flatMap((svg) => [
+        ...[...svg.querySelectorAll('linearGradient, radialGradient, pattern, filter')].map((n) => n.tagName),
+        ...[svg, ...svg.querySelectorAll('*')]
+          .filter((n) => {
+            const s = getComputedStyle(n as Element);
+            return s.filter !== 'none' || s.boxShadow !== 'none';
+          })
+          .map((n) => `${(n as Element).tagName} filter/shadow`),
+      ]),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  // @spec VISUAL-DRAW-003
+  test('the wire runs in ink through every stop from the laptop to the contact stop', async ({ page }) => {
+    await openJourney(page);
+    const ink = await tokenRgb(page, 'ink');
+    for (const id of WITH_POPUP) {
+      const wire = stop(page, id).locator('[data-wire]');
+      await expect(wire, id).toHaveCount(1);
+      expect(await wire.evaluate((el) => getComputedStyle(el).stroke), id).toBe(ink);
+    }
+    expect(await stop(page, 'calendar').locator('[data-wire]').count()).toBe(0);
+  });
+});
+
+test.describe('popup controls', () => {
+  // @spec VISUAL-CLICK-001
+  test('every popup control has a thick highlight border', async ({ page }) => {
+    await passBothGates(page);
+    const blue = await tokenRgb(page, 'highlight');
+    for (const id of WITH_POPUP) {
+      const style = await control(page, id).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { color: s.outlineColor, width: parseFloat(s.outlineWidth), outline: s.outlineStyle };
+      });
+      expect(style.outline, id).not.toBe('none');
+      expect(style.color, id).toBe(blue);
+      expect(style.width, id).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // @spec VISUAL-CLICK-002
+  test('the laptop shows a "tap for more" hint until a popup is opened', async ({ page }) => {
+    await passBothGates(page);
+    await goTo(page, 'laptop');
+    await expect(stop(page, 'laptop').locator('[data-hint]')).toBeVisible();
+  });
+
+  // @spec VISUAL-CLICK-003
+  test('opening any popup removes the laptop’s hint for the rest of the page load', async ({ page }) => {
+    await passBothGates(page);
+    await goTo(page, 'buckets');
+    await control(page, 'buckets').click();
+    await page.keyboard.press('Escape');
+    await goTo(page, 'laptop');
+    await expect(stop(page, 'laptop').locator('[data-hint]')).toBeHidden();
+  });
+});
+
+test.describe('floating text', () => {
+  // @spec VISUAL-TEXT-001
+  test('floating text never overlaps its main object, from 320 to 1920 pixels wide', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [320, 390, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openJourney(page);
+      for (const id of WITH_POPUP) {
+        const text = await stop(page, id).locator('[data-floating-text]').boundingBox();
+        const object = await stop(page, id).locator('[data-main-object]').boundingBox();
+        expect(text && object, `${id} at ${width}`).toBeTruthy();
+        const overlap =
+          text!.x < object!.x + object!.width && object!.x < text!.x + text!.width &&
+          text!.y < object!.y + object!.height && object!.y < text!.y + text!.height;
+        expect(overlap, `${id} at ${width}px`).toBe(false);
+      }
+    }
+  });
+});
+
+test.describe('popup look', () => {
+  // @spec VISUAL-POPUP-001
+  test('an open popup is a centered card in the background color with an ink outline', async ({ page }) => {
+    await passBothGates(page);
+    await goTo(page, 'airport');
+    await control(page, 'airport').click();
+    const card = popup(page, 'airport');
+    const box = (await card.boundingBox())!;
+    const vp = page.viewportSize()!;
+    expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThanOrEqual(2);
+    const s = await card.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { backgroundColor: c.backgroundColor, borderTopColor: c.borderTopColor };
+    });
+    expect(s.backgroundColor).toBe(await tokenRgb(page, 'background'));
+    expect(s.borderTopColor).toBe(await tokenRgb(page, 'ink'));
+  });
+
+  // @spec VISUAL-POPUP-002
+  test('an open popup dims the page behind it', async ({ page }) => {
+    await passBothGates(page);
+    await goTo(page, 'airport');
+    await control(page, 'airport').click();
+    const backdrop = await popup(page, 'airport').evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor);
+    expect(backdrop).toMatch(/rgba\(43, 43, 43, 0\.5\)/);
+  });
+
+  // @spec VISUAL-POPUP-003
+  test('every popup has a visible close control in its top corner', async ({ page }) => {
+    await passBothGates(page);
+    for (const id of WITH_POPUP) {
+      await goTo(page, id);
+      await control(page, id).click();
+      const card = (await popup(page, id).boundingBox())!;
+      const close = popup(page, id).locator('[data-popup-close]');
+      await expect(close, id).toBeVisible();
+      const b = (await close.boundingBox())!;
+      expect(b.y - card.y, `${id} near top`).toBeLessThan(48);
+      expect(card.x + card.width - (b.x + b.width), `${id} near right`).toBeLessThan(48);
+      await page.keyboard.press('Escape');
+    }
+  });
+});
+
+test.describe('typography', () => {
+  // @spec VISUAL-TYPE-001
+  test('floating text, popups, the calendar and the chat are set in Figtree', async ({ page }) => {
+    await passBothGates(page);
+    expect(await page.evaluate(() => document.fonts.check('16px Figtree'))).toBe(true);
+    const families = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll('[data-floating-text], [data-popup], section[data-stop="calendar"] .stage, [data-chat-name]'),
+      ].map((el) => getComputedStyle(el).fontFamily),
+    );
+    for (const f of families) expect(f).toMatch(/^"?Figtree/);
+  });
+
+  // @spec VISUAL-TYPE-002
+  test('the masked name is set in JetBrains Mono', async ({ page }) => {
+    await passBothGates(page);
+    expect(await page.evaluate(() => document.fonts.check('16px "JetBrains Mono"'))).toBe(true);
+    const families = await page.locator('[data-visitor="masked-name"]').evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily));
+    expect(families.length).toBeGreaterThan(0);
+    for (const f of families) expect(f).toMatch(/^"?JetBrains Mono/);
+  });
+
+  // @spec VISUAL-TYPE-003
+  test('fonts come from the site itself, with no request to another origin', async ({ page }) => {
+    const origins = new Set<string>();
+    const fonts: string[] = [];
+    page.on('request', (r) => {
+      origins.add(new URL(r.url()).origin);
+      if (r.resourceType() === 'font') fonts.push(r.url());
+    });
+    await passBothGates(page);
+    await page.evaluate(() => document.fonts.ready);
+    expect([...origins]).toEqual(['http://localhost:4322']);
+    expect(fonts.length).toBeGreaterThan(0);
+  });
+});

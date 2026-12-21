@@ -1,0 +1,83 @@
+{
+  "_note": "PLACEHOLDER content. Every value here is replaced when the Content design and each stop's design are done.",
+  "ui": {
+    "loading": "Loading",
+    "learnMore": "learn more",
+    "namePrompt": "What's your name?",
+    "nameLabel": "Your name",
+    "submit": "Send",
+    "guest": "Guest",
+    "rejected": {
+      "empty": "Type a name, or choose Guest.",
+      "characters": "Use letters, spaces, hyphens, apostrophes or periods.",
+      "length": "Keep it to 24 characters."
+    },
+    "readMore": "read more",
+    "close": "Close",
+    "tapForMore": "tap for more"
+  },
+  "links": {
+    "resume": {
+      "label": "Resume",
+      "href": "#placeholder-resume"
+    },
+    "linkedin": {
+      "label": "LinkedIn",
+      "href": "#placeholder-linkedin"
+    },
+    "email": {
+      "label": "Email",
+      "href": "#placeholder-email"
+    }
+  },
+  "stops": {
+    "calendar": {
+      "label": "Calendar",
+      "heading": "Devarsh’s {month}",
+      "noScriptHeading": "Devarsh’s calendar",
+      "event": "What has Devarsh worked on?"
+    },
+    "laptop": {
+      "label": "Laptop",
+      "line": "Placeholder line for the laptop stop.",
+      "role": "Dick's Sporting Goods · Software Engineering Intern",
+      "details": "Placeholder details: golf club-fitting appointment scheduler."
+    },
+    "event": {
+      "label": "Event",
+      "line": "Placeholder line for the event stop.",
+      "role": "Philips Respironics · Software Engineer Intern",
+      "details": "Placeholder details: Care Orchestrator notifications."
+    },
+    "chat": {
+      "label": "Chat",
+      "line": "Placeholder line for the chat stop.",
+      "role": "Capital One · Software Engineer Intern",
+      "details": "Placeholder details: dealership live chat."
+    },
+    "buckets": {
+      "label": "Buckets",
+      "line": "Placeholder line for the buckets stop.",
+      "role": "Capital One · Associate Software Engineer",
+      "details": "Placeholder details: S3 bulk-migration tool."
+    },
+    "machine": {
+      "label": "Machine",
+      "line": "Placeholder line for the machine stop.",
+      "role": "Capital One · Software Engineer",
+      "details": "Placeholder details: remediation engine."
+    },
+    "airport": {
+      "label": "Airport",
+      "line": "Placeholder line for the airport stop.",
+      "role": "Capital One · Senior Software Engineer",
+      "details": "Placeholder details: Lounges check-in app system."
+    },
+    "contact": {
+      "label": "Contact",
+      "line": "Placeholder: the Assistant is under construction.",
+      "role": "The Assistant · personal LLM project",
+      "details": "Placeholder details: the Assistant is under construction."
+    }
+  }
+}

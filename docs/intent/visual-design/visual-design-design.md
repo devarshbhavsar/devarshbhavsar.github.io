@@ -1,0 +1,125 @@
+---
+parent: high-level-design
+prefix: VISUAL
+---
+
+# Visual Design
+
+## Context and Design Philosophy
+
+The site has two looks that share one set of colors and one outline:
+
+- **The landing calendar** is a crisp digital calendar app, of the site's own design.
+- **Everything else** is a world of animated cartoon objects sitting on the wire: the two devices (laptops or phones, by screen shape; `../journey/journey-design.md § The devices`), the red notification dot, the S3 buckets, the processing machine, the boarding pass, the transformer and the construction sign. The chat device differs from the first device in color or model, so the two never read as the same object.
+
+The cartoon style is a clean, children's-book drawing style: even dark outlines, flat muted fills, a three-quarter view, and just enough detail for an object to be unmistakable. Against those calm, mostly neutral objects, two strong colors carry meaning: a bright red marks the visitor's data travelling the journey, and a strong blue marks the objects the visitor can click.
+
+The HLD goal *a visitor would not guess the design came from a template or an AI generator* rules out the usual signs of generated design: purple-to-blue gradients, frosted glass, glowing particles on dark backgrounds, flat "corporate" people illustrations, emoji used as icons, and floating 3D blobs.
+
+## The cartoon style
+
+Every cartoon object follows these rules:
+
+| Rule | What it means |
+|---|---|
+| **Outline** | One even line weight around every shape and inner part, in the ink color, with rounded joins and corners. Inner details (keys, slots, seams) use the same line, thinner. |
+| **Fill** | Flat color only, from the palette below. No gradients, textures, glows or drop shadows. |
+| **Shade** | At most one darker tone for faces turned away from the viewer (a laptop's edge, a bucket's side). |
+| **Angle** | A three-quarter view, slightly from above, consistent across objects so they sit on the same imaginary table. |
+| **Detail** | Enough to recognize the real thing at a glance (a laptop's individual keys and ports, a bucket's rim and band), and no more. |
+| **Color use** | Bodies in the neutral fills; screens and glass in the screen tint; the accent red only on the visitor's data; the highlight blue only on clickable objects. |
+
+The style reference is a stock cartoon laptop (see References). It is a guide to line, fill and level of detail only; every drawing on the site is the site's own.
+
+## Color roles
+
+Every color on the site is a named role, defined once in a single tokens file. Stops, illustrations and components use roles only, never raw color values. The site ships light only; a dark version would be a second set of values for the same roles, with no change to any stop or drawing.
+
+| Role | Light value | Used for |
+|---|---|---|
+| `background` | `#FBFAF7` | The page. |
+| `ink` | `#2B2B2B` | Outlines, the wire, primary text. |
+| `ink-muted` | `#5E5E5E` | Secondary text. |
+| `body` | `#E7E4DE` | Main bodies of objects (laptop, phone, machine casing). |
+| `detail` | `#BFC3C6` | Secondary parts (keys, trackpad, panels). |
+| `shade` | `#A3A8AC` | Faces turned away from the viewer. |
+| `dark` | `#4A4A4A` | Bezels and dark parts. |
+| `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
+| `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, and the visitor's data in transit, and nothing else. |
+| `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring. |
+| `signal` | `#F5C518` | The construction sign's stripes, and nothing else. |
+| `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
+| `chrome` | `#EEEBE4` | The calendar app's frame: its header and sidebar. |
+| `surface` | `#FFFFFF` | The calendar app's panels: the calendar card and the sidebar's month view; text on the event chip and on filled buttons. |
+| `rule` | `#E2DED6` | The calendar's soft gridlines. |
+| `teal` | `#2E7D6B` | Calendar items: the event chip, the app icon, and one link marker. |
+| `violet` | `#6D5BD0` | Calendar items: one link marker. |
+
+## The wire
+
+A single line in `ink`, the same weight as object outlines, runs through the whole journey and connects each stop's main object to the next. The red notification dot and, later, the visitor's data travel along it. Where the wire enters or leaves an object it attaches like a cable (to the laptop's port, the phone's base, the bucket, the machine's intake).
+
+## Clickable popup controls
+
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick highlight border in `highlight` around its outline, so every popup control reads the same way. The first clickable object of the journey, the laptop, also shows a "tap for more" hint until the visitor has opened any popup.
+
+The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` until the visitor activates it (see `../journey/calendar/calendar-design.md`).
+
+## Floating text
+
+A stop's visible text is a few words placed near its main object, never covering it: the role and company, and at most one short line. It uses the sans typeface in `ink`, with secondary words in `ink-muted`.
+
+## Popups
+
+A popup is a card in the middle of the screen, in `background` with an `ink` outline in the same weight as the cartoon objects, so it reads as part of the same world. The page behind is dimmed with `backdrop`. The card has a visible close control in its top corner. On phones it fills most of the screen width with comfortable margins.
+
+## Typography
+
+| Use | Typeface |
+|---|---|
+| Floating text, popups, the calendar app, the chat | **Figtree**, a friendly geometric sans whose rounded forms match the cartoon outlines. |
+| Data: the masked name, file names, the boarding pass's printed fields | **JetBrains Mono**, a clear monospace. |
+
+Both are free, open-licence fonts, served from the site itself rather than a font service, so pages load fast and no visitor request goes to a third party.
+
+## Motion
+
+Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. The one loop is the pulse around the calendar's "learn more", which marks the journey's first action and ends when the visitor activates it. The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
+
+## The calendar app
+
+The landing calendar is drawn as a real calendar app rather than a cartoon: crisp, layered panels in Figtree. It is an original design in the spirit of familiar calendar apps, not a copy of any product's look, colors or logo.
+
+It is built in two layers. The app's **frame** (its header and sidebar) sits on `chrome`. The **calendar** is a `surface` card with rounded top corners, laid over the frame beside the sidebar, with soft gridlines in `rule`. Inside the sidebar, the small month view is its own `surface` card. The header carries a small app icon of the site's own design, a calendar page in `teal` showing today's date, beside the month heading.
+
+Calendar items take the calendar colors: the event is a solid `teal` chip with `surface` text, and the sidebar's links carry small color markers (`violet`, `teal`, `dark`), the way a calendar app color-codes its calendars. `teal` and `violet` belong to the calendar app only; the cartoon objects never use them. Red keeps its meaning (today's circle is the visitor's date) and blue keeps its own (the pulsing outline on "learn more"). "Learn more" is a filled `ink` pill with `surface` text.
+
+The app shows no controls that do nothing: there are no look-alike "today", arrow, view or search buttons.
+
+## How drawings are built
+
+Every object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
+
+## Decisions & Alternatives
+
+| Decision | Alternatives considered | Rationale |
+|---|---|---|
+| Cartoon objects in a clean children's-book style, after Devarsh's reference laptop. | Printed paper objects on a paper surface; a blueprint drawing; transit signage; soft toy-like shapes; hand-drawn doodles. | Objects that are clearly a laptop, a phone, an S3 bucket, a pipeline, an LLM tell the story at a glance, and the calm outlined style feels hand-made rather than generated. |
+| The calendar app is layered: a `chrome` frame with a `surface` calendar card, and its own item colors (`teal`, `violet`). | A single flat surface with ink gridlines; copying a familiar calendar product's palette and controls. | A layered, color-coded app reads as a real product at a glance, which flat lines did not. Its own palette keeps it original, and leaving out non-working controls keeps every visible control honest. |
+| Two looks: a crisp calendar app for the landing page, cartoon objects for the rest. | Cartoon throughout; everything drawn in one printed-ink style. | The landing page should feel like a real app the visitor recognizes before the journey begins; zooming out to reveal it on a cartoon laptop is the bridge between the two looks. |
+| A plain warm off-white background. | A paper texture. | Paper only made sense when the stops were printed objects. A plain background keeps attention on the objects and the red dot. |
+| One bright red reserved for the visitor's data, and one strong blue reserved for clickable objects. | Red for both data and clickable highlights; white highlights; a multi-color palette. | With everything else neutral, red always means "this is you" and blue always means "click this", which guides the eye without extra words. Red for both would put a lot of red on screen and blur the two meanings; white would not show against the off-white page. |
+| Colors as named roles in one tokens file, light only. | Raw colors in each stop; shipping a dark version now. | Light only keeps the first release focused; roles make a dark version a matter of adding values later. |
+| Fonts served from the site itself. | A hosted font service. | Faster first load for the HLD's Lighthouse target, and no visitor request to a third party. |
+| Inline SVG drawings. | Raster images; an animation file format played by a library; drawing on a canvas. | SVG stays sharp, themes through color roles, animates part by part, and keeps text crawlable, without an extra library. |
+
+## Open Questions & Future Decisions
+
+- **Exact line weights, sizes and spacing scale** are set when the first stops are drawn, and recorded here.
+
+## References
+
+- `docs/high-level-design.md`: Goals (not template- or AI-looking), Tenets.
+- `docs/intent/journey/journey-design.md`: the stops, the wire, main objects.
+- `docs/intent/journey/flow/flow-design.md` § Popups: how popups behave.
+- Style reference: "Kids drawing cartoon illustration laptop icon", Vecteezy, https://static.vecteezy.com/system/resources/previews/027/887/778/non_2x/kids-drawing-cartoon-illustration-laptop-icon-isolated-on-white-background-vector.jpg (guide only; not used on the site).
