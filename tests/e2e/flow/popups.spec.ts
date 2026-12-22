@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { passBothGates, stop, stopTop, goToStop, progress, scrollY, settle, gestureScroll, WITH_POPUP, SCRUBBED, type StopId } from '../helpers';
+import { openJourney, completeCalendar, passBothGates, stop, stopTop, goToStop, progress, scrollY, settle, gestureScroll, WITH_POPUP, SCRUBBED, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
@@ -38,7 +38,8 @@ test.describe('popups', () => {
 
   // @spec JOURNEY-FLOW-POPUP-002
   test('on the chat stop, the popup control is the ⓘ badge and typing a name never opens it', async ({ page }) => {
-    await passBothGates(page);
+    await openJourney(page);
+    await completeCalendar(page);
     await goTo(page, 'chat');
     await stop(page, 'chat').locator('[data-chat-name]').click();
     await page.keyboard.type('Sam');

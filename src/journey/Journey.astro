@@ -9,6 +9,7 @@ import Buckets from './stops/buckets/Buckets.astro';
 import Machine from './stops/machine/Machine.astro';
 import Airport from './stops/airport/Airport.astro';
 import Contact from './stops/contact/Contact.astro';
+import ContinuePill from './flow/ContinuePill.astro';
 ---
 <main class="journey">
   <Calendar />
@@ -20,6 +21,7 @@ import Contact from './stops/contact/Contact.astro';
   <Airport />
   <Contact />
 </main>
+<ContinuePill />
 
 <script>
   import { startFlow } from './flow/flow';

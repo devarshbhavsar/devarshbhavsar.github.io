@@ -49,10 +49,13 @@
       "details": "Placeholder details: Care Orchestrator notifications."
     },
     "chat": {
-      "label": "Chat",
-      "line": "Placeholder line for the chat stop.",
+      "label": "Live Agent Chat Interface",
+      "line": "Capital One Internship (2022)",
       "role": "Capital One · Software Engineer Intern",
-      "details": "Placeholder details: dealership live chat."
+      "details": "Placeholder details: dealership live chat.",
+      "header": "Live chat",
+      "greeting": "Nice to meet you, {name}!",
+      "nudge": "Tell me your name or continue as Guest to keep going."
     },
     "buckets": {
       "label": "Buckets",

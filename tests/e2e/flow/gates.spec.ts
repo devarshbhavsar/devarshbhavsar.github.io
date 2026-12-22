@@ -218,27 +218,17 @@ test.describe('completing gates', () => {
     await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'open');
   });
 
-  // @spec JOURNEY-FLOW-GATE-009
-  test('in full motion, completing the chat gate smoothly scrolls to the buckets stop', async ({ page }) => {
-    await reachChat(page);
-    const start = await scrollY(page);
-    await page.locator('[data-chat-guest]').click();
-    const samples = await sampleScroll(page, 600);
-    const final = await settle(page);
-    await expectNear(final, await stopTop(page, 'buckets'), 2, 'lands at buckets');
-    expect(new Set(samples.filter((y) => y > start && y < final)).size, 'smooth').toBeGreaterThanOrEqual(3);
-  });
-
-  // @spec JOURNEY-FLOW-GATE-010
-  test('in reduced motion, completing the chat gate moves to the buckets stop without a smooth scroll', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await reachChat(page);
-    const start = await scrollY(page);
-    await page.locator('[data-chat-guest]').click();
-    const samples = await sampleScroll(page, 300);
-    const target = await stopTop(page, 'buckets');
-    await expectNear(await scrollY(page), target, 2, 'lands at buckets');
-    expect(samples.filter((y) => Math.abs(y - start) > 2 && Math.abs(y - target) > 2)).toEqual([]);
+  // @spec JOURNEY-FLOW-GATE-024
+  test('completing the chat gate leaves the visitor where they are, in both motion modes', async ({ page }) => {
+    for (const reduced of [false, true]) {
+      await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+      await reachChat(page);
+      const start = await scrollY(page);
+      await page.locator('[data-chat-guest]').click();
+      await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+      await page.waitForTimeout(1500);
+      await expectNear(await scrollY(page), start, 1, `stays put${reduced ? ' in reduced motion' : ''}`);
+    }
   });
 
   // @spec JOURNEY-FLOW-GATE-011
@@ -276,19 +266,6 @@ test.describe('completing gates', () => {
     await wheelGesture(page, [-60]);
     await settle(page);
     expect(await scrollY(page)).toBeLessThan(chatTop);
-  });
-
-
-  // @spec JOURNEY-FLOW-GATE-020
-  test('submitting a new name after the chat gate is completed moves the visitor to the buckets stop again', async ({ page }) => {
-    await passBothGates(page, 'Sam');
-    await page.evaluate(() => {
-      const chat = document.querySelector('section[data-stop="chat"]')!;
-      window.scrollTo(0, chat.getBoundingClientRect().top + window.scrollY);
-    });
-    await settle(page);
-    await completeChat(page, 'Priya');
-    await expectNear(await scrollY(page), await stopTop(page, 'buckets'), 2, 'back at buckets');
   });
 });
 

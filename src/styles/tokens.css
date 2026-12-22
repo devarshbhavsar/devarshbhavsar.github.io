@@ -27,5 +27,7 @@
   --surface: #FFFFFF;
   --rule: #E2DED6;
   --teal: #2E7D6B;
+  /* The chat app's agent bubbles and focused field. */
+  --teal-tint: #E4F1EC;
   --violet: #6D5BD0;
 }

@@ -39,7 +39,9 @@ export const stops: readonly StopDef[] = [
   // @spec JOURNEY-EVENT-TRAVEL-001, JOURNEY-EVENT-MODE-001
   // Three screens long, so the laptop has scrolled out of view by the time the dot reaches the pause.
   { id: 'event', kind: 'scrubbed', scrollLength: 3, startsOnPrevious: true, finished: 0.55, catchAt: 0.55 },
-  { id: 'chat', kind: 'hold' },
+  // @spec JOURNEY-CHAT-ARRIVE-007
+  // Starts on the event stop's last screen, so the view pans on down the wire into the chat.
+  { id: 'chat', kind: 'hold', startsOnPrevious: true },
   { id: 'buckets', kind: 'scrubbed', scrollLength: 2 },
   { id: 'machine', kind: 'scrubbed', scrollLength: 2 },
   { id: 'airport', kind: 'scrubbed', scrollLength: 2 },

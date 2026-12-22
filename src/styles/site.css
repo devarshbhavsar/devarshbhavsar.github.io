@@ -85,3 +85,12 @@ html:has([data-popup]:popover-open) { overflow: hidden; }
 .phone { position: relative; }
 .phone [data-badge] { position: absolute; top: -0.75rem; right: -0.75rem; background: var(--background); }
 .chat { display: grid; gap: 0.5rem; max-width: 20rem; }
+
+/* Stops not yet designed keep the wire on its line, under the two devices, and center
+ * their stand-in object on it. */
+.placeholder-stage .wire { left: var(--wire-x, calc(50% - 10.25rem)); }
+@media (max-aspect-ratio: 999/1000) { .placeholder-stage .wire { left: var(--wire-x, 50%); } }
+@media (min-width: 768px) and (min-aspect-ratio: 1/1) {
+  .placeholder-stage { justify-items: start; }
+  .placeholder-stage > .scene { margin-left: calc(var(--wire-x, calc(50vw - 10.25rem)) - 7rem); }
+}

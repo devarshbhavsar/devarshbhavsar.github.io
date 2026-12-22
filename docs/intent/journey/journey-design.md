@@ -53,7 +53,7 @@ They are two separate devices. The red dot leaves the first (stop 2), travels th
 
 ## Each stop's main object
 
-Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the machine, the boarding pass, the transformer). A few words of short text float beside it. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the role it represents. The chat stop is the one exception: the chat device's screen is the chat itself, so its popup control is a small ⓘ badge on the device's corner rather than the whole device. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
+Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the machine, the boarding pass, the transformer). A few words of short text float beside it. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the role it represents. The chat stop is the one exception: the chat device's screen is the chat itself, so its popup control is a small ⓘ badge in the chat window on the device's screen rather than the whole device. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
 
 ## The visitor's data
 
@@ -74,7 +74,7 @@ Each stop is a self-contained unit. Every stop:
 3. **Has a plain-text version** in the built HTML carrying every fact the scene shows.
 4. **Keeps visible text short**: a few words floating beside its main object, with the full story in the popup its main object opens.
 5. **Uses the visitor interface** for any visitor data it shows or changes.
-6. **Fits the flow's movement model.** Most stops play as the visitor scrolls. The calendar, chat and contact stops are hold points where the journey waits for the visitor; the calendar and chat stops require an interaction before the journey continues. The flow node defines both kinds and what a stop exposes for each.
+6. **Fits the flow's movement model.** Most stops play as the visitor scrolls. The calendar, chat and contact stops are hold points where the journey waits for the visitor; the calendar and chat stops require an interaction before the journey continues. The flow node defines both kinds and what a stop exposes for each. A stop with a gate is also told when the visitor tries to scroll past it before completing it, so it can say what is needed.
 
 How the visitor moves from stop to stop, how a stop learns it is active, and how the plain-text version is presented are owned by the **flow** child node.
 

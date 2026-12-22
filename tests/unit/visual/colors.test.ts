@@ -21,6 +21,7 @@ const ROLES: Record<string, string> = {
   surface: '#FFFFFF',
   rule: '#E2DED6',
   teal: '#2E7D6B',
+  'teal-tint': '#E4F1EC',
   violet: '#6D5BD0',
 };
 
@@ -67,9 +68,9 @@ describe('color roles', () => {
     sources().filter((f) => f !== TOKENS && readFileSync(f, 'utf8').includes(`var(--${role})`)).map((f) => relative(root, f));
 
   // @spec VISUAL-COLOR-003
-  it('uses the accent red only in the calendar, event and data-carrying stops', () => {
+  it('uses the accent red only in the calendar, event, chat and data-carrying stops', () => {
     for (const file of usersOf('accent')) {
-      expect(file).toMatch(/^src\/journey\/stops\/(calendar|event|buckets|machine|airport|contact)\//);
+      expect(file).toMatch(/^src\/journey\/stops\/(calendar|event|chat|buckets|machine|airport|contact)\//);
     }
   });
 
@@ -81,9 +82,10 @@ describe('color roles', () => {
   });
 
   // @spec VISUAL-COLOR-006
-  it('uses teal and violet only in the calendar app', () => {
-    for (const role of ['teal', 'violet']) {
-      for (const file of usersOf(role)) expect(file, role).toMatch(/^src\/journey\/stops\/calendar\//);
+  it('uses violet only in the calendar app, and teal only in the calendar and chat apps', () => {
+    for (const file of usersOf('violet')) expect(file, 'violet').toMatch(/^src\/journey\/stops\/calendar\//);
+    for (const role of ['teal', 'teal-tint']) {
+      for (const file of usersOf(role)) expect(file, role).toMatch(/^src\/journey\/stops\/(calendar|chat)\//);
     }
   });
 

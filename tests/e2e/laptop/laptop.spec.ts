@@ -124,7 +124,7 @@ test.describe('the device’s screen', () => {
     for (const f of flags) expect(f).toEqual({ inert: true, hidden: true });
     for (let i = 0; i < 30; i++) {
       await page.keyboard.press('Tab');
-      const inCopy = await page.evaluate(() => !!document.activeElement?.closest('[data-device-screen]'));
+      const inCopy = await page.evaluate(() => !!document.activeElement?.closest('section[data-stop="laptop"] [data-device-screen]'));
       expect(inCopy, `Tab ${i}`).toBe(false);
     }
     const learn = screen(page).locator('[data-learn-more]');

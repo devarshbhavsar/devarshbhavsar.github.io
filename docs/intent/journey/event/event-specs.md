@@ -15,6 +15,7 @@ Design: `event-design.md`. "The dot" is the event stop's red dot. "Progress" is 
 - [x] **JOURNEY-EVENT-DOT-005**: The event stop shall not draw any part of the dot, its glow or its tail above the top of the wire, so that the dot emerges from the device's bottom edge.
 - [x] **JOURNEY-EVENT-DOT-006**: While the page is in full-motion mode and progress rises from 0.7, the event stop shall grow the tail continuously from zero length as progress increases, reaching its full length no sooner than progress 0.75.
 - [x] **JOURNEY-EVENT-DOT-007**: While the page is in full-motion mode and progress approaches 0.4, the event stop shall shorten the tail continuously to zero length as progress increases.
+- [x] **JOURNEY-EVENT-DOT-008**: While the page is in full-motion mode and progress approaches 1, the event stop shall shorten the tail continuously to zero length as progress increases.
 
 ## The dot's journey
 
@@ -22,7 +23,7 @@ Design: `event-design.md`. "The dot" is the event stop's red dot. "Progress" is 
 - [x] **JOURNEY-EVENT-TRAVEL-002**: When progress rises above 0 in full-motion mode, the event stop shall show the dot at the top of the wire, at the middle of the device's bottom edge, within 4 pixels.
 - [x] **JOURNEY-EVENT-TRAVEL-003**: While the page is in full-motion mode and progress is between 0 and 0.4, the event stop shall move the dot down the wire and the device up the screen continuously as progress increases, bringing the dot to the vertical middle of the screen at progress 0.4.
 - [x] **JOURNEY-EVENT-TRAVEL-004**: While progress is between 0.4 and 0.7, the event stop shall show the dot still at the vertical middle of the screen, within 2 percent of the screen's height.
-- [x] **JOURNEY-EVENT-TRAVEL-005**: While the page is in full-motion mode and progress is between 0.7 and 1, the event stop shall move the dot down the wire continuously as progress increases, so that the dot is below the bottom of the screen at progress 1.
+- [x] **JOURNEY-EVENT-TRAVEL-005**: While the page is in full-motion mode and progress is between 0.7 and 1, the event stop shall move the dot down the wire continuously as progress increases, so that at progress 1 the dot's center is 40 pixels below the middle of the chat stop's device's top edge, hidden behind the device.
 
 ## The dot as the popup control
 

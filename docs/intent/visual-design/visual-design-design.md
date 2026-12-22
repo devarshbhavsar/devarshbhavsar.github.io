@@ -45,14 +45,15 @@ Every color on the site is a named role, defined once in a single tokens file. S
 | `shade` | `#A3A8AC` | Faces turned away from the viewer. |
 | `dark` | `#4A4A4A` | Bezels and dark parts. |
 | `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
-| `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, and the visitor's data in transit, and nothing else. |
-| `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring. |
+| `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit, and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
+| `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
 | `signal` | `#F5C518` | The construction sign's stripes, and nothing else. |
 | `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
 | `chrome` | `#EEEBE4` | The calendar app's frame: its header and sidebar. |
 | `surface` | `#FFFFFF` | The calendar app's panels: the calendar card and the sidebar's month view; text on the event chip and on filled buttons. |
 | `rule` | `#E2DED6` | The calendar's soft gridlines. |
-| `teal` | `#2E7D6B` | Calendar items: the event chip, the app icon, and one link marker. |
+| `teal` | `#2E7D6B` | The two drawn apps' own color. Calendar items: the event chip, the app icon, and one link marker. The chat app on the chat stop's device: its avatar, the visitor's bubbles, the Send button, and the border of the name field while it has focus. |
+| `teal-tint` | `#E4F1EC` | The chat app's header, and the inside of its name field while it has focus. |
 | `violet` | `#6D5BD0` | Calendar items: one link marker. |
 
 ## The wire
@@ -61,7 +62,7 @@ A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it
 
 ## Clickable popup controls
 
-Each stop's popup control (its main object, or on the chat stop the ⓘ badge on the chat device's corner) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady.
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge in the chat on the device's screen) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady.
 
 The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` whenever the calendar is on screen (see `../journey/calendar/calendar-design.md`).
 
@@ -115,6 +116,9 @@ Every other object is drawn as an inline SVG whose fills and strokes use the col
 | Two looks: a crisp calendar app for the landing page, cartoon objects for the rest. | Cartoon throughout; everything drawn in one printed-ink style. | The landing page should feel like a real app the visitor recognizes before the journey begins; zooming out to reveal it on a cartoon laptop is the bridge between the two looks. |
 | A plain warm off-white background. | A paper texture. | Paper only made sense when the stops were printed objects. A plain background keeps attention on the objects and the red dot. |
 | One bright red reserved for the visitor's data, and one strong blue reserved for clickable objects. | Red for both data and clickable highlights; white highlights; a multi-color palette. | With everything else neutral, red always means "this is you" and blue always means "click this", which guides the eye without extra words. Red for both would put a lot of red on screen and blur the two meanings; white would not show against the off-white page. |
+| The chat's name field and "Continue as Guest" flash in `accent` when the visitor tries to scroll on without answering. | Keeping `accent` for the dot and data alone; a permanent red outline on both; a red outline on the agent's message only. | The field is where the visitor's data starts, so red there stays within red's meaning of "the visitor's data". Flashing only at the moment the visitor is held keeps red rare and tied to the one thing they need to do; a permanent outline would make the chat the loudest thing on screen. |
+| The chat's name field shows focus with a thick `teal` border and a `teal-tint` fill, not the `highlight` ring. | The `highlight` focus ring, as everywhere else; a thick `ink` border; a `teal` underline. | The field sits inside the chat beside the ⓘ badge, whose `highlight` border pulses; a blue ring on the field the visitor is typing in would read as a second popup control. A border in the chat's own color stays plainly visible to keyboard users while belonging to the chat. |
+| The chat app is colored in `teal`, the calendar app's color. | `violet`; a new color of the chat's own. | Blue, red and yellow each already mean one thing on the site. Teal makes the site's two drawn apps read as one family, and it is far enough from `highlight` that nothing in the chat looks clickable that is not. |
 | Colors as named roles in one tokens file, light only. | Raw colors in each stop; shipping a dark version now. | Light only keeps the first release focused; roles make a dark version a matter of adding values later. |
 | Fonts served from the site itself. | A hosted font service. | Faster first load for the HLD's Lighthouse target, and no visitor request to a third party. |
 | Inline SVG drawings. | Raster images; an animation file format played by a library; drawing on a canvas. | SVG stays sharp, themes through color roles, animates part by part, and keeps text crawlable, without an extra library. |

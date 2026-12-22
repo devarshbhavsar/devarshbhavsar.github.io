@@ -1,0 +1,108 @@
+---
+// The generic chat app on the chat device's screen: a header with the agent and the
+// stop's ⓘ badge, the column of bubbles, and the name field with its buttons.
+// The page's first copy is the live one; a second, static copy fills the other device's
+// screen for no-script visitors and is removed when the scene starts.
+// Design: docs/intent/journey/chat/chat-design.md § The conversation, § The ⓘ badge as the popup control
+// @spec JOURNEY-CHAT-COLOR-001, JOURNEY-CHAT-COLOR-002, JOURNEY-CHAT-COLOR-003, JOURNEY-CHAT-FOCUS-003, JOURNEY-CHAT-CONVO-001, JOURNEY-CHAT-CONVO-002, JOURNEY-CHAT-CONVO-012, JOURNEY-CHAT-BADGE-001, JOURNEY-CHAT-MODE-002
+import content from '../../../content/stops.json';
+
+interface Props {
+  popupId: string;
+  /** The static no-script copy for the other device. */
+  copy?: boolean;
+}
+const { popupId, copy = false } = Astro.props;
+const text = content.stops.chat;
+---
+<div class="chat-window" data-chat-window={copy ? undefined : ''} data-chat-copy={copy ? '' : undefined}>
+  <header class="chat-header" data-chat-header>
+    <span class="chat-avatar" aria-hidden="true"></span>
+    <span class="chat-header-title">{text.header}</span>
+    <button type="button" class="chat-badge" data-popup-control={copy ? undefined : ''} data-badge popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>ⓘ</button>
+  </header>
+  <div class="chat-log" data-chat-log role={copy ? undefined : 'log'} aria-live={copy ? undefined : 'polite'}>
+    <p class="bubble bubble-agent" data-bubble="agent" data-chat-question>{content.ui.namePrompt}</p>
+    <p class="bubble bubble-visitor" data-bubble="visitor" data-noscript-answer>{content.ui.guest}</p>
+  </div>
+  {!copy && (
+    <form class="chat-form" data-chat-form>
+      <div class="chat-row">
+        <input id="chat-name" data-chat-name type="text" autocomplete="given-name" maxlength="80" aria-label={content.ui.nameLabel} placeholder={content.ui.nameLabel} />
+        <button type="submit" data-chat-submit>{content.ui.submit}</button>
+      </div>
+      <button type="button" data-chat-guest>Continue as {content.ui.guest}</button>
+    </form>
+  )}
+</div>
+
+<style is:global>
+  .chat-window {
+    box-sizing: border-box; width: 100%; height: 100%;
+    display: flex; flex-direction: column; background: var(--surface); color: var(--ink);
+    font-size: 1rem; text-align: left;
+  }
+  .chat-header {
+    flex: none; display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.45rem 0.6rem; border-bottom: 2px solid var(--ink); background: var(--teal-tint);
+  }
+  .chat-avatar { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--teal); outline: 2px solid var(--ink); outline-offset: -2px; }
+  .chat-header-title { flex: 1; font-weight: 600; color: var(--ink); }
+  /* (.chat-header .chat-badge[data-badge]: outranks the shared popup-control look, which has no face.) */
+  .chat-header .chat-badge[data-badge] {
+    flex: none; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 999px;
+    display: grid; place-items: center; line-height: 1; font-size: 1.15rem;
+    background: var(--surface); color: var(--ink); border: 0; cursor: pointer;
+  }
+  .chat-log {
+    flex: 1; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.6rem;
+  }
+  /* Focus lands on the conversation once the chat is answered; it is not a control, so it wears no ring. */
+  .chat-log:focus { outline: none; }
+  .bubble { margin: 0; max-width: 80%; padding: 0.4rem 0.7rem; border-radius: 1rem; border: 2px solid var(--ink); line-height: 1.3; overflow-wrap: anywhere; }
+  .bubble-agent { align-self: flex-start; background: var(--surface); color: var(--ink); border-bottom-left-radius: 0.3rem; }
+  .bubble-visitor { align-self: flex-end; background: var(--teal); color: var(--surface); border-bottom-right-radius: 0.3rem; }
+  .chat-form { flex: none; display: grid; gap: 0.4rem; padding: 0.5rem 0.6rem 0.6rem; border-top: 2px solid var(--ink); background: var(--background); }
+  .chat-form { grid-template-columns: minmax(0, 1fr); }
+  .chat-row { display: flex; gap: 0.4rem; min-width: 0; }
+  .chat-form input { flex: 1; width: 0; min-width: 0; font-size: 1rem; padding: 0.4rem 0.6rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); }
+  .chat-form button { font-size: 1rem; padding: 0.4rem 0.8rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .chat-form [data-chat-submit] { background: var(--teal); color: var(--surface); }
+  /* The field shows focus in the chat's own color, not the blue ring popup controls wear,
+     so the field being typed in never reads as a second popup control beside the ⓘ badge.
+     The border thickens by 1px and the padding gives that pixel back, so nothing shifts. */
+  .chat-form input:focus, .chat-form input:focus-visible { outline: none; border: 3px solid var(--teal); padding: calc(0.4rem - 1px) calc(0.6rem - 1px); background: var(--teal-tint); }
+
+  /* Without script the conversation is finished as Guest, with nothing to type in.
+     With script, the scene removes the answer and the copy. */
+  html:not([data-mode='noscript']) [data-noscript-answer] { display: none; }
+  html[data-mode='noscript'] .chat-form { display: none; }
+
+  /* When the visitor tries to move on without answering, the two ways forward flash red:
+     two pulses, then gone. */
+  .chat-form.alert [data-chat-name], .chat-form.alert [data-chat-guest] { animation: chat-alert 1.5s ease-out forwards; }
+  @keyframes chat-alert {
+    0% { outline: 3px solid var(--accent); outline-offset: 2px; }
+    22% { outline: 1px solid var(--accent); outline-offset: 6px; }
+    44% { outline: 3px solid var(--accent); outline-offset: 2px; }
+    66% { outline: 1px solid var(--accent); outline-offset: 6px; }
+    100% { outline: 3px solid transparent; outline-offset: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes chat-alert {
+      0%, 60% { outline: 3px solid var(--accent); outline-offset: 2px; }
+      100% { outline: 3px solid transparent; outline-offset: 2px; }
+    }
+  }
+
+  /* The question pops in with a small squash and settle. */
+  .bubble.pop { animation: bubble-pop 0.35s ease-out; transform-origin: 0 100%; }
+  @keyframes bubble-pop {
+    0% { transform: scale(0.6, 0.6); }
+    55% { transform: scale(1.08, 0.94); }
+    80% { transform: scale(0.97, 1.03); }
+    100% { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bubble.pop { animation: none; } }
+</style>

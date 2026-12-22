@@ -1,15 +1,74 @@
 ---
-// Stop: chat. Placeholder until this stop is designed (docs/intent/journey/chat/).
-import PlaceholderStop from '../../PlaceholderStop.astro';
+// Stop 4: the second device, on the wire, with a live chat asking the visitor's name.
+// Design: docs/intent/journey/chat/chat-design.md
+// @spec JOURNEY-CHAT-DEVICE-001, JOURNEY-CHAT-DEVICE-002, JOURNEY-CHAT-DEVICE-004, JOURNEY-CHAT-DEVICE-005, JOURNEY-CHAT-DEVICE-006, JOURNEY-CHAT-DEVICE-007, JOURNEY-CHAT-WIRE-001, JOURNEY-CHAT-WIRE-002, JOURNEY-CHAT-WIRE-003, JOURNEY-CHAT-BADGE-002, JOURNEY-CHAT-TEXT-001, JOURNEY-CHAT-TEXT-002, JOURNEY-CHAT-TEXT-003, JOURNEY-CHAT-TEXT-004, JOURNEY-CHAT-TEXT-005, JOURNEY-CHAT-MODE-001, JOURNEY-CHAT-ARRIVE-008
+import StopSection from '../../StopSection.astro';
+import Popup from '../../flow/Popup.astro';
+import Device from '../../devices/Device.astro';
+import ChatWindow from './ChatWindow.astro';
 import content from '../../../content/stops.json';
+
+const text = content.stops.chat;
+const popupId = 'popup-chat';
 ---
-<PlaceholderStop id="chat" shows={['name']} shape="phone" badge>
-  <div class="chat">
-    <label for="chat-name">{content.ui.nameLabel}</label>
-    <p>{content.ui.namePrompt}</p>
-    <input id="chat-name" data-chat-name type="text" autocomplete="given-name" maxlength="80" />
-    <button type="button" data-chat-submit>{content.ui.submit}</button>
-    <button type="button" data-chat-guest>{content.ui.guest}</button>
-    <p data-chat-message aria-live="polite"></p>
+<StopSection id="chat" labelledby="stop-chat-label">
+  <div class="stage chat-stage">
+    <svg class="wire chat-wire" data-wire viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><line x1="2" y1="0" x2="2" y2="100" /></svg>
+    <div class="chat-device" data-main-object>
+      <Device variant="second" interactive>
+        <ChatWindow slot="laptop" popupId={popupId} />
+        <ChatWindow slot="phone" popupId={popupId} copy />
+      </Device>
+    </div>
+    <div class="chat-text" data-floating-text>
+      <h2 id="stop-chat-label" data-chat-title>{text.label}</h2>
+      <p data-chat-subtitle>{text.line}</p>
+    </div>
+    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
   </div>
-</PlaceholderStop>
+</StopSection>
+
+<style is:global>
+  /* The device's center sits on the wire's line, where the laptop stop measured its
+     resting device (--wire-x); the same fallback as the event stop's wire. */
+  .chat-stage { display: block; padding: 0; overflow: clip; --wire-left: var(--wire-x, calc(50% - 10.25rem)); --chat-k: 0.5; }
+  @media (max-aspect-ratio: 999/1000) { .chat-stage { --wire-left: var(--wire-x, 50%); --chat-k: 0.64; } }
+  .chat-stage .chat-wire { left: var(--wire-left); }
+
+  /* The chat is laid out at the device's own size: its text is the site's ordinary size,
+     not a scaled-down picture of a full screen. */
+  .chat-stage .devices { --screen-k: var(--chat-k); }
+  .chat-stage .device .screen-content { width: 100%; height: 100%; transform: none; }
+  .chat-stage .device .screen { background: var(--surface); }
+
+  /* (.stage.chat-stage: outranks the stage rule that makes a stage's children position: relative.) */
+  .stage.chat-stage > .chat-device { width: auto; position: absolute; left: var(--wire-left); top: 50%; transform: translate(-50%, -50%); z-index: 1; }
+
+  /* Half the laptop's width: its base is 1.14 times the lid, which is the screen plus two bezels. */
+  .chat-stage { --device-half: calc((var(--chat-k) * 100vw + 1.7rem) * 0.57); }
+  .stage.chat-stage > .chat-text {
+    position: absolute; z-index: 1; top: 50%; transform: translateY(-50%);
+    left: calc(var(--wire-left) + var(--device-half) + 2.5rem);
+    width: max-content; max-width: min(18rem, calc(100vw - var(--wire-left) - var(--device-half) - 3.5rem));
+  }
+  .chat-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .chat-text p { font-size: 1rem; }
+  @media (max-aspect-ratio: 999/1000) {
+    /* Below the phone, leaving the wire above it clear for the dot: the phone is its screen
+       plus 1.5rem above and below. */
+    .stage.chat-stage > .chat-text {
+      left: var(--wire-left); top: calc(50% + (var(--chat-k) * 100svh + 3rem) / 2 + 1rem);
+      transform: translateX(-50%); text-align: center; max-width: 80vw;
+    }
+    .chat-text h2 { font-size: 1.375rem; }
+  }
+
+  /* In full motion the stop begins on the event stop's last screen and is drawn in front of
+     it, so the event stop's dot goes into the device. The stage is see-through: only the
+     device, its text and its popup take the pointer. */
+  html[data-mode='full'] section[data-stop='chat'] { z-index: 4; pointer-events: none; }
+  .chat-stage .chat-device, .chat-stage .chat-text, .chat-stage [data-popup] { pointer-events: auto; }
+
+  /* Until the stop first comes to rest, the question is not there yet. */
+  section[data-arrival='waiting'] [data-chat-question] { visibility: hidden; opacity: 0; }
+</style>

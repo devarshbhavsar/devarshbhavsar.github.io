@@ -288,6 +288,21 @@ test.describe('the Step style', () => {
     await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'past the laptop to the event stop');
   });
 
+  // @spec JOURNEY-FLOW-CATCH-021
+  test('a swipe started while the last one is still coasting does not push back the next swipe', async ({ page }) => {
+    await passBothGates(page);
+    await goTo(page, await catchY(page, 'laptop'));
+    // One swipe, then a second one merging into its coast with no gap: the second is swallowed
+    // while the first glide runs.
+    const coast = [60, 50, 40, 32, 26, 21, 17, 14, 11, 9, 8, 7, 6, 5, 5, 4, 4, 3];
+    const early = [8, 20, 40, 36, 30, 25, 21, 17, 14, 12, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3];
+    await wheel(page, [...coast, ...coast, ...coast, ...early, ...coast.slice(8)], 16);
+    // By now the first glide has finished but the merged swipe is still coasting. A fresh swipe counts.
+    await wheel(page, [6, 20, 40, 36, 30], 16);
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'chat'), 2, 'the fresh swipe moved one more stop');
+  });
+
   // @spec JOURNEY-FLOW-CATCH-018
   test('a swipe the other way during a glide turns it around', async ({ page }) => {
     await atLaptop(page);

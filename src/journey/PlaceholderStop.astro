@@ -29,7 +29,7 @@ const guest = createVisitor().read();
 const controlName = `${text.role}: ${content.ui.readMore}`;
 ---
 <StopSection id={id} labelledby={`stop-${id}-label`}>
-  <div class="stage">
+  <div class="stage placeholder-stage">
     {hasPopup && (
       <svg
         class:list={['wire', { 'from-object': index === 1, 'to-object': index === stops.length - 1 }]}

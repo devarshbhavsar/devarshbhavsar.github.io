@@ -29,7 +29,7 @@ The stop's stretch begins on the laptop stop's last screen, with the device at r
 |---|---|
 | 0 to 0.4 | **The dot travels.** The dot appears at the top of the wire, where it leaves the middle of the device's bottom edge, and travels down the wire. The view follows the dot, so the device moves up and out of view, until the dot reaches the middle of the screen. |
 | 0.4 to 0.7 | **The pause.** The dot holds still in the middle of the screen, with its floating text and its pulsing highlight ring. |
-| 0.7 to 1 | **The dot continues.** The dot travels on down the wire and out of the bottom of the screen, toward the chat stop's device. |
+| 0.7 to 1 | **The dot continues.** The view pans on down the wire and the chat stop's device rises into view from below (`../chat/chat-design.md § The pan into the chat`). The dot travels on down the wire to meet it, slowing as it goes into the device through the middle of its top edge; at progress 1 it is inside the device, out of sight. |
 
 Scrolling back up plays all of this in reverse, as every scrubbed stop does.
 
@@ -64,8 +64,7 @@ The words come from the site's content file. They fade in as the dot settles int
 
 ## Open Questions & Future Decisions
 
-### Deferred
-1. **The dot's arrival at the chat device** is the chat stop's to design: the dot leaves this stop at the bottom of the screen, on the wire, heading for that device.
+None at present.
 
 ## References
 

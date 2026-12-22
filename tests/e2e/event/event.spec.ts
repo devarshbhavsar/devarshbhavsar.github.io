@@ -130,7 +130,7 @@ test.describe('the tail follows the dot’s speed', () => {
   // @spec JOURNEY-EVENT-DOT-006
   test('leaving the pause, the tail grows out from nothing as the visitor scrolls', async ({ page }) => {
     await open(page);
-    await at(page, 0.95);
+    await at(page, 0.85);
     const full = await tailLength(page);
     const lengths: number[] = [];
     for (const p of [0.705, 0.72, 0.74, 0.76]) {
@@ -140,6 +140,18 @@ test.describe('the tail follows the dot’s speed', () => {
     expect(lengths[0], 'starts short').toBeLessThan(full * 0.25);
     for (let i = 1; i < lengths.length; i++) expect(lengths[i], `grows by ${i}`).toBeGreaterThan(lengths[i - 1]);
     expect(lengths[2], 'not yet full at 0.74').toBeLessThan(full);
+  });
+
+  // @spec JOURNEY-EVENT-DOT-008
+  test('slowing into the chat device, the tail shrinks to nothing', async ({ page }) => {
+    await open(page);
+    const lengths: number[] = [];
+    for (const p of [0.9, 0.95, 0.98, 0.995]) {
+      await at(page, p);
+      lengths.push(await tailLength(page));
+    }
+    for (let i = 1; i < lengths.length; i++) expect(lengths[i], `shrinks by ${i}`).toBeLessThan(lengths[i - 1]);
+    expect(lengths[3], 'nearly gone').toBeLessThan(lengths[0] * 0.25);
   });
 
   // @spec JOURNEY-EVENT-DOT-007
@@ -231,19 +243,23 @@ test.describe('the dot’s journey', () => {
   });
 
   // @spec JOURNEY-EVENT-TRAVEL-005
-  test('over the last 30% the dot continues down and leaves the screen', async ({ page }) => {
-    await open(page);
-    const ys: number[] = [];
-    for (const p of [0.75, 0.85, 0.95]) {
-      await at(page, p);
-      ys.push(center((await core(page).boundingBox())!).y);
+  test('over the last 30% the dot travels on down the wire into the chat device', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      const ys: number[] = [];
+      for (const p of [0.75, 0.85, 0.95]) {
+        await at(page, p);
+        // Down the wire: further down the page, whatever the view does.
+        ys.push(center((await core(page).boundingBox())!).y + (await page.evaluate(() => window.scrollY)));
+      }
+      expect(ys[1], `moving down at ${size.width}`).toBeGreaterThan(ys[0]);
+      expect(ys[2], `moving down at ${size.width}`).toBeGreaterThan(ys[1]);
+      await at(page, 1);
+      const chatDevice = (await stop(page, 'chat').locator('[data-device]:visible').boundingBox())!;
+      const c = await core(page).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await expectNear(c.y, chatDevice.y + 40, 3, `40px inside the device’s top edge at ${size.width}`);
+      await expectNear(c.x, chatDevice.x + chatDevice.width / 2, 2, `through the middle of the top edge at ${size.width}`);
     }
-    expect(ys[1]).toBeGreaterThan(ys[0]);
-    expect(ys[2]).toBeGreaterThan(ys[1]);
-    await at(page, 1);
-    const v = await viewport(page);
-    const b = await core(page).evaluate((el) => el.getBoundingClientRect().top);
-    expect(b, 'below the screen').toBeGreaterThanOrEqual(v.h);
   });
 });
 

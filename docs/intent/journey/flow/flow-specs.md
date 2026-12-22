@@ -20,18 +20,30 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, ma
 - [x] **JOURNEY-FLOW-GATE-006**: When the calendar gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the laptop stop's progress 0.6, where its device settles.
 - [x] **JOURNEY-FLOW-GATE-021**: When the calendar gate is completed in full-motion mode, the site shall take between 1.2 and 1.8 seconds for the smooth scroll to the laptop stop.
 - [x] **JOURNEY-FLOW-GATE-007**: When the calendar gate is completed in reduced-motion mode, the site shall move the visitor to the start of the laptop stop without a smooth scroll.
-- [x] **JOURNEY-FLOW-GATE-008**: When the visitor's name is accepted or the visitor chooses Guest on the chat stop, the site shall mark the chat gate completed.
-- [x] **JOURNEY-FLOW-GATE-009**: When the chat gate is completed in full-motion mode, the site shall smoothly scroll the visitor to the start of the buckets stop.
-- [x] **JOURNEY-FLOW-GATE-010**: When the chat gate is completed in reduced-motion mode, the site shall move the visitor to the start of the buckets stop without a smooth scroll.
+- [x] **JOURNEY-FLOW-GATE-008**: When the chat stop reports its interaction completed, after the visitor's name is accepted or the visitor chooses Guest, the site shall mark the chat gate completed.
+- [x] **JOURNEY-FLOW-GATE-024**: When the chat gate is completed, the site shall leave the scroll position where it is.
+- [x] **JOURNEY-FLOW-GATE-023**: When the visitor starts a downward wheel or trackpad gesture, touch drag or scrolling key press while the scroll position is at the chat stop's hold point and the chat gate is not completed, the site shall tell the chat stop that the visitor tried to continue, once per gesture.
 - [x] **JOURNEY-FLOW-GATE-011**: While the scroll style is Scrub, if the visitor scrolls while the site is smoothly scrolling them after a completed gate, then the site shall stop the smooth scroll where it is and follow the visitor's scroll.
 - [x] **JOURNEY-FLOW-GATE-012**: The site shall control the calendar gate and the chat gate each by a single setting whose value is either Required or Scroll past.
 - [x] **JOURNEY-FLOW-GATE-013**: The site shall ship with both the calendar gate setting and the chat gate setting set to Required.
 - [x] **JOURNEY-FLOW-GATE-014**: Where the calendar gate is set to Scroll past, when the visitor scrolls beyond the calendar stop before activating "learn more", the site shall start the journey as if "learn more" had been activated.
 - [x] **JOURNEY-FLOW-GATE-015**: Where the chat gate is set to Scroll past, when the visitor scrolls beyond the chat stop before submitting a name or choosing Guest, the site shall continue the journey as if the visitor had chosen Guest.
 - [x] **JOURNEY-FLOW-GATE-019**: When the calendar gate or the chat gate is completed by scrolling past it under the Scroll past setting, the site shall not start a smooth scroll to the next stop.
-- [x] **JOURNEY-FLOW-GATE-020**: When the visitor submits an accepted name or chooses Guest on the chat stop after the chat gate is already completed, the site shall move the visitor to the start of the buckets stop, smoothly in full-motion mode and without a smooth scroll in reduced-motion mode.
 - [x] **JOURNEY-FLOW-GATE-016**: Once the calendar gate or the chat gate is completed, the site shall allow scrolling past that hold point in both directions for the rest of the page load, with the hold point still a catch point (JOURNEY-FLOW-CATCH-001).
 - [x] **JOURNEY-FLOW-GATE-017**: The site shall end the page at the contact stop, with no journey content after it, in every presentation mode.
+
+## The scroll-to-continue pill
+
+"The pill" is the floating "Scroll to continue" button with a downward chevron inside it beneath the words (`flow-design.md § The scroll-to-continue pill`).
+
+- [x] **JOURNEY-FLOW-PILL-001**: While the page is in full-motion mode, when the scroll position has stayed on a catch point for 0.4 seconds, the site shall show the pill centered at the bottom of the screen, except as JOURNEY-FLOW-PILL-002 says.
+- [x] **JOURNEY-FLOW-PILL-002**: The site shall not show the pill at the calendar stop's catch point, at the contact stop's catch point, or at the chat stop's catch point while the chat gate is not completed.
+- [x] **JOURNEY-FLOW-PILL-003**: When the scroll position moves off the catch point the pill was shown at, the site shall hide the pill within 0.2 seconds.
+- [x] **JOURNEY-FLOW-PILL-004**: When the visitor activates the pill, the site shall glide to the next catch point as one Step gesture does.
+- [x] **JOURNEY-FLOW-PILL-005**: The site shall make the pill a button named "Scroll to continue" that can be reached and activated from the keyboard.
+- [x] **JOURNEY-FLOW-PILL-006**: While the page is in reduced-motion or no-script mode, the site shall not show the pill.
+- [x] **JOURNEY-FLOW-PILL-007**: The site shall fill the pill in the `surface` role at between 75% and 90% opacity, with an `ink` outline, and draw its text and chevron in the `ink` role.
+- [x] **JOURNEY-FLOW-PILL-008**: The site shall draw the pill's chevron inside the pill, below its words.
 
 ## Catch points
 
@@ -52,6 +64,7 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, ma
 - [x] **JOURNEY-FLOW-CATCH-015**: While the page is in full-motion mode and the scroll style is Step, the site shall not move the scroll position directly in response to wheel, touch or scrolling-key input.
 - [x] **JOURNEY-FLOW-CATCH-016**: While the page is in full-motion mode and the scroll style is Step, the site shall take between 1.0 and 1.4 seconds for each Step glide.
 - [x] **JOURNEY-FLOW-CATCH-020**: While the page is in full-motion mode and the scroll style is Step, the site shall move each Step glide fastest at its start and slow it to a stop at the catch point.
+- [x] **JOURNEY-FLOW-CATCH-021**: While the page is in full-motion mode, the scroll style is Step, and the current scroll gesture's Step glide has finished, when a wheel event moves at least twice as far as the previous wheel event and at least 4 pixels, in the same direction, the site shall treat it as the start of a new scroll gesture.
 - [x] **JOURNEY-FLOW-CATCH-017**: While a Step glide or the smooth scroll after a completed gate is in progress and the scroll style is Step, when a new scroll gesture in the same direction reaches 12 pixels, the site shall continue the smooth scroll on to the catch point after the one it was heading for.
 - [x] **JOURNEY-FLOW-CATCH-018**: While a Step glide or the smooth scroll after a completed gate is in progress and the scroll style is Step, when a new scroll gesture in the opposite direction reaches 12 pixels, the site shall turn the smooth scroll toward the next catch point in that direction from the current scroll position.
 - [x] **JOURNEY-FLOW-CATCH-019**: While the scroll style is Step, the site shall not start or continue a Step glide past the hold point of an uncompleted Required gate.
@@ -73,7 +86,7 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, ma
 
 ## Popups
 
-"Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge on the chat device (`../journey-design.md § Each stop's main object`). Every stop after the calendar stop has one.
+"Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (`../journey-design.md § Each stop's main object`). Every stop after the calendar stop has one.
 
 - [x] **JOURNEY-FLOW-POPUP-001**: The site shall make the popup control of each stop after the calendar stop a button that the Tab key can reach and that screen readers name by the role its popup describes.
 - [x] **JOURNEY-FLOW-POPUP-002**: The site shall open a stop's popup only when the visitor activates that stop's popup control.

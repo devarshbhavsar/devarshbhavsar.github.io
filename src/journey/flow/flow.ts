@@ -1,6 +1,7 @@
 // Flow: how the visitor moves through the journey.
 // Design: docs/intent/journey/flow/flow-design.md
 import { openPopup } from './popups';
+import { startPill, type Pill } from './pill';
 import { stops, gateSettings, isGate, scrollStyle, type ScrollStyle, type StopId, type GateId, type StopDef } from '../stops';
 import { resolveScrollBeyond } from './gates';
 import { nextCatch, WheelGestures, GESTURE_GAP_MS } from './catch';
@@ -33,7 +34,7 @@ declare global {
   }
 }
 
-// @spec JOURNEY-FLOW-KIND-001, JOURNEY-FLOW-KIND-002, JOURNEY-FLOW-KIND-003, JOURNEY-FLOW-KIND-004, JOURNEY-FLOW-GATE-001, JOURNEY-FLOW-GATE-002, JOURNEY-FLOW-GATE-003, JOURNEY-FLOW-GATE-005, JOURNEY-FLOW-GATE-006, JOURNEY-FLOW-GATE-007, JOURNEY-FLOW-GATE-008, JOURNEY-FLOW-GATE-009, JOURNEY-FLOW-GATE-010, JOURNEY-FLOW-GATE-011, JOURNEY-FLOW-GATE-014, JOURNEY-FLOW-GATE-015, JOURNEY-FLOW-GATE-016, JOURNEY-FLOW-GATE-018, JOURNEY-FLOW-GATE-019, JOURNEY-FLOW-GATE-020, JOURNEY-FLOW-GATE-021, JOURNEY-FLOW-MODE-003, JOURNEY-FLOW-MODE-004, JOURNEY-FLOW-MODE-005, JOURNEY-FLOW-RESIZE-001, JOURNEY-FLOW-POPUP-004, JOURNEY-FLOW-LOAD-001, JOURNEY-FLOW-LOAD-006, JOURNEY-FLOW-RELOAD-001
+// @spec JOURNEY-FLOW-KIND-001, JOURNEY-FLOW-KIND-002, JOURNEY-FLOW-KIND-003, JOURNEY-FLOW-KIND-004, JOURNEY-FLOW-GATE-001, JOURNEY-FLOW-GATE-002, JOURNEY-FLOW-GATE-003, JOURNEY-FLOW-GATE-005, JOURNEY-FLOW-GATE-006, JOURNEY-FLOW-GATE-007, JOURNEY-FLOW-GATE-008, JOURNEY-FLOW-GATE-011, JOURNEY-FLOW-GATE-014, JOURNEY-FLOW-GATE-015, JOURNEY-FLOW-GATE-016, JOURNEY-FLOW-GATE-018, JOURNEY-FLOW-GATE-019, JOURNEY-FLOW-GATE-021, JOURNEY-FLOW-GATE-023, JOURNEY-FLOW-GATE-024, JOURNEY-FLOW-MODE-003, JOURNEY-FLOW-MODE-004, JOURNEY-FLOW-MODE-005, JOURNEY-FLOW-RESIZE-001, JOURNEY-FLOW-POPUP-004, JOURNEY-FLOW-LOAD-001, JOURNEY-FLOW-LOAD-006, JOURNEY-FLOW-RELOAD-001
 export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopScene> }) {
   // After a fallback the page stays in the no-script presentation until reload.
   if (window.__journeyFallback) return;
@@ -52,6 +53,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }));
   const byId = (id: StopId) => list.find((s) => s.id === id)!;
   const completed: Record<GateId, boolean> = { calendar: false, chat: false };
+  let pill: Pill | null = null;
 
   // ---- geometry ------------------------------------------------------------
 
@@ -113,9 +115,15 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     refreshFocus();
   }
 
-  /** A hold stop's interaction is done: complete its gate and move on to the next stop. */
+  /**
+   * A hold stop's interaction is done: complete its gate. Only the calendar's moves the
+   * visitor on; after the chat the visitor scrolls on when ready, and the pill says so.
+   * @spec JOURNEY-FLOW-GATE-024
+   */
   function completeGate(id: GateId) {
     markCompleted(id);
+    pill?.refresh();
+    if (id !== 'calendar') return;
     const next = list[list.findIndex((s) => s.id === id) + 1];
     if (!next) return;
     // In reduced motion every stop shows its finished picture, so its start is where it lands.
@@ -165,6 +173,17 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   };
   const isInteractive = (t: EventTarget | null) =>
     t instanceof Element && !!t.closest('input, textarea, select, button, summary, a, [contenteditable]');
+
+  /**
+   * A downward gesture starting at an uncompleted gate's hold point: tell that stop, so it
+   * can say what is needed. Called once per gesture.
+   * @spec JOURNEY-FLOW-GATE-023
+   */
+  function triedToContinue(dir: 1 | -1) {
+    if (dir < 0) return;
+    const held = list.find((s) => isGate(s.id) && !resolveScrollBeyond(s.id, gateSettings[s.id], completed[s.id]).allow);
+    if (held && Math.abs(window.scrollY - maxWithin(held)) <= 2) held.scene.blocked?.();
+  }
 
   // ---- catch points: one scroll gesture goes at most to the next stop ------------
 
@@ -256,14 +275,16 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }
 
   const wheels = new WheelGestures();
-  // @spec JOURNEY-FLOW-CATCH-003, JOURNEY-FLOW-CATCH-010, JOURNEY-FLOW-CATCH-015
+  // @spec JOURNEY-FLOW-CATCH-003, JOURNEY-FLOW-CATCH-010, JOURNEY-FLOW-CATCH-015, JOURNEY-FLOW-CATCH-021
   window.addEventListener('wheel', (e) => {
     if (openPopup() || e.ctrlKey) return; // ctrl + wheel is the browser's zoom
     noteInput();
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * vh() : e.deltaY;
     if (dy === 0) return;
     const dir = dy > 0 ? 1 : -1;
-    const isNew = wheels.feed(dy, performance.now());
+    // A Step gesture whose glide has finished watches for a fresh swipe merging into its coast.
+    const isNew = wheels.feed(dy, performance.now(), stepping() && stepGesture.stepped && glide === null);
+    if (isNew) triedToContinue(dir);
     if (stepping()) {
       // The visitor's input never moves the page directly; it only sets off glides.
       e.preventDefault();
@@ -283,8 +304,10 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
 
   // A touch gesture runs from finger-down until its momentum has stopped scrolling the page.
   let touchY = 0;
+  let touchTold = false;
   window.addEventListener('touchstart', (e) => {
     noteInput();
+    touchTold = false;
     if (!stepping()) cancelGlide();
     touchY = e.touches[0]?.clientY ?? 0;
     newStepGesture();
@@ -298,6 +321,10 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     const dy = touchY - y;
     touchY = y;
     if (dy === 0) return;
+    if (!touchTold) {
+      touchTold = true;
+      triedToContinue(dy > 0 ? 1 : -1);
+    }
     if (stepping()) {
       if (e.cancelable) e.preventDefault();
       stepInput(dy);
@@ -325,6 +352,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     noteInput();
     // One press, with its repeats while held, is one gesture. @spec JOURNEY-FLOW-CATCH-003
     const dir = delta > 0 ? 1 : -1;
+    if (!e.repeat) triedToContinue(dir);
     if (stepping()) {
       e.preventDefault();
       if (!e.repeat) stepOn(dir);
@@ -456,6 +484,19 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
 
   layout();
   refreshFocus();
+  // The pill shows at rest on every stop point but the calendar's, the unanswered chat's and
+  // the last stop's; activating it glides one stop, as one Step gesture does.
+  if (mode === 'full') {
+    pill = startPill({
+      points: () =>
+        list.flatMap((s, i) => {
+          if (s.id === 'calendar' || i === list.length - 1) return [];
+          if (isGate(s.id) && !completed[s.id]) return [];
+          return [catchPoints()[i]];
+        }),
+      activate: () => stepOn(1),
+    });
+  }
   if (mode === 'reduced') {
     for (const s of list) {
       if (s.kind === 'scrubbed') {

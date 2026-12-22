@@ -17,4 +17,6 @@ export interface StopScene {
   render?(progress: number): void;
   /** Hold stops: play the stop's own interaction once reached; resolves when it is done. */
   play?(): Promise<void>;
+  /** Stops with a gate: the visitor tried to scroll past it before completing it. */
+  blocked?(): void;
 }

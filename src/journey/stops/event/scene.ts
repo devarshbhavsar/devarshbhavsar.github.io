@@ -6,7 +6,6 @@ import type { StopScene } from '../../scene';
 const PAUSE_START = 0.4;
 const PAUSE_END = 0.7;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-const easeIn = (t: number) => t * t;
 
 let section: HTMLElement | null = null;
 let stage: HTMLElement | null = null;
@@ -21,6 +20,23 @@ function deviceBottomOnScreen(): number {
 }
 
 // @spec JOURNEY-EVENT-TRAVEL-001, JOURNEY-EVENT-TRAVEL-002, JOURNEY-EVENT-TRAVEL-003, JOURNEY-EVENT-TRAVEL-004, JOURNEY-EVENT-TRAVEL-005, JOURNEY-EVENT-CONTROL-002, JOURNEY-EVENT-CONTROL-003, JOURNEY-EVENT-TEXT-005, JOURNEY-EVENT-MODE-001
+/** At the end of the stretch the dot is this far inside the chat device, out of sight. */
+const INSIDE_DEVICE_PX = 40;
+
+/** Where the chat stop's device's top edge is on screen; it moves up with the page as the view pans. */
+function chatDeviceTopOnScreen(): number {
+  const shown = [...document.querySelectorAll<HTMLElement>('section[data-stop="chat"] [data-device]')].find((d) => d.offsetParent !== null);
+  return shown ? shown.getBoundingClientRect().top : window.innerHeight * 1.5;
+}
+
+/** The chat device's top edge on screen when this stop is at progress p (the page scrolls one pixel per pixel). */
+function chatDeviceTopAt(p: number): number {
+  if (!section) return window.innerHeight;
+  const span = Math.max(1, section.offsetHeight - window.innerHeight);
+  const now = -section.getBoundingClientRect().top / span;
+  return chatDeviceTopOnScreen() + (now - p) * span;
+}
+
 function render(progress: number) {
   if (!section || !stage) return;
   const vh = window.innerHeight;
@@ -50,10 +66,17 @@ function render(progress: number) {
   } else if (progress <= PAUSE_END) {
     y = vh / 2;
   } else {
+    // The view pans on and the chat device rises into view; the dot travels down the wire to
+    // meet it and slows into it, ending inside the device, behind its top edge.
+    // @spec JOURNEY-EVENT-TRAVEL-005, JOURNEY-EVENT-DOT-008
+    // Measured from the device, which rises with the page: the dot closes in on it steadily and
+    // goes in only at the end, rather than the rising device swallowing it early.
     const t = (progress - PAUSE_END) / (1 - PAUSE_END);
-    const e = easeIn(t);
-    y = vh / 2 + e * (vh / 2 + 48);
-    tail = Math.min(1, t / 0.5); // an ease-in's speed rises steadily; full length halfway
+    const e = easeInOut(t);
+    const deviceTop = chatDeviceTopOnScreen();
+    const startGap = vh / 2 - chatDeviceTopAt(PAUSE_END);
+    y = deviceTop + startGap + e * (INSIDE_DEVICE_PX - startGap);
+    tail = 2 * Math.min(t, 1 - t);
   }
   stage.style.setProperty('--tail', tail.toFixed(3));
   // The wire's top end overlaps the device's bottom outline by a few pixels, so they join.

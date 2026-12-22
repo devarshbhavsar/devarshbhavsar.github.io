@@ -10,8 +10,11 @@
 interface Props {
   /** Which look: the first device, or the chat stop's visibly different one. */
   variant?: 'first' | 'second';
+  /** The screen's contents take input (the chat stop's chat); otherwise the screen is a picture. */
+  interactive?: boolean;
 }
-const { variant = 'first' } = Astro.props;
+const { variant = 'first', interactive = false } = Astro.props;
+const screenAttrs = interactive ? {} : { inert: true, 'aria-hidden': 'true' };
 ---
 <div class="devices" data-variant={variant}>
   <div class="device device-laptop" data-device="laptop">
@@ -19,7 +22,7 @@ const { variant = 'first' } = Astro.props;
       <svg class="frame" aria-hidden="true">
         <rect x="0" y="0" width="100%" height="100%" rx="14" fill="var(--body)" stroke="var(--ink)" stroke-width="3" />
       </svg>
-      <div class="screen" data-device-screen inert aria-hidden="true"><div class="screen-content"><slot name="laptop" /></div></div>
+      <div class="screen" data-device-screen {...screenAttrs}><div class="screen-content"><slot name="laptop" /></div></div>
     </div>
     <svg class="base" viewBox="0 0.5 228 13" aria-hidden="true">
       <path d="M2 2 H226 L218 12 H10 Z" fill="var(--body)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" />
@@ -31,7 +34,7 @@ const { variant = 'first' } = Astro.props;
       <rect x="0" y="0" width="100%" height="100%" rx="26" fill="var(--body)" stroke="var(--ink)" stroke-width="3" />
     </svg>
     <span class="speaker" aria-hidden="true"></span>
-    <div class="screen" data-device-screen inert aria-hidden="true"><div class="screen-content"><slot name="phone" /></div></div>
+    <div class="screen" data-device-screen {...screenAttrs}><div class="screen-content"><slot name="phone" /></div></div>
   </div>
 </div>
 

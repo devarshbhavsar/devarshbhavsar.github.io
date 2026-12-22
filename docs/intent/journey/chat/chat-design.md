@@ -1,0 +1,99 @@
+---
+parent: journey
+prefix: JOURNEY-CHAT
+---
+
+# Chat stop
+
+## Context and Design Philosophy
+
+The chat stop is stop 4 of the journey and represents Devarsh's Capital One internship, where Devarsh built live chat for car dealerships' websites (`../journey-design.md § Stops`). It is where the red notification dot arrives: the dot that left the first device reaches a second device, and the notification turns out to be a chat opening on its screen.
+
+The chat asks the visitor's name, with Guest as the alternative. This is the journey's second required action (`../flow/flow-design.md § Hold points and gates`) and the moment the visitor's own data starts travelling: every later stop handles the name given here (`../visitor/visitor-design.md`).
+
+The chat stop is a hold stop (`../flow/flow-design.md § Stop kinds`): the journey stops here and the scene plays at its own pace, not with the scroll. Flow owns the gate, how the visitor moves on and the popups; the visitor interface owns the name rules; this stop owns the device, the conversation and how it shows each outcome.
+
+## The device
+
+The second device follows the screen's shape, like the first (`../journey-design.md § The devices`): a laptop on a screen at least as wide as it is tall, a phone on a screen taller than wide, swapping on rotation without a reload. It is drawn in the same style as the first device but with a dark frame instead of a light one, so the visitor reads it as a new device rather than the first one again.
+
+The device sits on the wire: its horizontal center is on the wire's line, the same line the wire runs down from the first device (`../journey-design.md § The wire`), so on a wide screen the device sits a little left of center, exactly under the first device. The wire is one unbroken line: it continues straight on from the event stop's wire, at the same horizontal position and width with no jog or gap where one stop ends and the next begins, into the middle of the device's top edge, and leaves from the middle of its bottom edge, on toward the buckets stop.
+
+The device is larger than the first one at rest, because the visitor types into it: a laptop takes about 60% of the screen's width, a phone about 70% of the screen's height. Its screen shows the chat at the site's ordinary text size, not scaled down, so the field and buttons are as easy to use as any form on the page.
+
+## The conversation
+
+The device's screen shows one chat window filling the screen, drawn as a generic chat app, not as any real chat product: a header with "Live chat", a small agent avatar and the ⓘ badge at its right end; a column of message bubbles; and along the bottom the message field, Send, and "Continue as Guest". Everything the visitor reads or uses at this stop, apart from the floating text, is inside the device's screen.
+
+The chat app has its own color, `teal`, the calendar app's color (`../../visual-design/visual-design-design.md § Color roles`): the header is `teal-tint` with its title in `ink` and a `teal` avatar, the visitor's bubbles and the Send button are `teal` with `surface` text, and the agent's bubbles are `surface` with `ink` text and outline. The header is kept pale so the ⓘ badge's pulsing `highlight` border stands out against it; on a dark header a blue ring is hard to see. While the name field has focus it shows it with a thick `teal` border and a `teal-tint` fill instead of the site's blue focus ring, so the field being typed in never looks like a second popup control beside the pulsing badge.
+
+1. **The question.** The agent's bubble asks "What's your name?".
+2. **The answer.** Below the bubbles, the message field (labelled for screen readers as "Your name") with a Send button, and beneath it a "Continue as Guest" button. Pressing Enter in the field sends.
+3. **A name that is not accepted.** The visitor's attempt appears as their own bubble, and the agent replies with a bubble saying why (the reason the visitor interface gives: empty, characters not allowed, or too long). The field keeps what was typed so the visitor can fix it, and keeps focus. Nothing else changes.
+4. **An accepted name.** The name appears as the visitor's bubble, the agent replies "Nice to meet you, {name}!", and after a short beat of about 1 second, long enough to read the reply, the gate completes: the visitor may scroll on, and flow's scroll-to-continue pill appears (`../flow/flow-design.md § The scroll-to-continue pill`). The page does not move on by itself.
+5. **Guest.** A "Guest" bubble appears as the visitor's reply, the agent replies "Nice to meet you, Guest!", and the same beat and completion follow.
+
+6. **Trying to scroll on.** A visitor who tries to scroll past the chat before answering (`../flow/flow-design.md § Hold points and gates`) gets an agent bubble saying what is needed: "Tell me your name or continue as Guest to keep going." Further tries do not stack copies of it: while it is the newest bubble, each try makes it pop again with the same squash-and-settle; once other bubbles have followed it, the next try adds it anew at the bottom. With each try the name field and the "Continue as Guest" button flash a red (`accent`) outline, pulsing twice and fading out within about 1.5 seconds, so the two ways forward stand out at the moment they are needed.
+
+Every bubble the visitor causes is announced to screen readers as it appears.
+
+**The chat is finished once answered.** As soon as a name is accepted or Guest is chosen, the field, Send and "Continue as Guest" go away, and keyboard focus moves to the conversation. Nothing more can be sent, so a second click cannot add more messages, and the name stays as given for the rest of the visit.
+
+**Coming back.** A visitor who scrolls back to the chat stop after completing it finds the finished conversation as they left it, without the field or buttons.
+
+## The pan into the chat
+
+The visitor reaches the chat stop in one continuous camera pan down the wire, the mirror of how the event stop leaves the first device behind (`../event/event-design.md § The journey of the dot`). In full-motion mode the chat stop's stretch begins on the event stop's last screen, as the event stop's begins on the laptop stop's: as the visitor moves on from the dot's pause, the view keeps following the wire down, and the chat device rises into view from below and comes to rest at the chat stop's hold point. The event stop's red dot travels on down the wire to meet it and goes into the device through the middle of its top edge, slowing as it enters, so that it is out of sight inside the device when the device comes to rest. The device is drawn in front of the event stop's dot and wire, so the dot visibly goes in rather than crossing the screen.
+
+The pan follows the scroll position like any scrubbed motion: scrolling back up pans back, and the dot comes back out of the device.
+
+**The question appears.** The first time in a page load that the chat stop comes to rest at its hold point, the agent's "What's your name?" bubble pops into the chat, with a small squash-and-settle: the notification the dot carried turns out to be the chat's first message. Until then the chat shows only its header and field; once shown, the question stays for the rest of the page load. On a laptop the field takes keyboard focus as the question appears, so the visitor can simply start typing; on a phone it does not, since focusing it would raise the on-screen keyboard over the chat before the visitor chose to type. The field and buttons work from the start: a visitor who answers before the question has appeared sees it appear at once, ahead of their answer.
+
+## The ⓘ badge as the popup control
+
+The device's screen is the chat itself, so clicking the device must not open a popup while the visitor types. The stop's popup control is a small round ⓘ badge at the right end of the chat window's header, inside the device's screen, where chat windows keep their info button. It carries the pulsing `highlight` border every popup control has (`../../visual-design/visual-design-design.md § Clickable popup controls`). It opens the Capital One internship popup. The device itself has no border.
+
+## Floating text
+
+The floating text, from the site's content file:
+
+- a title, **Live Agent Chat Interface**;
+- below it, in a smaller size, **Capital One Internship (2022)**.
+
+On a wide screen the text sits to the right of the device, vertically centered on it. On a tall screen it sits below the device, centered, so the wire above the device stays clear for the dot travelling into its top edge. It shows whenever the chat stop shows, including during the pan.
+
+## Modes
+
+- **Reduced-motion mode** shows the chat with the question already in it and no pan. Everything else is the same, including the gate and the beat before it completes.
+- **No-script mode** shows the device with the conversation finished as Guest: the agent's question and a "Guest" reply, with no field or buttons, since nothing can be typed. The floating text and the ⓘ badge are there, and the popup opens.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|---|---|---|---|
+| What the notification turns out to be | The dot enters the second device and becomes the chat's first message. | The dot stopping beside the device; the chat simply being there. | The dot was a notification; showing it arrive as a message ties stops 3 and 4 into one story and makes the chat feel like it reached the visitor. |
+| How the visitor arrives at the chat | One camera pan: the chat stop's stretch begins on the event stop's last screen, the device rises into view, and the event stop's dot goes into it. | The chat stop starting a screen below the event stop, with its own dot dropping in from the top once it is reached. | A gap between the stops reads as a jump to a new page, and a second dot makes the notification two things. The pan keeps one view travelling down one wire with one dot, as from the laptop to the event stop. |
+| Where the floating text sits on a tall screen | Below the device. | Above the device, as at the laptop stop; beside the wire above the device. | Above the device the text lies on the wire exactly where the dot travels in, hiding the dot as it enters. Beside the wire it would sit off-center on a narrow screen. Below the device it covers only the wire running on toward the buckets stop, where nothing travels during this stop. |
+| How the second device differs | The same drawing with a dark frame. | A different model of device; a different color screen. | The journey design asks for a visibly different device. A dark frame is unmistakable at a glance while keeping both devices in one style, and the laptop/phone choice still follows the screen. |
+| Device size | Larger than the first device: about 60% of the width for a laptop, 70% of the height for a phone. | The first device's resting size, with the chat scaled down. | The visitor types here. A scaled-down field and buttons would be hard to read and to tap, especially on a phone. |
+| How a rejected name is shown | The attempt and the agent's reason appear as chat bubbles. | An error message under the field; shaking the field. | The stop is a chat; the agent answering is how a chat says something went wrong, and it keeps the reason readable in the conversation. |
+| Focusing the field when the question appears | On a laptop, yes; on a phone, no. | Always; never. | On a laptop focus lets the visitor type at once with nothing in the way. On a phone focus raises the keyboard, which covers half the screen, including the question, before the visitor has decided to answer. |
+| After an answer | The chat is finished: the field and both buttons are removed. | Keeping them so the visitor can send a new name; ignoring repeat clicks only during the beat; leaving them visible but disabled. | A chat that has said "Nice to meet you" is over. Further sends would pile up repeated messages and replies, and disabled controls would look broken. One name per visit also keeps every later stop's use of the name consistent. |
+| The beat before the gate completes | About 1 second after the agent's reply. | Completing at once. | The visitor reads their name answered before the pill invites them on, so the reply is not passed over. |
+| Where the ⓘ badge sits | In the chat window's header, inside the device's screen. | On the device's corner, outside the screen. | Chat windows keep an info button in their header, so the badge reads as part of the chat; keeping it inside the screen keeps the whole stop's interaction in one place. |
+| The header's color | `teal-tint`, pale, with an `ink` title. | `teal`, the chat's full color, with a white title. | The ⓘ badge's pulsing `highlight` ring sits on the header, and a blue ring all but disappears on a dark color. A pale header keeps the popup control easy to see while the teal bubbles and Send still carry the chat's color. |
+| The chat's look | A generic chat window. | A copy of the chat product used at Capital One. | The site draws its own objects rather than copying real products; a generic chat reads instantly as "live chat" without imitating one. |
+| No-script mode | The conversation finished as Guest, without the field. | A disabled field and buttons. | Without JavaScript nothing can be typed; a finished conversation shows what the stop is about instead of controls that do nothing. |
+
+## Open Questions & Future Decisions
+
+- **The on-screen keyboard on phones.** Focusing the field opens the phone's keyboard, which shrinks the visible screen. The stop must keep the field and the agent's latest bubble in view while the keyboard is open; the exact layout is checked by hand on a real phone.
+
+## References
+
+- `../journey-design.md`: stop 4, the devices, the wire, the visitor's data.
+- `../flow/flow-design.md`: hold stops, the chat gate, the glide onward, catch points, popups, modes.
+- `../visitor/visitor-design.md`: the name rules and the reasons a name is not accepted.
+- `../event/event-design.md`: the red dot and its travel down the wire into the device.
+- `../laptop/laptop-design.md`: the first device and the wire's line.
+- `../../visual-design/visual-design-design.md`: the red dot as a light, popup controls, the motion style.

@@ -104,6 +104,9 @@ export async function completeChat(page: Page, name?: string) {
     await page.locator('[data-chat-name]').fill(name);
     await page.locator('[data-chat-submit]').click();
   }
+  // The gate completes, and flow moves on, a beat after the agent's reply.
+  await expect(page.locator('section[data-stop="chat"]')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+  await page.waitForTimeout(1100);
   await settle(page);
 }
 

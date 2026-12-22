@@ -62,6 +62,63 @@ describe('wheel gestures', () => {
     expect(starts).toEqual([0, 445, 1117, 1592]);
   });
 
+  /**
+   * Replays a recording the way the Step style handles it: each gesture glides once its input
+   * reaches 12 pixels, the glide lasts 1.2 seconds, and after that the gesture watches for a
+   * fresh swipe. Returns when each glide started.
+   */
+  const stepReplay = (rec: unknown) => {
+    const rows = (rec as Array<[number, number, number] | ['pause']>).filter(
+      (r): r is [number, number, number] => typeof r[0] === 'number',
+    );
+    const g = new WheelGestures();
+    const glides: number[] = [];
+    let input = 0;
+    let stepped = false;
+    let glideEnds = -Infinity;
+    for (const [t, dy] of rows) {
+      if (g.feed(dy, t, stepped && t >= glideEnds)) {
+        input = 0;
+        stepped = false;
+      }
+      input += Math.abs(dy);
+      if (!stepped && input >= 12) {
+        stepped = true;
+        glides.push(t);
+        glideEnds = t + 1200;
+      }
+    }
+    return glides;
+  };
+
+  // @spec JOURNEY-FLOW-CATCH-021
+  it('in the Step style, each recorded swipe glides exactly once, coasts included', () => {
+    expect(stepReplay(recording).length).toBe(5);
+    expect(stepReplay(reversals).length).toBe(4);
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-021
+  it('once the glide has finished, a jump in strength starts a new gesture', () => {
+    const g = new WheelGestures();
+    const feed = (dy: number, t: number, afterGlide: boolean) => g.feed(dy, t, afterGlide);
+    // A coast still running after the glide: weakening, or wavering by a pixel, is the same gesture.
+    expect([feed(40, 0, false), feed(10, 16, true), feed(8, 32, true), feed(9, 48, true), feed(6, 64, true)]).toEqual([true, false, false, false, false]);
+    // A fresh swipe merging into the coast: twice as strong and at least 4 pixels.
+    expect(feed(14, 80, true)).toBe(true);
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-021
+  it('before the glide has finished, a jump in strength is the same gesture', () => {
+    const g = new WheelGestures();
+    expect([g.feed(3, 0, false), g.feed(20, 8, false), g.feed(3, 16, false), g.feed(13, 24, false)]).toEqual([true, false, false, false]);
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-021
+  it('a jump under 4 pixels is jitter in the coast’s tail', () => {
+    const g = new WheelGestures();
+    expect([g.feed(2, 0, true), g.feed(1, 16, true), g.feed(3, 32, true)]).toEqual([true, false, false]);
+  });
+
   // @spec JOURNEY-FLOW-CATCH-010
   it('wheel input reversing direction starts a new gesture, however soon', () => {
     expect(run([[40, 0], [30, 16], [-5, 30], [-20, 46], [10, 60]])).toEqual([true, false, true, false, true]);
