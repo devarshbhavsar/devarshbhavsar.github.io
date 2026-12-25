@@ -53,3 +53,37 @@ export class WheelGestures {
     return isNew;
   }
 }
+
+/** How much input decides which axis a wheel or touch gesture moves along. */
+export const AXIS_PX = 12;
+
+/**
+ * Which way one gesture moves: down/right is forward, up/left is back. The axis is decided
+ * once, by whichever one the gesture has moved further along by the time it has moved
+ * AXIS_PX, and the rest of the gesture counts along that axis only, so a diagonal swipe
+ * moves one way and never turns into a reversal partway.
+ * @spec JOURNEY-FLOW-CATCH-022, JOURNEY-FLOW-CATCH-023, JOURNEY-FLOW-CATCH-024
+ */
+export class GestureAxis {
+  private axis: 'x' | 'y' | null = null;
+  private x = 0;
+  private y = 0;
+
+  reset() {
+    this.axis = null;
+    this.x = 0;
+    this.y = 0;
+  }
+
+  /** The signed amount of this input along the gesture's axis; positive is forward. */
+  amount(dx: number, dy: number): number {
+    if (this.axis === null) {
+      this.x += Math.abs(dx);
+      this.y += Math.abs(dy);
+      if (Math.max(this.x, this.y) >= AXIS_PX) this.axis = this.x > this.y ? 'x' : 'y';
+    }
+    const axis = this.axis ?? (Math.abs(dx) > Math.abs(dy) ? 'x' : 'y');
+    return axis === 'x' ? dx : dy;
+  }
+}
+

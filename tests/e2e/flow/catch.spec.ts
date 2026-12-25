@@ -5,7 +5,7 @@ import {
 } from '../helpers';
 
 /** Where a stop catches a scroll gesture (flow-design.md § Catch points). */
-const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.55 };
+const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
 async function catchY(page: Page, id: StopId) {
   const top = await stopTop(page, id);
   const max = await stopMaxScroll(page, id);
@@ -326,3 +326,77 @@ test.describe('the Step style', () => {
     await expectNear(await scrollY(page), await catchY(page, 'chat'), 2, 'held at the chat gate');
   });
 });
+
+test.describe('sideways gestures', () => {
+  /** A touch swipe sideways: a negative distance drags the finger left. */
+  async function touchSideways(page: Page, distance: number) {
+    const client = await page.context().newCDPSession(page);
+    const v = page.viewportSize()!;
+    await client.send('Input.synthesizeScrollGesture', {
+      x: Math.round(v.width / 2), y: Math.round(v.height / 2), xDistance: distance, yDistance: 0, gestureSourceType: 'touch', speed: 3000,
+    });
+    await client.detach();
+  }
+
+  // @spec JOURNEY-FLOW-CATCH-022
+  test('a swipe right moves forward one stop and a swipe left moves back', async ({ page }) => {
+    await atLaptop(page);
+    await wheel(page, [6, 8, 20, 10].map((dx) => ({ dx, dy: 0 })));
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'right: the event stop');
+    await pause(page);
+    await wheel(page, [-6, -8, -20, -10].map((dx) => ({ dx, dy: 0 })));
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'laptop'), 2, 'left: back to the laptop stop');
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-023
+  test('a diagonal swipe counts once along its main direction, even when some steps lean the other way', async ({ page }) => {
+    await atLaptop(page);
+    // Mostly down (forward), drifting left (back): later steps lean left more than down.
+    await wheel(page, [{ dx: -2, dy: 8 }, { dx: -3, dy: 9 }, { dx: -12, dy: 8 }, { dx: -14, dy: 6 }, { dx: -10, dy: 5 }, { dx: -8, dy: 3 }]);
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'one stop forward, no turn back');
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-024
+  test('on touch, dragging left moves forward and dragging right moves back', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await atLaptop(page);
+    await touchSideways(page, -250);
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'drag left: the event stop');
+    await touchSideways(page, 250);
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'laptop'), 2, 'drag right: back to the laptop stop');
+    await context.close();
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-025
+  test('the Right arrow moves forward and the Left arrow moves back', async ({ page }) => {
+    await atLaptop(page);
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'Right: the event stop');
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expectNear(await scrollY(page), await catchY(page, 'laptop'), 2, 'Left: back to the laptop stop');
+  });
+
+  // @spec JOURNEY-FLOW-CATCH-026
+  test('a sideways swipe cannot take the browser back a page', async ({ page }) => {
+    await atLaptop(page);
+    // The browser's swipe to go back is a sideways overscroll; flow turns it off on the page.
+    const behaviors = await page.evaluate(() => [document.documentElement, document.body].map((el) => getComputedStyle(el).overscrollBehaviorX));
+    expect(behaviors).toEqual(['none', 'none']);
+    // And a sideways wheel gesture is the journey's own: its default action is cancelled.
+    const prevented = await page.evaluate(() => {
+      const e = new WheelEvent('wheel', { deltaX: -40, deltaY: 0, bubbles: true, cancelable: true });
+      document.querySelector('main')!.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+});
+

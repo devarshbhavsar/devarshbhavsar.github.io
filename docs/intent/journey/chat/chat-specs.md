@@ -1,6 +1,6 @@
 # Chat stop — EARS Specs
 
-Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone. "The wire's line" is the vertical line through the laptop stop's resting device's horizontal center (`../laptop/laptop-design.md § Floating text and the wire`). "The question" is the agent's "What's your name?" bubble. "The pan" is the continuous scroll from the event stop's pause into the chat stop (`chat-design.md § The pan into the chat`). "Reaching the hold point" is flow starting the chat stop's interaction (`../flow/flow-design.md § Stop kinds`). "The visitor interface" is `../visitor/visitor-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the presentation modes in `../flow/flow-design.md § Presentation modes`.
+Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone. "The wire's line" is the horizontal line level with the middle of the laptop stop's resting device's screen, across the middle of the screen (`../laptop/laptop-design.md § Floating text and the wire`). "The question" is the agent's "What's your name?" bubble. "The pan" is the continuous scroll from the event stop's pause into the chat stop (`chat-design.md § The pan into the chat`). "Reaching the hold point" is flow starting the chat stop's interaction (`../flow/flow-design.md § Stop kinds`). "The visitor interface" is `../visitor/visitor-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the presentation modes in `../flow/flow-design.md § Presentation modes`.
 
 ## The device
 
@@ -10,13 +10,13 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 - [x] **JOURNEY-CHAT-DEVICE-004**: The chat stop shall draw the device's frame in the `dark` color role.
 - [x] **JOURNEY-CHAT-DEVICE-005**: While the device is a laptop, the chat stop shall show it between 55% and 65% of the screen's width.
 - [x] **JOURNEY-CHAT-DEVICE-006**: While the device is a phone, the chat stop shall show it between 65% and 75% of the screen's height.
-- [x] **JOURNEY-CHAT-DEVICE-007**: While the page is in full-motion or reduced-motion mode, the chat stop shall place the device's horizontal center within 2 pixels of the wire's line.
+- [x] **JOURNEY-CHAT-DEVICE-007**: While the page is in full-motion or reduced-motion mode, the chat stop shall place the middle of the device's screen within 2 pixels of the wire's line, with the device's screen horizontally centered on the visitor's screen within 2 percent of the screen's width.
 
 ## The wire
 
-- [x] **JOURNEY-CHAT-WIRE-001**: The chat stop shall draw the wire along the wire's line from the top of the stop to the middle of the device's top edge, touching the device's outline with no gap.
-- [x] **JOURNEY-CHAT-WIRE-003**: While the page is in full-motion or reduced-motion mode, the chat stop shall draw its wire at the same horizontal position and width as the event stop's wire, within 1 pixel, so that where the event stop ends and the chat stop begins the wire shows no jog and no gap.
-- [x] **JOURNEY-CHAT-WIRE-002**: The chat stop shall draw the wire along the wire's line from the middle of the device's bottom edge to the bottom of the stop, touching the device's outline with no gap.
+- [x] **JOURNEY-CHAT-WIRE-001**: The chat stop shall draw the wire along the wire's line from the left edge of the stop to the device's left side, touching the device's outline with no gap.
+- [x] **JOURNEY-CHAT-WIRE-003**: While the page is in full-motion or reduced-motion mode, the chat stop shall draw its wire at the same height and width as the event stop's wire, within 1 pixel, so that where the event stop ends and the chat stop begins the wire shows no jog and no gap.
+- [x] **JOURNEY-CHAT-WIRE-002**: The chat stop shall draw the wire along the wire's line from the device's right side to the right edge of the stop, touching the device's outline with no gap.
 
 ## The conversation
 
@@ -28,7 +28,7 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 - [x] **JOURNEY-CHAT-CONVO-005**: When a submitted name is not accepted, the chat stop shall keep the submitted text in the message field and keep keyboard focus in it.
 - [x] **JOURNEY-CHAT-CONVO-006**: When a submitted name is accepted, the chat stop shall add the accepted name as the visitor's bubble, followed by the agent bubble "Nice to meet you, {name}!" with the accepted name.
 - [x] **JOURNEY-CHAT-CONVO-007**: When the visitor activates "Continue as Guest", the chat stop shall choose Guest through the visitor interface and add "Guest" as the visitor's bubble, followed by the agent bubble "Nice to meet you, Guest!".
-- [x] **JOURNEY-CHAT-CONVO-008**: When the chat stop adds the agent bubble after an accepted name or Guest, the chat stop shall report its interaction completed to flow between 0.8 and 1.2 seconds later.
+- [x] **JOURNEY-CHAT-CONVO-008**: When the chat stop adds the agent bubble after an accepted name or Guest, the chat stop shall report its interaction completed to flow between 0.4 and 0.6 seconds later.
 - [x] **JOURNEY-CHAT-CONVO-009**: When the chat stop adds a bubble, the chat stop shall announce the bubble's text to screen readers.
 - [x] **JOURNEY-CHAT-CONVO-010**: When the chat stop adds a bubble, the chat stop shall scroll the chat window so the newest bubble is fully in view.
 - [x] **JOURNEY-CHAT-CONVO-011**: When the visitor returns to the chat stop after the chat gate is completed, the chat stop shall show the finished conversation, without the message field or either button.
@@ -40,12 +40,12 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 
 ## The pan
 
-- [x] **JOURNEY-CHAT-ARRIVE-007**: While the page is in full-motion mode, the chat stop's stretch shall begin on the event stop's last screen, so that the device rises continuously into its resting position as the scroll position moves from the event stop's pause to the chat stop's hold point.
+- [x] **JOURNEY-CHAT-ARRIVE-007**: While the page is in full-motion mode, the chat stop's stretch shall begin on the event stop's last screen, so that the device comes in continuously from the right into its resting position as the scroll position moves from the end of the event stop's pause to the chat stop's hold point.
 - [x] **JOURNEY-CHAT-ARRIVE-008**: While the page is in full-motion mode, the chat stop shall draw the device in front of the event stop's dot, tail and wire.
 - [x] **JOURNEY-CHAT-ARRIVE-002**: When the chat stop first comes to rest at its hold point in a page load in full-motion mode, the chat stop shall show the question.
 - [x] **JOURNEY-CHAT-ARRIVE-003**: While the page is in full-motion mode and the chat stop has not yet come to rest at its hold point in this page load, the chat stop shall not show the question.
 - [x] **JOURNEY-CHAT-ARRIVE-004**: If the visitor submits a name or activates "Continue as Guest" before the question has appeared, then the chat stop shall show the question at once, before any bubble the visitor's action adds.
-- [x] **JOURNEY-CHAT-ARRIVE-005**: Once the question has appeared, the chat stop shall keep showing it for the rest of the page load, including when the visitor scrolls back up through the pan.
+- [x] **JOURNEY-CHAT-ARRIVE-005**: Once the question has appeared, the chat stop shall keep showing it for the rest of the page load, including when the visitor scrolls back through the pan.
 - [x] **JOURNEY-CHAT-ARRIVE-006**: The chat stop shall let the visitor type in the message field and activate both buttons before the question has appeared.
 
 ## Focus
@@ -69,8 +69,7 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 
 - [x] **JOURNEY-CHAT-TEXT-001**: The chat stop's floating text shall show the title "Live Agent Chat Interface".
 - [x] **JOURNEY-CHAT-TEXT-002**: The chat stop's floating text shall show "Capital One Internship (2022)" below the title, in a smaller font size than the title.
-- [x] **JOURNEY-CHAT-TEXT-003**: While the device is a laptop, the chat stop shall show the floating text to the right of the device, with the text's vertical center within 24 pixels of the device's.
-- [x] **JOURNEY-CHAT-TEXT-004**: While the device is a phone, the chat stop shall show the floating text below the device, horizontally centered on it, with no part of the text above the device's bottom edge and all of it on screen.
+- [x] **JOURNEY-CHAT-TEXT-003**: The chat stop shall show the floating text below the device, horizontally centered on it within 2 percent of the screen's width, with no part of the text above the device's bottom edge and all of it on screen.
 - [x] **JOURNEY-CHAT-TEXT-005**: While the chat stop is on screen, the chat stop shall show the floating text, including during the pan.
 
 ## Modes

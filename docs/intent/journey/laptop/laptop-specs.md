@@ -24,17 +24,18 @@ Design: `laptop-design.md`. "The device" is the laptop stop's drawn laptop or ph
 - [x] **JOURNEY-LAPTOP-ZOOM-004**: While progress is below 0.6, the laptop stop shall hide the device's highlight border.
 - [x] **JOURNEY-LAPTOP-ZOOM-008**: When progress reaches 0.6 in full-motion mode, the laptop stop shall fade in the device's highlight border over 0.2 to 0.4 seconds.
 - [x] **JOURNEY-LAPTOP-ZOOM-009**: While the page is in full-motion mode and progress is above 0, the laptop stop shall scale and move the floating text together with the device, so that the text keeps its resting position relative to the device at every progress value.
-- [x] **JOURNEY-LAPTOP-ZOOM-005**: While the page is in full-motion mode, the laptop stop's progress shall start rising from 0 as soon as the visitor scrolls down from the calendar stop's hold point, without the calendar on screen sliding upward.
+- [x] **JOURNEY-LAPTOP-ZOOM-010**: While the page is in full-motion mode and progress is between 0 and 0.6, the laptop stop shall keep the center of the device's screen within 2 pixels of the center of the visitor's screen.
+- [x] **JOURNEY-LAPTOP-ZOOM-005**: While the page is in full-motion mode, the laptop stop's progress shall start rising from 0 as soon as the visitor scrolls down from the calendar stop's hold point, without the calendar on screen sliding up or sideways.
 - [x] **JOURNEY-LAPTOP-ZOOM-006**: While the page is in full-motion mode and the laptop stop's progress is 0, the calendar stop's "learn more" shall be the element that receives a click at its position.
 
 ## The resting layout
 
-- [x] **JOURNEY-LAPTOP-LAYOUT-001**: While the device is a laptop and progress is at least 0.6, the laptop stop shall show the floating text to the right of the laptop, with the laptop and the floating text together centered horizontally on the screen, within 2 percent of the screen's width.
-- [x] **JOURNEY-LAPTOP-LAYOUT-002**: While the device is a phone and progress is at least 0.6, the laptop stop shall show the phone centered horizontally on the screen and the floating text above it, with no part of the floating text below the phone's top edge.
+- [x] **JOURNEY-LAPTOP-LAYOUT-001**: While progress is at least 0.6, the laptop stop shall show the device's screen centered on the visitor's screen, both horizontally and vertically, within 2 percent of the screen's width and height.
+- [x] **JOURNEY-LAPTOP-LAYOUT-002**: While progress is at least 0.6, the laptop stop shall show the floating text below the device, horizontally centered on it within 2 percent of the screen's width, with no part of the text above the device's bottom edge and all of it on screen.
 
 ## The wire
 
-- [x] **JOURNEY-LAPTOP-WIRE-001**: While progress is at least 0.6, the laptop stop shall draw the wire starting at the middle of the device's bottom edge, touching the device's outline with no gap, and running straight down, within 2 pixels of the device's horizontal center.
+- [x] **JOURNEY-LAPTOP-WIRE-001**: While progress is at least 0.6, the laptop stop shall draw the wire starting at the device's right side, level with the middle of the device's screen within 2 pixels, touching the device's outline with no gap, and running straight right to the right edge of the stop.
 
 ## Floating text
 

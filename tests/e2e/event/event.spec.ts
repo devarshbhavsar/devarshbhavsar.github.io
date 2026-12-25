@@ -18,6 +18,11 @@ const viewport = (page: Page) => page.evaluate(() => ({ w: document.documentElem
 const center = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** The visible device of the laptop stop. */
 const device = (page: Page) => stop(page, 'laptop').locator('[data-device]:visible');
+/** A device's box at the wire's height: a laptop's lid (its base is wider), or the whole phone. */
+const side = async (d: ReturnType<Page['locator']>) => {
+  const lid = d.locator('.lid');
+  return (await (await lid.count() ? lid : d).boundingBox())!;
+};
 
 async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
   await page.setViewportSize(opts.size ?? { width: 1280, height: 800 });
@@ -55,16 +60,17 @@ const rgbOnly = (c: string) => c.replace(/^rgba?\(/, '').split(',').slice(0, 3).
 
 test.describe('the wire', () => {
   // @spec JOURNEY-EVENT-WIRE-001
-  test('the wire runs at the resting device’s horizontal center', async ({ page }) => {
+  test('the wire runs across, level with the middle of the resting device’s screen', async ({ page }) => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await open(page, { size });
-      await at(page, 0.55);
+      await at(page, 0.375);
       const wire = (await ev(page).locator('[data-wire]').boundingBox())!;
+      expect(wire.width, `horizontal at ${size.width}`).toBeGreaterThan(wire.height);
       // Compare against the laptop stop's resting device.
       await page.evaluate((y) => window.scrollTo(0, y), Math.ceil(await stopMaxScroll(page, 'laptop')));
       await settle(page, 250);
-      const d = (await device(page).boundingBox())!;
-      await expectNear(wire.x + wire.width / 2, d.x + d.width / 2, 2, `at ${size.width}`);
+      const s = (await device(page).locator('[data-device-screen]').boundingBox())!;
+      await expectNear(wire.y + wire.height / 2, s.y + s.height / 2, 2, `at ${size.width}`);
     }
   });
 });
@@ -73,7 +79,7 @@ test.describe('the dot', () => {
   // @spec JOURNEY-EVENT-DOT-001
   test('one dot in the accent color with an accent glow', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect(core(page)).toHaveCount(1);
     const accent = rgbOnly(await accentRgb(page));
     expect(rgbOnly(await core(page).evaluate((el) => getComputedStyle(el).backgroundColor))).toBe(accent);
@@ -85,7 +91,7 @@ test.describe('the dot', () => {
   // @spec JOURNEY-EVENT-DOT-002
   test('a fading tail follows the dot while it moves', async ({ page }) => {
     await open(page);
-    for (const p of [0.2, 0.85]) {
+    for (const p of [0.125, 0.75]) {
       await at(page, p);
       const tail = ev(page).locator('[data-dot-tail]');
       await expect(tail, `at ${p}`).toBeVisible();
@@ -96,50 +102,65 @@ test.describe('the dot', () => {
   // @spec JOURNEY-EVENT-DOT-003
   test('the paused dot has no tail', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect(ev(page).locator('[data-dot-tail]')).toBeHidden();
   });
 });
 
 test.describe('the dot emerging', () => {
   // @spec JOURNEY-EVENT-DOT-005
-  test('nothing of the dot, glow or tail shows above the top of the wire', async ({ page }) => {
-    await open(page);
-    for (const p of [0.005, 0.02, 0.05]) {
-      await at(page, p);
-      const r = await page.evaluate(() => {
-        const host = document.querySelector<HTMLElement>('#event [data-event-dot]')!;
-        const wire = document.querySelector('#event [data-wire]')!.getBoundingClientRect();
-        const clip = getComputedStyle(host).clipPath;
-        const m = clip.match(/^inset\((-?[\d.]+)px/);
-        const tail = document.querySelector('#event [data-dot-tail]')!.getBoundingClientRect();
-        return { clip, clipTop: m ? host.getBoundingClientRect().top + parseFloat(m[1]) : null, wireTop: wire.top, tailTop: tail.top };
-      });
-      expect(r.clipTop, `clipped at ${p}: ${r.clip}`).not.toBeNull();
-      // The clip's top edge is the wire's top: whatever lies above it is not drawn.
-      await expectNear(r.clipTop!, r.wireTop, 3, `clip at the wire's top at ${p}`);
-      expect(r.tailTop, `the tail would reach above the wire at ${p}`).toBeLessThan(r.wireTop + 40);
+  test('the dot, its glow and its tail are drawn behind the laptop', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      let checked = 0;
+      for (const p of [0.01, 0.03, 0.06, 0.1, 0.14]) {
+        await at(page, p);
+        const r = await page.evaluate(() => {
+          const d = [...document.querySelectorAll<HTMLElement>('#laptop [data-device]')].find((x) => x.offsetParent !== null)!;
+          const body = (d.querySelector('.lid') ?? d).getBoundingClientRect();
+          const parts = ['[data-dot-core]', '[data-dot-glow]', '[data-dot-tail]'].map((q) => document.querySelector(`#event ${q}`)!);
+          const over: string[] = [];
+          let n = 0;
+          for (const el of parts) {
+            const b = el.getBoundingClientRect();
+            // Points of this part that lie over the device's body.
+            const x0 = Math.max(b.left, body.left) + 2, x1 = Math.min(b.right, body.right) - 2;
+            const y0 = Math.max(b.top, body.top) + 2, y1 = Math.min(b.bottom, body.bottom) - 2;
+            if (x1 <= x0 || y1 <= y0) continue;
+            for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) {
+              const x = x0 + fx * (x1 - x0), y = y0 + fy * (y1 - y0);
+              n++;
+              const top = document.elementFromPoint(x, y);
+              if (!top?.closest('#laptop')) over.push(`${el.getAttribute('class') ?? el.tagName} at ${Math.round(x)},${Math.round(y)}`);
+            }
+          }
+          return { n, over };
+        });
+        checked += r.n;
+        expect(r.over, `drawn over the device at ${p}, ${size.width}`).toEqual([]);
+      }
+      expect(checked, `the dot passes under the device at ${size.width}`).toBeGreaterThan(0);
     }
   });
 });
 
 test.describe('the tail follows the dot’s speed', () => {
   const tailLength = (page: Page) =>
-    ev(page).locator('[data-dot-tail]').evaluate((el) => (getComputedStyle(el).display === 'none' ? 0 : el.getBoundingClientRect().height));
+    ev(page).locator('[data-dot-tail]').evaluate((el) => (getComputedStyle(el).display === 'none' ? 0 : el.getBoundingClientRect().width));
 
   // @spec JOURNEY-EVENT-DOT-006
   test('leaving the pause, the tail grows out from nothing as the visitor scrolls', async ({ page }) => {
     await open(page);
-    await at(page, 0.85);
+    await at(page, 0.75);
     const full = await tailLength(page);
     const lengths: number[] = [];
-    for (const p of [0.705, 0.72, 0.74, 0.76]) {
+    for (const p of [0.505, 0.52, 0.54, 0.56]) {
       await at(page, p);
       lengths.push(await tailLength(page));
     }
     expect(lengths[0], 'starts short').toBeLessThan(full * 0.25);
     for (let i = 1; i < lengths.length; i++) expect(lengths[i], `grows by ${i}`).toBeGreaterThan(lengths[i - 1]);
-    expect(lengths[2], 'not yet full at 0.74').toBeLessThan(full);
+    expect(lengths[2], 'not yet full at 0.54').toBeLessThan(full);
   });
 
   // @spec JOURNEY-EVENT-DOT-008
@@ -158,7 +179,7 @@ test.describe('the tail follows the dot’s speed', () => {
   test('slowing into the pause, the tail shrinks to nothing', async ({ page }) => {
     await open(page);
     const lengths: number[] = [];
-    for (const p of [0.3, 0.35, 0.38, 0.395]) {
+    for (const p of [0.19, 0.22, 0.24, 0.247]) {
       await at(page, p);
       lengths.push(await tailLength(page));
     }
@@ -171,7 +192,7 @@ test.describe('the dot’s size', () => {
   // @spec JOURNEY-EVENT-DOT-004
   test('the dot is 28 pixels across, with its ring around its glow', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     const c = (await core(page).boundingBox())!;
     await expectNear(c.width, 28, 1, 'width');
     await expectNear(c.height, 28, 1, 'height');
@@ -180,9 +201,13 @@ test.describe('the dot’s size', () => {
   });
 });
 
+/** How far the view has moved along the strip: the event stop's stage starts one screen to the right. */
+const viewAt = async (page: Page) => -(await ev(page).boundingBox())!.x;
+const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
+
 test.describe('the dot’s journey', () => {
   // @spec JOURNEY-EVENT-TRAVEL-001
-  test('at progress 0 the screen is the resting laptop, with no dot yet', async ({ page }) => {
+  test('at progress 0 the screen is the resting laptop, with the dot not drawn over it', async ({ page }) => {
     await open(page);
     const max = await stopMaxScroll(page, 'laptop');
     await page.evaluate((y) => window.scrollTo(0, y), Math.ceil(max));
@@ -192,73 +217,161 @@ test.describe('the dot’s journey', () => {
     const now = (await device(page).boundingBox())!;
     await expectNear(now.x, rest.x, 2, 'device x');
     await expectNear(now.y, rest.y, 2, 'device y');
-    await expect(core(page)).toBeHidden();
+    const front = await page.evaluate(() => {
+      const c = document.querySelector('#event [data-dot-core]')!.getBoundingClientRect();
+      return document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)?.closest('section')?.id;
+    });
+    expect(front, 'the device covers the dot').toBe('laptop');
   });
 
   // @spec JOURNEY-EVENT-TRAVEL-002
-  test('as progress passes 0 the dot appears at the top of the wire, at the device’s bottom edge', async ({ page }) => {
-    await open(page);
-    await at(page, 0);
-    await page.evaluate(() => window.scrollBy(0, 2));
-    await settle(page, 250);
-    await expect(core(page)).toBeVisible();
-    const c = center((await core(page).boundingBox())!);
-    const d = (await device(page).boundingBox())!;
-    await expectNear(c.x, d.x + d.width / 2, 4, 'x');
-    await expectNear(c.y, d.y + d.height, 4, 'y');
+  test('the dot stays in the middle of the screen, on the wire, the whole way', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      const v = await viewport(page);
+      for (let p = 0.01; p <= 1.0001; p += 0.03) {
+        await at(page, p);
+        const r = await page.evaluate(() => {
+          const c = document.querySelector('#event [data-dot-core]')!.getBoundingClientRect();
+          const w = document.querySelector('#event [data-wire]')!.getBoundingClientRect();
+          return { x: c.left + c.width / 2, y: c.top + c.height / 2, size: c.width, wire: w.top + w.height / 2 };
+        });
+        expect(r.size, `the dot is laid out at ${p.toFixed(2)}, ${size.width}`).toBeGreaterThan(0);
+        await expectNear(r.x, v.w / 2, 2, `mid-screen at ${p.toFixed(2)}, ${size.width}`);
+        await expectNear(r.y, r.wire, 2, `on the wire at ${p.toFixed(2)}, ${size.width}`);
+      }
+    }
   });
 
   // @spec JOURNEY-EVENT-TRAVEL-003
-  test('over the first 40% the dot moves down and the device up, reaching mid-screen', async ({ page }) => {
-    await open(page);
-    // Down the wire: the dot's distance below the device's bottom edge grows, while the
-    // device itself moves up the screen as the view follows the dot.
-    const along: number[] = [];
-    const devs: number[] = [];
-    for (const p of [0.05, 0.15, 0.25, 0.35]) {
-      await at(page, p);
-      const d = (await device(page).boundingBox())!;
-      along.push(center((await core(page).boundingBox())!).y - (d.y + d.height));
-      devs.push(d.y);
+  test('over the first 25% the view moves right from the laptop to this stop', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      const devs: number[] = [];
+      for (const p of [0, 0.05, 0.1, 0.15, 0.2, 0.25]) {
+        await at(page, p);
+        devs.push((await device(page).boundingBox())!.x);
+      }
+      for (let i = 1; i < devs.length; i++) expect(devs[i], `device moving left by step ${i}, ${size.width}`).toBeLessThan(devs[i - 1]);
+      await expectNear(await viewAt(page), 0, 2, `this stop's screen in view at 0.25, ${size.width}`);
+      const d = (await side(device(page)));
+      expect(d.x + d.width, `device out of view at 0.25, ${size.width}`).toBeLessThanOrEqual(1);
     }
-    for (let i = 1; i < along.length; i++) {
-      expect(along[i], `dot down the wire by ${i}`).toBeGreaterThan(along[i - 1]);
-      expect(devs[i], `device up by ${i}`).toBeLessThan(devs[i - 1]);
-    }
-    await at(page, 0.4);
-    const v = await viewport(page);
-    await expectNear(center((await core(page).boundingBox())!).y, v.h / 2, v.h * 0.02, 'mid-screen at 0.4');
   });
 
   // @spec JOURNEY-EVENT-TRAVEL-004
-  test('from 40% to 70% the dot holds still at mid-screen', async ({ page }) => {
-    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test('from 25% to 50% the view holds still', async ({ page }) => {
+    for (const size of SIZES) {
       await open(page, { size });
-      const v = await viewport(page);
-      for (const p of [0.42, 0.55, 0.68]) {
+      const where = async () => ({
+        event: (await ev(page).boundingBox())!.x,
+        chat: (await stop(page, 'chat').boundingBox())!.x,
+        dot: center((await core(page).boundingBox())!).x,
+      });
+      await at(page, 0.25);
+      const first = await where();
+      for (const p of [0.3, 0.375, 0.45, 0.5]) {
         await at(page, p);
-        await expectNear(center((await core(page).boundingBox())!).y, v.h / 2, v.h * 0.02, `at ${p}, ${size.width}`);
+        const now = await where();
+        await expectNear(now.event, first.event, 1, `this stop unmoved at ${p}, ${size.width}`);
+        await expectNear(now.chat, first.chat, 1, `the chat stop unmoved at ${p}, ${size.width}`);
+        await expectNear(now.dot, first.dot, 1, `the dot unmoved at ${p}, ${size.width}`);
       }
     }
   });
 
   // @spec JOURNEY-EVENT-TRAVEL-005
-  test('over the last 30% the dot travels on down the wire into the chat device', async ({ page }) => {
-    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test('over the last half the view moves on to the chat, where the dot ends behind the device', async ({ page }) => {
+    for (const size of SIZES) {
       await open(page, { size });
-      const ys: number[] = [];
-      for (const p of [0.75, 0.85, 0.95]) {
+      const chatDevice = stop(page, 'chat').locator('[data-device]:visible');
+      const lefts: number[] = [];
+      for (const p of [0.5, 0.6, 0.75, 0.9, 1]) {
         await at(page, p);
-        // Down the wire: further down the page, whatever the view does.
-        ys.push(center((await core(page).boundingBox())!).y + (await page.evaluate(() => window.scrollY)));
+        lefts.push((await chatDevice.boundingBox())!.x);
       }
-      expect(ys[1], `moving down at ${size.width}`).toBeGreaterThan(ys[0]);
-      expect(ys[2], `moving down at ${size.width}`).toBeGreaterThan(ys[1]);
-      await at(page, 1);
-      const chatDevice = (await stop(page, 'chat').locator('[data-device]:visible').boundingBox())!;
-      const c = await core(page).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-      await expectNear(c.y, chatDevice.y + 40, 3, `40px inside the device’s top edge at ${size.width}`);
-      await expectNear(c.x, chatDevice.x + chatDevice.width / 2, 2, `through the middle of the top edge at ${size.width}`);
+      for (let i = 1; i < lefts.length; i++) expect(lefts[i], `chat device moving left by step ${i}, ${size.width}`).toBeLessThan(lefts[i - 1]);
+      await expectNear((await stop(page, 'chat').boundingBox())!.x, 0, 2, `the chat stop's screen in view at 1, ${size.width}`);
+      const front = await page.evaluate(() => {
+        const c = document.querySelector('#event [data-dot-core]')!.getBoundingClientRect();
+        return document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)?.closest('section')?.id;
+      });
+      expect(front, `the device covers the dot at 1, ${size.width}`).toBe('chat');
+    }
+  });
+
+  // @spec JOURNEY-EVENT-TRAVEL-006
+  test('the view never moves left as progress rises', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      let before = -Infinity;
+      for (let p = 0; p <= 1.0001; p += 0.025) {
+        await at(page, p);
+        const now = await viewAt(page);
+        expect(now, `at ${p.toFixed(3)}, ${size.width}`).toBeGreaterThanOrEqual(before - 0.5);
+        before = now;
+      }
+    }
+  });
+
+  // @spec JOURNEY-EVENT-TRAVEL-007
+  test('the view eases into and out of each leg', async ({ page }) => {
+    await open(page);
+    const moved = async (a: number, b: number) => {
+      await at(page, a);
+      const from = await viewAt(page);
+      await at(page, b);
+      return Math.abs((await viewAt(page)) - from);
+    };
+    for (const [start, end] of [[0, 0.25], [0.5, 1]]) {
+      const mid = (start + end) / 2;
+      const middle = await moved(mid - 0.005, mid + 0.005);
+      expect(middle, `moving midway through ${start}–${end}`).toBeGreaterThan(4);
+      expect(await moved(start, start + 0.01), `setting off at ${start}`).toBeLessThan(middle * 0.25);
+      expect(await moved(end - 0.01, end), `arriving at ${end}`).toBeLessThan(middle * 0.25);
+    }
+  });
+
+  // @spec JOURNEY-EVENT-TRAVEL-009
+  test('the dot is in sight once it is clear of the laptop', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      let seen = 0;
+      for (let p = 0; p <= 0.2501; p += 0.01) {
+        await at(page, p);
+        const r = await page.evaluate(() => {
+          const core = document.querySelector('#event [data-dot-core]')!;
+          const c = core.getBoundingClientRect();
+          const d = [...document.querySelectorAll<HTMLElement>('#laptop [data-device]')].find((x) => x.offsetParent !== null)!;
+          const right = (d.querySelector('.lid') ?? d).getBoundingClientRect().right;
+          const x = c.left + c.width / 2, y = c.top + c.height / 2;
+          return { x, right, shown: document.elementsFromPoint(x, y).includes(core) };
+        });
+        // Clear of the device's outline, the dot is what is drawn at its own center.
+        if (r.x > r.right + 14) { seen++; expect(r.shown, `drawn at ${p.toFixed(2)}, ${size.width}`).toBe(true); }
+      }
+      expect(seen, `the dot clears the laptop before the pause at ${size.width}`).toBeGreaterThan(0);
+    }
+  });
+
+  // @spec JOURNEY-EVENT-TRAVEL-008
+  test('the dot stays in sight until it reaches the chat device', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      for (let p = 0.5; p <= 1.0001; p += 0.025) {
+        await at(page, p);
+        const r = await page.evaluate(() => {
+          const core = document.querySelector('#event [data-dot-core]')!;
+          const c = core.getBoundingClientRect();
+          const d = [...document.querySelectorAll<HTMLElement>('#chat [data-device]')].find((x) => x.offsetParent !== null)!;
+          const x = c.left + c.width / 2;
+          const y = c.top + c.height / 2;
+          const left = (d.querySelector('.lid') ?? d).getBoundingClientRect().left;
+          return { x, left, shown: x >= 0 && document.elementsFromPoint(x, y).includes(core) };
+        });
+        // Clear of the device's outline, the dot is what is drawn at its own center.
+        if (r.x < r.left - 14) expect(r.shown, `drawn at ${p.toFixed(3)}, ${size.width}`).toBe(true);
+      }
     }
   });
 });
@@ -267,7 +380,7 @@ test.describe('the dot as the popup control', () => {
   // @spec JOURNEY-EVENT-CONTROL-001
   test('the paused dot opens the Philips popup', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect(dot(page)).toHaveAttribute('data-popup-control', '');
     await dot(page).click();
     const popup = ev(page).locator('[data-popup]');
@@ -278,7 +391,7 @@ test.describe('the dot as the popup control', () => {
   // @spec JOURNEY-EVENT-CONTROL-002
   test('the ring is hidden while the dot moves', async ({ page }) => {
     await open(page);
-    for (const p of [0.2, 0.85]) {
+    for (const p of [0.125, 0.75]) {
       await at(page, p);
       await expect.poll(() => ringShown(page), `at ${p}`).toBe(false);
     }
@@ -287,7 +400,7 @@ test.describe('the dot as the popup control', () => {
   // @spec JOURNEY-EVENT-CONTROL-003
   test('the ring shows around the paused dot', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect.poll(() => ringShown(page)).toBe(true);
   });
 });
@@ -299,14 +412,14 @@ test.describe('floating text', () => {
   // @spec JOURNEY-EVENT-TEXT-001
   test('the title reads “Notification System”', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect(title(page)).toHaveText('Notification System');
   });
 
   // @spec JOURNEY-EVENT-TEXT-002
   test('the Philips line sits below the title in a smaller size', async ({ page }) => {
     await open(page);
-    await at(page, 0.55);
+    await at(page, 0.375);
     await expect(subtitle(page)).toHaveText('Philips Respironics Internship (2021)');
     const tb = (await title(page).boundingBox())!;
     const sb = (await subtitle(page).boundingBox())!;
@@ -316,27 +429,23 @@ test.describe('floating text', () => {
   });
 
   // @spec JOURNEY-EVENT-TEXT-003
-  test('on a wide screen the text sits to the right of the paused dot', async ({ page }) => {
-    await open(page);
-    await at(page, 0.55);
-    const d = (await ev(page).locator('[data-dot-glow]').boundingBox())!;
-    const t = (await ev(page).locator('[data-floating-text]').boundingBox())!;
-    expect(t.x).toBeGreaterThanOrEqual(d.x + d.width);
-  });
-
-  // @spec JOURNEY-EVENT-TEXT-004
-  test('on a tall screen the text sits below the paused dot', async ({ page }) => {
-    await open(page, { size: { width: 390, height: 844 } });
-    await at(page, 0.55);
-    const d = (await ev(page).locator('[data-dot-glow]').boundingBox())!;
-    const t = (await ev(page).locator('[data-floating-text]').boundingBox())!;
-    expect(t.y).toBeGreaterThanOrEqual(d.y + d.height);
+  test('the text sits below the paused dot, centered under it, on every screen', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      await at(page, 0.375);
+      const v = await viewport(page);
+      const ring = (await dot(page).boundingBox())!;
+      const t = (await ev(page).locator('[data-floating-text]').boundingBox())!;
+      expect(t.y, `below the ring at ${size.width}`).toBeGreaterThanOrEqual(ring.y + ring.height);
+      await expectNear(t.x + t.width / 2, ring.x + ring.width / 2, v.w * 0.02, `centered at ${size.width}`);
+      expect(t.y + t.height, `on screen at ${size.width}`).toBeLessThanOrEqual(v.h);
+    }
   });
 
   // @spec JOURNEY-EVENT-TEXT-005
   test('outside the pause the text is hidden', async ({ page }) => {
     await open(page);
-    for (const p of [0.2, 0.85]) {
+    for (const p of [0.125, 0.75]) {
       await at(page, p);
       await expect(ev(page).locator('[data-floating-text]'), `at ${p}`).toBeHidden();
     }
@@ -345,8 +454,8 @@ test.describe('floating text', () => {
   // @spec JOURNEY-EVENT-TEXT-005
   test('leaving the pause, the text and ring are hidden at once, not faded out', async ({ page }) => {
     await open(page);
-    for (const p of [0.2, 0.85]) {
-      await at(page, 0.55);
+    for (const p of [0.125, 0.75]) {
+      await at(page, 0.375);
       const top = await stopTop(page, 'event');
       const max = await stopMaxScroll(page, 'event');
       const after = await page.evaluate(async (y) => {
@@ -365,7 +474,7 @@ test.describe('floating text', () => {
   // @spec JOURNEY-EVENT-TEXT-006
   test('entering the pause, the text and ring fade in over 0.2 to 0.4 seconds', async ({ page }) => {
     await open(page);
-    await at(page, 0.3);
+    await at(page, 0.19);
     const top = await stopTop(page, 'event');
     const max = await stopMaxScroll(page, 'event');
     const samples: [number, number][] = await page.evaluate(async (y) => {
@@ -378,7 +487,7 @@ test.describe('floating text', () => {
         out.push([performance.now() - t0, parseFloat(getComputedStyle(text).opacity)]);
       }
       return out;
-    }, Math.ceil(top + 0.55 * (max - top)));
+    }, Math.ceil(top + 0.375 * (max - top)));
     expect(samples.filter(([, o]) => o > 0.05 && o < 0.95).length, 'fades rather than switching').toBeGreaterThanOrEqual(3);
     const done = samples.find(([, o]) => o >= 0.99)![0];
     expect(done).toBeGreaterThanOrEqual(150);

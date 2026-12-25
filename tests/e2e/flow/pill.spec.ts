@@ -7,7 +7,7 @@ import { openJourney, completeCalendar, completeChat, stopTop, stopMaxScroll, sc
 const pill = (page: Page) => page.locator('[data-continue-pill]');
 
 /** Where each stop's catch point is: its share of the stretch for scrubbed stops, its start for hold stops. */
-const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.55 };
+const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
 async function catchY(page: Page, id: StopId) {
   const top = await stopTop(page, id);
   const max = await stopMaxScroll(page, id);
@@ -36,7 +36,7 @@ async function tokenRgb(page: Page, token: string) {
 
 test.describe('the scroll-to-continue pill', () => {
   // @spec JOURNEY-FLOW-PILL-001
-  test('resting on a stop point shows the pill at the bottom center after a moment', async ({ page }) => {
+  test('resting on a stop point shows the pill at the right edge, halfway up, after a moment', async ({ page }) => {
     await openJourney(page);
     await completeCalendar(page);
     await goTo(page, (await catchY(page, 'event')) + 0);
@@ -44,10 +44,10 @@ test.describe('the scroll-to-continue pill', () => {
     await expect.poll(() => shown(page), { timeout: 2000 }).toBe(true);
     expect(Date.now() - t0, 'after a moment, not at once').toBeGreaterThanOrEqual(150);
     const b = (await pill(page).boundingBox())!;
-    const v = page.viewportSize()!;
-    await expectNear(b.x + b.width / 2, v.width / 2, 2, 'centered');
-    expect(v.height - (b.y + b.height), 'near the bottom').toBeLessThan(80);
-    expect(b.y + b.height).toBeLessThanOrEqual(v.height);
+    const v = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: innerHeight }));
+    await expectNear(b.y + b.height / 2, v.height / 2, v.height * 0.02, 'halfway up');
+    expect(v.width - (b.x + b.width), 'against the right edge').toBeLessThan(32);
+    expect(b.x + b.width).toBeLessThanOrEqual(v.width);
   });
 
   // @spec JOURNEY-FLOW-PILL-002
@@ -146,7 +146,7 @@ test.describe('the scroll-to-continue pill', () => {
   });
 
   // @spec JOURNEY-FLOW-PILL-008
-  test('the chevron sits inside the pill, below the words', async ({ page }) => {
+  test('on a screen at least 600 pixels wide the chevron points right, inside the pill, after the words', async ({ page }) => {
     await openJourney(page);
     await completeCalendar(page);
     await settle(page);
@@ -154,9 +154,24 @@ test.describe('the scroll-to-continue pill', () => {
     const face = (await pill(page).locator('[data-pill-face]').boundingBox())!;
     const words = (await pill(page).locator('[data-pill-words]').boundingBox())!;
     const chevron = (await pill(page).locator('[data-pill-chevron]').boundingBox())!;
-    expect(chevron.y, 'below the words').toBeGreaterThanOrEqual(words.y + words.height - 1);
-    expect(chevron.x >= face.x && chevron.x + chevron.width <= face.x + face.width, 'inside horizontally').toBe(true);
-    expect(chevron.y >= face.y && chevron.y + chevron.height <= face.y + face.height + 1, 'inside vertically').toBe(true);
+    expect(chevron.x, 'after the words').toBeGreaterThanOrEqual(words.x + words.width - 1);
+    expect(chevron.x >= face.x && chevron.x + chevron.width <= face.x + face.width + 1, 'inside horizontally').toBe(true);
+    expect(chevron.y >= face.y - 1 && chevron.y + chevron.height <= face.y + face.height + 1, 'inside vertically').toBe(true);
+    expect(chevron.height, 'pointing right: taller than wide').toBeGreaterThan(chevron.width);
+  });
+
+  // @spec JOURNEY-FLOW-PILL-009
+  test('on a screen narrower than 600 pixels the pill is only its chevron in a circle, still named for screen readers', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openJourney(page);
+    await completeCalendar(page);
+    await settle(page);
+    await expect.poll(() => shown(page), { timeout: 2000 }).toBe(true);
+    await expect(pill(page).locator('[data-pill-words]')).toBeHidden();
+    await expect(pill(page).locator('[data-pill-chevron]')).toBeVisible();
+    const face = (await pill(page).locator('[data-pill-face]').boundingBox())!;
+    await expectNear(face.width, face.height, 2, 'a circle');
+    await expect(pill(page)).toHaveAccessibleName('Scroll to continue');
   });
 
 });

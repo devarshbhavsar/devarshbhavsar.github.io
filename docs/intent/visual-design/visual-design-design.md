@@ -58,7 +58,7 @@ Every color on the site is a named role, defined once in a single tokens file. S
 
 ## The wire
 
-A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it reads as the path through the journey rather than part of any one object, runs through the whole journey and connects each stop's main object to the next. The red notification dot and, later, the visitor's data travel along it. Where the wire enters or leaves an object it attaches like a cable (to the laptop's port, the phone's base, the bucket, the machine's intake).
+A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it reads as the path through the journey rather than part of any one object, runs through the whole journey and connects each stop's main object to the next. The red notification dot and, later, the visitor's data travel along it. Where the wire enters or leaves an object it attaches like a cable (to the side of a laptop or phone, the bucket, the machine's intake).
 
 ## Clickable popup controls
 

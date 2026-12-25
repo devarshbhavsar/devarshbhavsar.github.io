@@ -111,33 +111,43 @@ test.describe('the device', () => {
   });
 
   // @spec JOURNEY-CHAT-DEVICE-007
-  test('the device is centered on the wire’s line, under the first device', async ({ page }) => {
+  test('the device’s screen is centered on the wire’s line, level with the first device’s', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       await goToStop(page, 'laptop');
-      const first = centerX(await box(stop(page, 'laptop').locator('[data-device]:visible')));
+      const firstScreen = await box(stop(page, 'laptop').locator('[data-device]:visible [data-device-screen]'));
+      const line = firstScreen.y + firstScreen.height / 2;
       await toChat(page);
-      await expectNear(centerX(await box(device(page))), first, 2, `on the line at ${size.width}`);
+      const s = await box(screen(page));
+      const v = await viewport(page);
+      await expectNear(s.y + s.height / 2, line, 2, `on the line at ${size.width}`);
+      await expectNear(centerX(s), v.w / 2, v.w * 0.02, `centered across at ${size.width}`);
     }
   });
 });
 
 test.describe('the wire', () => {
   // @spec JOURNEY-CHAT-WIRE-001, JOURNEY-CHAT-WIRE-002
-  test('the wire runs on the line from the top of the stop into the device and on to the bottom', async ({ page }) => {
+  test('the wire runs on the line from the left edge of the stop into the device and on to the right edge', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       await toChat(page);
-      const wire = await box(chat(page).locator('[data-wire]'));
+      const v = await viewport(page);
+      const s = await box(screen(page));
       const d = await box(device(page));
-      const top = await stopTop(page, 'chat');
-      const y = await scrollY(page);
-      const section = await chat(page).evaluate((el) => el.getBoundingClientRect().height);
-      await expectNear(centerX(wire), centerX(d), 2, `through the device’s middle at ${size.width}`);
-      expect(wire.y, 'starts at the top of the stop').toBeLessThanOrEqual(top - y + 1);
-      expect(wire.y + wire.height, 'runs to the bottom of the stop').toBeGreaterThanOrEqual(top - y + section - 1);
-      expect(wire.y, 'reaches the device’s top edge').toBeLessThanOrEqual(d.y);
-      expect(wire.y + wire.height, 'leaves from the device’s bottom edge').toBeGreaterThanOrEqual(d.y + d.height);
+      // The wire may be drawn in pieces either side of the device: take them all.
+      const pieces = await chat(page).locator('[data-wire]').evaluateAll((els) => els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }));
+      const left = Math.min(...pieces.map((w) => w.x));
+      const right = Math.max(...pieces.map((w) => w.x + w.width));
+      for (const w of pieces) await expectNear(w.y + w.height / 2, s.y + s.height / 2, 2, `level with the screen’s middle at ${size.width}`);
+      expect(left, 'starts at the left edge of the stop').toBeLessThanOrEqual(1);
+      expect(right, 'runs to the right edge of the stop').toBeGreaterThanOrEqual(v.w - 1);
+      const covers = (x: number) => pieces.some((w) => w.x <= x && w.x + w.width >= x);
+      expect(covers(d.x + 1), 'reaches the device’s left side').toBe(true);
+      expect(covers(d.x + d.width - 1), 'leaves from the device’s right side').toBe(true);
     }
   });
 
@@ -146,14 +156,17 @@ test.describe('the wire', () => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       const top = await stopTop(page, 'chat');
-      // Straddle the boundary: the end of the event stop and the start of the chat stop on screen.
+      // Straddle the seam: the end of the event stop and the start of the chat stop on screen.
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(top - size.height / 2));
       await settle(page);
       const a = await box(stop(page, 'event').locator('[data-wire]'));
-      const b = await box(chat(page).locator('[data-wire]'));
-      await expectNear(centerX(b), centerX(a), 1, `same line at ${size.width}`);
-      await expectNear(b.width, a.width, 1, `same width at ${size.width}`);
-      expect(a.y + a.height, `no gap at ${size.width}`).toBeGreaterThanOrEqual(b.y - 1);
+      const b = (await chat(page).locator('[data-wire]').evaluateAll((els) => els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }))).sort((p, q) => p.x - q.x)[0];
+      await expectNear(b.y + b.height / 2, a.y + a.height / 2, 1, `same line at ${size.width}`);
+      await expectNear(b.height, a.height, 1, `same width at ${size.width}`);
+      expect(a.x + a.width, `no gap at ${size.width}`).toBeGreaterThanOrEqual(b.x - 1);
     }
   });
 });
@@ -234,7 +247,7 @@ test.describe('the conversation', () => {
   });
 
   // @spec JOURNEY-CHAT-CONVO-008
-  test('the stop reports done 0.8 to 1.2 seconds after the agent’s reply', async ({ page }) => {
+  test('the stop reports done 0.4 to 0.6 seconds after the agent’s reply', async ({ page }) => {
     await open(page);
     await toChat(page);
     const gap = await page.evaluate(async () => {
@@ -251,8 +264,8 @@ test.describe('the conversation', () => {
       while (section.getAttribute('data-gate') !== 'completed') await new Promise((r) => setTimeout(r, 10));
       return (performance.now() - replied) / 1000;
     });
-    expect(gap).toBeGreaterThanOrEqual(0.8);
-    expect(gap).toBeLessThanOrEqual(1.2);
+    expect(gap).toBeGreaterThanOrEqual(0.4);
+    expect(gap).toBeLessThanOrEqual(0.6);
   });
 
   // @spec JOURNEY-CHAT-CONVO-009
@@ -397,6 +410,15 @@ test.describe('trying to scroll on before answering', () => {
   });
 
   // @spec JOURNEY-FLOW-GATE-023
+  test('a swipe right counts as trying to continue, like a swipe down', async ({ page }) => {
+    await open(page);
+    await toChat(page);
+    await wheelGesture(page, [8, 30, 40, 30, 20, 12, 8, 5].map((dx) => ({ dx, dy: 0 })));
+    await expect(nudges(page)).toHaveCount(1);
+    await expectNear(await scrollY(page), await stopTop(page, 'chat'), 2, 'still held at the chat');
+  });
+
+  // @spec JOURNEY-FLOW-GATE-023
   test('a scrolling key press counts; arrow keys while typing in the field do not', async ({ page }) => {
     await open(page);
     await toChat(page);
@@ -451,21 +473,20 @@ test.describe('the pan into the chat', () => {
     await page.evaluate((y) => window.scrollTo(0, y), Math.ceil(top + p * (max - top)));
     await settle(page, 250);
   }
-  const deviceTop = async (page: Page) => (await box(device(page))).y;
   const questionShown = (page: Page) =>
     question(page).evaluate((q) => getComputedStyle(q).visibility !== 'hidden' && parseFloat(getComputedStyle(q).opacity) > 0.5);
 
   // @spec JOURNEY-CHAT-ARRIVE-007
-  test('the device rises steadily into place as the view pans on from the dot’s pause', async ({ page }) => {
+  test('the device comes in steadily from the right as the view pans on from the dot’s pause', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
-      const tops: number[] = [];
-      for (const p of [0.55, 0.7, 0.8, 0.9, 1]) {
+      const lefts: number[] = [];
+      for (const p of [0.5, 0.6, 0.75, 0.9, 1]) {
         await eventAt(page, p);
-        tops.push(await deviceTop(page));
+        lefts.push((await box(device(page))).x);
       }
-      expect(tops[0], `below the screen at the pause at ${size.width}`).toBeGreaterThanOrEqual(size.height * 0.85);
-      for (let i = 1; i < tops.length; i++) expect(tops[i], `rising at step ${i} at ${size.width}`).toBeLessThan(tops[i - 1]);
+      expect(lefts[0], `off the right of the screen at the end of the pause at ${size.width}`).toBeGreaterThanOrEqual(size.width * 0.85);
+      for (let i = 1; i < lefts.length; i++) expect(lefts[i], `moving left at step ${i} at ${size.width}`).toBeLessThan(lefts[i - 1]);
       await expectNear(await scrollY(page), await stopTop(page, 'chat'), 2, 'the end of the pan is the chat’s hold point');
     }
   });
@@ -637,24 +658,17 @@ test.describe('floating text', () => {
   });
 
   // @spec JOURNEY-CHAT-TEXT-003
-  test('on a wide screen the text sits right of the device, level with it', async ({ page }) => {
-    await open(page, { size: WIDE });
-    await toChat(page);
-    const d = await box(device(page));
-    const t = await box(chat(page).locator('[data-floating-text]'));
-    expect(t.x).toBeGreaterThanOrEqual(d.x + d.width);
-    await expectNear(t.y + t.height / 2, d.y + d.height / 2, 24, 'level');
-  });
-
-  // @spec JOURNEY-CHAT-TEXT-004
-  test('on a tall screen the text sits below the phone, centered on it', async ({ page }) => {
-    await open(page, { size: TALL });
-    await toChat(page);
-    const d = await box(device(page));
-    const t = await box(chat(page).locator('[data-floating-text]'));
-    expect(t.y, 'below the phone').toBeGreaterThanOrEqual(d.y + d.height);
-    expect(t.y + t.height, 'on screen').toBeLessThanOrEqual(TALL.height);
-    await expectNear(centerX(t), centerX(d), 2, 'centered');
+  test('the text sits below the device, centered under it and on screen, on every screen', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await open(page, { size });
+      await toChat(page);
+      const v = await viewport(page);
+      const d = await box(device(page));
+      const t = await box(chat(page).locator('[data-floating-text]'));
+      expect(t.y, `below the device at ${size.width}`).toBeGreaterThanOrEqual(d.y + d.height);
+      expect(t.y + t.height, `on screen at ${size.width}`).toBeLessThanOrEqual(v.h);
+      await expectNear(centerX(t), centerX(d), v.w * 0.02, `centered at ${size.width}`);
+    }
   });
 
   // @spec JOURNEY-CHAT-TEXT-005

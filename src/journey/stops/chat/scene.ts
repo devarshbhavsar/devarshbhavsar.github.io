@@ -4,7 +4,7 @@ import type { StopScene } from '../../scene';
 import content from '../../../content/stops.json';
 
 /** The beat between the agent's reply and moving on, so the reply can be read. */
-const REPLY_BEAT_MS = 1000;
+const REPLY_BEAT_MS = 500;
 const wide = () => window.matchMedia('(min-aspect-ratio: 1/1)').matches;
 
 let section: HTMLElement | null = null;
@@ -91,7 +91,10 @@ function arrive(): Promise<void> {
     const el = section;
     const check = () => {
       if (arrived) return resolve();
-      if (Math.abs(el.getBoundingClientRect().top) <= 2) {
+      // At rest: the stage square in front of the visitor, neither still sliding in from
+      // the right (full motion) nor scrolling up into place.
+      const r = el.getBoundingClientRect();
+      if (Math.abs(r.top) <= 2 && Math.abs(r.left) <= 2) {
         showQuestion(true);
         return resolve();
       }

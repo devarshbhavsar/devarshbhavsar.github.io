@@ -1,6 +1,7 @@
 ---
 // The <section> every stop is drawn in, carrying the markers flow reads:
-// the stop's id, its kind, its scroll length, and its gate and hold state.
+// the stop's id, its kind, its scroll length, whether it steers the view, and its
+// gate and hold state.
 // Design: flow-design.md § Stop kinds
 import { stops, isGate, type StopId } from './stops';
 
@@ -13,6 +14,7 @@ const def = stops.find((s) => s.id === id)!;
   data-stop={id}
   data-kind={def.kind}
   data-scroll-length={def.scrollLength}
+  data-steers-view={def.steersView ? '' : undefined}
   data-gate={isGate(id) ? 'open' : undefined}
   data-hold={def.kind === 'hold' ? 'waiting' : undefined}
   aria-labelledby={labelledby}

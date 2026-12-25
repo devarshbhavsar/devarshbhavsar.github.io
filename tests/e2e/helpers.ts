@@ -23,6 +23,14 @@ import { expect } from '@playwright/test';
  *   [data-popup]                                the stop's popup; [data-popup-close] closes it
  *   [data-floating-text]                        the stop's few words beside its main object
  *   [data-wire]                                 the stop's piece of the wire
+ *
+ * Full-motion mode only (the sideways camera, flow-design.md § The sideways camera):
+ *   section[data-stop] data-top, data-length    the stop's stretch of scroll, in page
+ *                                               scroll positions: it starts at data-top and
+ *                                               is data-length long. The section itself is
+ *                                               the stop's stage, held at the window's top.
+ *   [data-strip]                                the sideways strip holding every stage
+ *   section[data-steers-view]                   a scrubbed stop that steers the view over its stretch
  */
 
 export const STOPS = ['calendar', 'laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'] as const;
@@ -32,7 +40,7 @@ export const SCRUBBED: StopId[] = ['laptop', 'event', 'buckets', 'machine', 'air
 export const WITH_POPUP: StopId[] = ['laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'];
 
 /** Each scrubbed stop's finished picture as a progress value, where it is not the end (1). */
-export const FINISHED: Partial<Record<StopId, number>> = { event: 0.55 };
+export const FINISHED: Partial<Record<StopId, number>> = { event: 0.375 };
 export const finishedAt = (id: StopId) => FINISHED[id] ?? 1;
 
 export const stop = (page: Page, id: StopId): Locator => page.locator(`section[data-stop="${id}"]`);
@@ -46,14 +54,19 @@ export async function scrollY(page: Page) {
   return page.evaluate(() => window.scrollY);
 }
 
-/** Top of a stop in page coordinates. */
+/**
+ * Top of a stop's stretch in page scroll positions. In full motion the stops are drawn
+ * sideways, so flow publishes each stretch; otherwise the stops are laid out top to bottom.
+ */
 export async function stopTop(page: Page, id: StopId) {
-  return stop(page, id).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  return stop(page, id).evaluate((el) =>
+    el.dataset.top !== undefined ? Number(el.dataset.top) : el.getBoundingClientRect().top + window.scrollY);
 }
 
 /** The furthest scroll position that keeps the visitor within a stop. */
 export async function stopMaxScroll(page: Page, id: StopId) {
   return stop(page, id).evaluate((el) => {
+    if (el.dataset.top !== undefined) return Number(el.dataset.top) + Number(el.dataset.length) - window.innerHeight;
     const r = el.getBoundingClientRect();
     return r.bottom + window.scrollY - window.innerHeight;
   });
@@ -106,17 +119,14 @@ export async function completeChat(page: Page, name?: string) {
   }
   // The gate completes, and flow moves on, a beat after the agent's reply.
   await expect(page.locator('section[data-stop="chat"]')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(600);
   await settle(page);
 }
 
 export async function passBothGates(page: Page, name?: string) {
   await openJourney(page);
   await completeCalendar(page);
-  await page.evaluate(async () => {
-    const chat = document.querySelector('section[data-stop="chat"]')!;
-    window.scrollTo(0, chat.getBoundingClientRect().top + window.scrollY);
-  });
+  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, 'chat'));
   await settle(page);
   await completeChat(page, name);
 }
@@ -166,13 +176,15 @@ export async function useScrollStyle(page: Page, style: 'step' | 'scrub') {
  * own clock without waiting for each to be handled, so a busy machine does not stretch the
  * gaps between them into a new gesture.
  */
-export async function wheelGesture(page: Page, steps: number[], gapMs = 16) {
+export async function wheelGesture(page: Page, steps: (number | { dx: number; dy: number })[], gapMs = 16) {
   const v = page.viewportSize()!;
   await page.mouse.move(v.width / 2, v.height / 2);
   const client = await page.context().newCDPSession(page);
   const sent: Promise<unknown>[] = [];
-  for (const dy of steps) {
-    sent.push(client.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: v.width / 2, y: v.height / 2, deltaX: 0, deltaY: dy }));
+  for (const step of steps) {
+    // A plain number is a vertical step; an object gives both axes.
+    const { dx, dy } = typeof step === 'number' ? { dx: 0, dy: step } : step;
+    sent.push(client.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: v.width / 2, y: v.height / 2, deltaX: dx, deltaY: dy }));
     await new Promise((r) => setTimeout(r, gapMs));
   }
   await Promise.all(sent);

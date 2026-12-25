@@ -16,6 +16,11 @@ export interface StopDef {
    * than a screen below it, so the previous stop never scrolls out of view first.
    */
   startsOnPrevious?: boolean;
+  /**
+   * Full motion only: over its stretch the stop steers the view along the strip itself (its
+   * scene's `view`), and its stage keeps edge to edge with its neighbors' stages.
+   */
+  steersView?: boolean;
   /** Where a glide to this stop lands, as the stop's progress (default 0, its start). */
   landing?: number;
   /**
@@ -37,10 +42,12 @@ export const stops: readonly StopDef[] = [
   // @spec JOURNEY-FLOW-CATCH-001
   { id: 'laptop', kind: 'scrubbed', scrollLength: 2, startsOnPrevious: true, landing: 0.6, catchAt: 0.6 },
   // @spec JOURNEY-EVENT-TRAVEL-001, JOURNEY-EVENT-MODE-001
-  // Three screens long, so the laptop has scrolled out of view by the time the dot reaches the pause.
-  { id: 'event', kind: 'scrubbed', scrollLength: 3, startsOnPrevious: true, finished: 0.55, catchAt: 0.55 },
+  // Three screens long: the dot's last leg, 0.5 to 1, is the stop's last screen, where the chat
+  // stop's stretch begins. It steers the view from the laptop to the chat, so the dot stays in
+  // the middle of the screen. Caught and finished in the middle of the dot's pause.
+  { id: 'event', kind: 'scrubbed', scrollLength: 3, startsOnPrevious: true, steersView: true, finished: 0.375, catchAt: 0.375 },
   // @spec JOURNEY-CHAT-ARRIVE-007
-  // Starts on the event stop's last screen, so the view pans on down the wire into the chat.
+  // Starts on the event stop's last screen, so the view pans on along the wire into the chat.
   { id: 'chat', kind: 'hold', startsOnPrevious: true },
   { id: 'buckets', kind: 'scrubbed', scrollLength: 2 },
   { id: 'machine', kind: 'scrubbed', scrollLength: 2 },

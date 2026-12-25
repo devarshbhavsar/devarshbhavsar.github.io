@@ -15,6 +15,12 @@ export interface StopScene {
   mount(section: HTMLElement, ctx: SceneContext): void;
   /** Scrubbed stops: draw the scene at a progress value from 0 to 1. */
   render?(progress: number): void;
+  /**
+   * Scrubbed stops that steer the view (flow-design.md § The sideways camera): how far the view
+   * has moved along the strip at a progress value, in screens, from the previous stop's screen
+   * (0) through the stop's own (1) to the next stop's (2).
+   */
+  view?(progress: number): number;
   /** Hold stops: play the stop's own interaction once reached; resolves when it is done. */
   play?(): Promise<void>;
   /** Stops with a gate: the visitor tried to scroll past it before completing it. */

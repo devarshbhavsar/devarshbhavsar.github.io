@@ -1,8 +1,8 @@
 ---
-// Stop 3: a glowing red notification dot leaves the device and travels down the wire,
+// Stop 3: a glowing red notification dot leaves the device and travels right along the wire,
 // pausing halfway with the Philips role's few words.
 // Design: docs/intent/journey/event/event-design.md
-// @spec JOURNEY-EVENT-WIRE-001, JOURNEY-EVENT-DOT-001, JOURNEY-EVENT-DOT-004, JOURNEY-EVENT-DOT-002, JOURNEY-EVENT-DOT-003, JOURNEY-EVENT-CONTROL-001, JOURNEY-EVENT-CONTROL-002, JOURNEY-EVENT-CONTROL-003, JOURNEY-EVENT-TEXT-001, JOURNEY-EVENT-TEXT-002, JOURNEY-EVENT-TEXT-003, JOURNEY-EVENT-TEXT-004, JOURNEY-EVENT-TEXT-005, JOURNEY-EVENT-TEXT-006, JOURNEY-EVENT-MODE-001
+// @spec JOURNEY-EVENT-WIRE-001, JOURNEY-EVENT-DOT-001, JOURNEY-EVENT-DOT-004, JOURNEY-EVENT-DOT-002, JOURNEY-EVENT-DOT-003, JOURNEY-EVENT-CONTROL-001, JOURNEY-EVENT-CONTROL-002, JOURNEY-EVENT-CONTROL-003, JOURNEY-EVENT-TEXT-001, JOURNEY-EVENT-TEXT-002, JOURNEY-EVENT-TEXT-003, JOURNEY-EVENT-TEXT-005, JOURNEY-EVENT-TEXT-006, JOURNEY-EVENT-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
@@ -12,7 +12,7 @@ const popupId = 'popup-event';
 ---
 <StopSection id="event" labelledby="stop-event-label">
   <div class="stage event-stage">
-    <svg class="wire event-wire" data-wire viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><line x1="2" y1="0" x2="2" y2="100" /></svg>
+    <svg class="wire event-wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <div class="event-dot" data-event-dot>
       <button type="button" class="dot-control" data-dot data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
         <span class="dot-tail" data-dot-tail aria-hidden="true"></span>
@@ -31,25 +31,27 @@ const popupId = 'popup-event';
 </StopSection>
 
 <style is:global>
-  /* The stage is see-through: in full motion it lies over the end of the laptop stop,
-     whose device shows beneath it and scrolls away as the dot travels. Only the dot,
-     its text and its popup take the pointer. */
+  /* The stage is see-through. Only the dot, its text and its popup take the pointer. */
   .event-stage { display: block; padding: 0; overflow: clip; pointer-events: none; }
+  /* In full motion the dot stays in the middle of the screen while this stage moves past it,
+     so the dot is often outside the stage: nothing clips it there, and only the devices, in
+     front of it, hide it. @spec JOURNEY-EVENT-TRAVEL-008, JOURNEY-EVENT-TRAVEL-009 */
+  html[data-mode='full'] .journey section[data-stop='event'],
+  html[data-mode='full'] .event-stage { overflow: visible; }
   .event-stage .dot-control, .event-stage .event-text, .event-stage [data-popup] { pointer-events: auto; }
   html[data-mode='full'] section[data-stop='event'] { z-index: 3; pointer-events: none; }
   html[data-mode='full'] section[data-stop='event'][data-phase='start'] .event-stage { visibility: hidden; }
 
-  /* The wire runs straight down from the middle of the first device's bottom edge. On a
-     wide screen the laptop rests left of center beside its text (an 18rem column after a
-     2.5rem gap); the laptop stop publishes the measured position as --wire-x. */
-  .event-stage { --wire-left: var(--wire-x, calc(50% - 10.25rem)); }
-  @media (max-aspect-ratio: 999/1000) { .event-stage { --wire-left: var(--wire-x, 50%); } }
-  .event-stage .event-wire { left: var(--wire-left); top: var(--wire-top, 0px); height: calc(100% - var(--wire-top, 0px)); }
+  /* The wire runs across the middle of the stage, edge to edge. In full motion it reaches a
+     little past both edges, overlapping the laptop stop's wire at the left and the chat stop's
+     at the right, so no hairline shows where the moving stages meet. */
+  .event-stage .event-wire { left: 0; width: 100%; }
+  html[data-mode='full'] .event-stage .event-wire { left: -2px; width: calc(100% + 4px); }
 
-  /* The dot sits on the wire; the scene moves it down. Without a scene it rests at the
+  /* The dot sits on the wire; the scene keeps it in the middle of the screen. Without a scene it rests at the
      stage's middle, which is the stop's finished picture. */
   /* (.stage.event-stage: outranks the stage rule that makes a stage's children position: relative.) */
-  .stage.event-stage > .event-dot { position: absolute; left: var(--wire-left); top: var(--dot-y, 50%); width: 0; height: 0; z-index: 1; }
+  .stage.event-stage > .event-dot { position: absolute; left: var(--dot-x, 50%); top: 50%; width: 0; height: 0; z-index: 1; }
   .event-stage .dot-control {
     position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
     width: 3.25rem; height: 3.25rem; padding: 0; border-radius: 999px;
@@ -59,24 +61,22 @@ const popupId = 'popup-event';
   .dot-control .dot-light { position: relative; display: block; width: 28px; height: 28px; }
   .dot-core, .dot-glow { position: absolute; inset: 0; border-radius: 999px; background: var(--accent); }
   .dot-glow { opacity: 0.55; box-shadow: 0 0 22px 11px var(--accent); }
-  /* The tail trails behind the dot as it moves down the wire, fading out above it. */
+  /* The tail trails behind the dot as it moves right along the wire, fading out to its left. */
   .dot-tail {
-    position: absolute; left: 50%; bottom: 50%; width: 0.65rem; height: calc(5.5rem * var(--tail, 1)); transform: translateX(-50%);
-    border-radius: 999px; background-image: linear-gradient(to top, var(--accent), transparent);
+    position: absolute; top: 50%; right: 50%; height: 0.65rem; width: calc(5.5rem * var(--tail, 1)); transform: translateY(-50%);
+    border-radius: 999px; background-image: linear-gradient(to left, var(--accent), transparent);
     display: none;
   }
 
+  /* The floating text sits below the paused dot, centered under it. @spec JOURNEY-EVENT-TEXT-003 */
   .event-text {
-    position: absolute; left: 2.75rem; top: 0; transform: translateY(-50%);
-    width: max-content; max-width: min(18rem, 60vw); background: var(--background); padding: 0.25rem 0.5rem;
+    position: absolute; left: 0; top: 2.5rem; transform: translateX(-50%); text-align: center;
+    width: max-content; max-width: min(18rem, 80vw); background: var(--background); padding: 0.25rem 0.5rem;
     transition: opacity 0.3s ease-out, visibility 0.3s;
   }
   .event-text h2 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.25rem; }
   .event-text p { font-size: 1rem; margin: 0.25rem 0; color: var(--ink-muted); }
-  @media (max-aspect-ratio: 999/1000) {
-    .event-text { left: 0; top: 2.5rem; transform: translateX(-50%); text-align: center; max-width: 80vw; }
-    .event-text h2 { font-size: 1.375rem; }
-  }
+  @media (max-aspect-ratio: 999/1000) { .event-text h2 { font-size: 1.375rem; } }
 
   /* While the dot moves: its tail shows; its text and ring are hidden at once, with no fade,
      so neither lingers over the laptop as the visitor glides back up. They fade in only on

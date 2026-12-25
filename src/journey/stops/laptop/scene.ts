@@ -2,7 +2,6 @@
 // Design: docs/intent/journey/laptop/laptop-design.md § The zoom-out
 import type { StopScene } from '../../scene';
 import { fillCalendar } from '../calendar/scene';
-import { publishWireX } from '../../wire';
 
 /** The zoom-out plays over this share of the stretch; the device rests after it. */
 const ZOOM_END = 0.6;
@@ -30,10 +29,7 @@ function measure() {
   if (!screen) return;
   const s = screen.getBoundingClientRect();
   const st = stage.getBoundingClientRect();
-  const o = object.getBoundingClientRect();
   const p = picture.getBoundingClientRect();
-  // The wire runs straight down from the resting device's horizontal center.
-  publishWireX(o.left + o.width / 2);
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   picture.style.transformOrigin = `${s.left - p.left + s.width / 2}px ${s.top - p.top + s.height / 2}px`;

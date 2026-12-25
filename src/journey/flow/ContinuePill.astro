@@ -2,23 +2,25 @@
 // The "Scroll to continue" pill: a page-wide button floating at the bottom of the screen,
 // shown by pill.ts while the visitor rests on a stop point.
 // Design: docs/intent/journey/flow/flow-design.md § The scroll-to-continue pill
-// @spec JOURNEY-FLOW-PILL-005, JOURNEY-FLOW-PILL-006, JOURNEY-FLOW-PILL-007, JOURNEY-FLOW-PILL-008
+// @spec JOURNEY-FLOW-PILL-005, JOURNEY-FLOW-PILL-006, JOURNEY-FLOW-PILL-007, JOURNEY-FLOW-PILL-008, JOURNEY-FLOW-PILL-009
 ---
 <button type="button" class="continue-pill" data-continue-pill aria-label="Scroll to continue">
   <span class="pill-face" data-pill-face>
     <span class="pill-words" data-pill-words>Scroll to continue</span>
-    <svg class="pill-chevron" data-pill-chevron viewBox="0 0 24 14" aria-hidden="true"><path d="M3 3 L12 11 L21 3" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    <svg class="pill-chevron" data-pill-chevron viewBox="0 0 14 24" aria-hidden="true"><path d="M3 3 L11 12 L3 21" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </span>
 </button>
 
 <style is:global>
-  /* Only full motion has stop points to rest on; without script there is nothing to show. */
+  /* Only full motion has stop points to rest on; without script there is nothing to show.
+     It sits at the right edge, halfway up, on the wire's line: the side the next stop comes
+     from. @spec JOURNEY-FLOW-PILL-001 */
   .continue-pill { display: none; }
   html[data-mode='full'] .continue-pill {
-    position: fixed; z-index: 10; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%);
+    position: fixed; z-index: 10; right: calc(0.75rem + env(safe-area-inset-right, 0px)); top: 50%;
+    transform: translateY(-50%);
     display: block;
-    padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
+    padding: 0; border: 0; background: none; cursor: pointer; font: inherit; border-radius: 999px;
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: opacity 0.15s ease-out, visibility 0.15s;
   }
@@ -26,14 +28,20 @@
     opacity: 1; visibility: visible; pointer-events: auto;
     transition: opacity 0.35s ease-out, visibility 0s;
   }
-  /* Light and a little see-through, so the stop shows faintly behind it. */
+  /* Light and a little see-through, so the stop and the wire show faintly behind it. */
   .pill-face {
-    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
-    padding: 0.4rem 1.1rem 0.3rem; border-radius: 999px; border: 1.5px solid var(--ink);
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.45rem 0.8rem 0.45rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--ink);
     background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink);
     font-size: 0.95rem; font-weight: 600; white-space: nowrap;
   }
-  .pill-chevron { display: block; width: 1.1rem; height: auto; animation: pill-bob 1.6s ease-in-out infinite; }
-  @keyframes pill-bob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
+  .pill-chevron { display: block; width: 0.7rem; height: auto; animation: pill-nudge 1.6s ease-in-out infinite; }
+  @keyframes pill-nudge { 0%, 100% { transform: translateX(-1px); } 50% { transform: translateX(2px); } }
   @media (prefers-reduced-motion: reduce) { .pill-chevron { animation: none; } }
+  /* On a narrow screen only the chevron shows, in a circle, so the pill does not cover the
+     device in the middle of a phone's screen. @spec JOURNEY-FLOW-PILL-009 */
+  @media (max-width: 599.98px) {
+    .pill-words { display: none; }
+    .pill-face { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; box-sizing: border-box; }
+  }
 </style>

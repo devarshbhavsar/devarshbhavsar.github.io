@@ -6,10 +6,7 @@ import {
 async function reachChat(page: import('@playwright/test').Page) {
   await openJourney(page);
   await completeCalendar(page);
-  await page.evaluate(() => {
-    const chat = document.querySelector('section[data-stop="chat"]')!;
-    window.scrollTo(0, chat.getBoundingClientRect().top + window.scrollY);
-  });
+  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, 'chat'));
   await settle(page);
 }
 
@@ -100,6 +97,8 @@ test.describe('required gates block scrolling', () => {
         }
         const chat = document.querySelector('section[data-stop="chat"]')!;
         if (chat.contains(el)) return 'chat';
+        // The scroll-to-continue pill belongs to the whole page, not to any stop past the gate.
+        if (el.closest('[data-continue-pill]')) return 'pill';
         return chat.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? 'past' : 'before';
       });
       seen.add(where);
@@ -218,16 +217,109 @@ test.describe('completing gates', () => {
     await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'open');
   });
 
-  // @spec JOURNEY-FLOW-GATE-024
-  test('completing the chat gate leaves the visitor where they are, in both motion modes', async ({ page }) => {
+  /** Record the scroll position on every frame from now on. */
+  async function recordFrames(page: import('@playwright/test').Page) {
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__frames = [];
+      const tick = () => { w.__frames.push([performance.now(), scrollY]); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
+  /** The frames in which the scroll position changed, as [time, position]. */
+  async function moves(page: import('@playwright/test').Page): Promise<[number, number][]> {
+    return page.evaluate(() => {
+      const f: [number, number][] = (window as any).__frames;
+      return f.filter((x, i) => i > 0 && x[1] !== f[i - 1][1]);
+    });
+  }
+  async function eventAt(page: import('@playwright/test').Page, p: number) {
+    const top = await stopTop(page, 'event');
+    const max = await stopMaxScroll(page, 'event');
+    await page.evaluate((y) => window.scrollTo(0, y), Math.ceil(top + p * (max - top)));
+    await settle(page);
+  }
+  const clickGuest = (page: import('@playwright/test').Page) =>
+    page.locator('[data-chat-guest]').evaluate((b) => (b as HTMLElement).click());
+
+  // @spec JOURNEY-FLOW-GATE-025
+  test('completing the chat glides on to the buckets stop like one swipe', async ({ page }) => {
+    await reachChat(page);
+    const from = await scrollY(page);
+    await recordFrames(page);
+    await page.locator('[data-chat-guest]').click();
+    await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+    const final = await settle(page, 400);
+    await expectNear(final, await stopTop(page, 'buckets'), 2, 'lands on the buckets stop');
+    const m = await moves(page);
+    expect(m.length, 'a smooth scroll, not a jump').toBeGreaterThan(10);
+    const took = (m.at(-1)![0] - m[0][0]) / 1000;
+    expect(took, 'a Step glide’s length').toBeGreaterThanOrEqual(0.9);
+    expect(took).toBeLessThanOrEqual(1.4);
+    const quarter = (final - from) / 4;
+    const t = (y: number) => m.find((x) => x[1] >= y)![0];
+    expect(t(from + quarter) - m[0][0], 'fastest at its start').toBeLessThan(m.at(-1)![0] - t(final - quarter));
+  });
+
+  // @spec JOURNEY-FLOW-GATE-025
+  test('answering during the pan into the chat also glides on to the buckets stop', async ({ page }) => {
+    await openJourney(page);
+    await completeCalendar(page);
+    await eventAt(page, 0.8);
+    await clickGuest(page);
+    await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+    await expectNear(await settle(page, 400), await stopTop(page, 'buckets'), 2, 'lands on the buckets stop');
+  });
+
+  // @spec JOURNEY-FLOW-GATE-026
+  test('in reduced motion, completing the chat jumps to the buckets stop', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await reachChat(page);
+    await recordFrames(page);
+    await page.locator('[data-chat-guest]').click();
+    await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+    await page.waitForTimeout(500);
+    await expectNear(await scrollY(page), await stopTop(page, 'buckets'), 2, 'at the start of the buckets stop');
+    expect((await moves(page)).length, 'one jump').toBe(1);
+  });
+
+  // @spec JOURNEY-FLOW-GATE-027
+  test('a visitor who has scrolled back to the dot’s pause is left there when the chat completes', async ({ page }) => {
+    await openJourney(page);
+    await completeCalendar(page);
+    await eventAt(page, 0.375);
+    const at = await scrollY(page);
+    await clickGuest(page);
+    await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+    await page.waitForTimeout(1500);
+    await expectNear(await scrollY(page), at, 1, 'stays put');
+  });
+
+  // @spec JOURNEY-FLOW-GATE-028
+  test('an open popup holds the glide until it closes', async ({ page }) => {
+    await reachChat(page);
+    const at = await scrollY(page);
+    await page.locator('[data-chat-guest]').click();
+    await stop(page, 'chat').locator('[data-popup-control]').click();
+    await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
+    await page.waitForTimeout(1500);
+    await expectNear(await scrollY(page), at, 1, 'waits while the popup is open');
+    await stop(page, 'chat').locator('[data-popup-close]').click();
+    await expectNear(await settle(page, 400), await stopTop(page, 'buckets'), 2, 'glides on once it closes');
+  });
+
+  // @spec JOURNEY-FLOW-GATE-029
+  test('after the move on, keyboard focus is on the buckets stop, in both motion modes', async ({ page }) => {
     for (const reduced of [false, true]) {
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
       await reachChat(page);
-      const start = await scrollY(page);
       await page.locator('[data-chat-guest]').click();
       await expect(stop(page, 'chat')).toHaveAttribute('data-gate', 'completed', { timeout: 3000 });
-      await page.waitForTimeout(1500);
-      await expectNear(await scrollY(page), start, 1, `stays put${reduced ? ' in reduced motion' : ''}`);
+      const y = await settle(page, 400);
+      await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest('section')?.dataset.stop))
+        .toBe('buckets');
+      await page.waitForTimeout(300);
+      await expectNear(await scrollY(page), y, 1, `focus does not scroll${reduced ? ' in reduced motion' : ''}`);
     }
   });
 
@@ -275,9 +367,10 @@ test.describe('the end of the page', () => {
     await openJourney(page);
     const ids = await page.locator('section[data-stop]').evaluateAll((els) => els.map((e) => e.getAttribute('data-stop')));
     expect(ids.at(-1)).toBe('contact');
+    // In full motion the stops are drawn sideways; flow publishes the contact stop's stretch.
     const gap = await page.evaluate(() => {
-      const contact = document.querySelector('section[data-stop="contact"]')!;
-      const bottom = contact.getBoundingClientRect().bottom + window.scrollY;
+      const contact = document.querySelector<HTMLElement>('section[data-stop="contact"]')!;
+      const bottom = Number(contact.dataset.top) + Number(contact.dataset.length);
       return document.documentElement.scrollHeight - bottom;
     });
     expect(gap).toBeLessThanOrEqual(1);

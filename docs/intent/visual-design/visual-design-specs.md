@@ -15,8 +15,9 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 - [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the event stop's red dot as an inline SVG whose fills and strokes use color roles.
 - [x] **VISUAL-DRAW-002**: Cartoon objects other than the event stop's red dot shall use flat fills only, with no gradients, patterns, filters or drop shadows.
-- [x] **VISUAL-DRAW-003**: The site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
+- [x] **VISUAL-DRAW-003**: While the page is in full-motion mode, the site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
 - [x] **VISUAL-DRAW-004**: The site shall draw the wire 6 pixels wide.
+- [x] **VISUAL-DRAW-005**: While the page is in reduced-motion mode or the no-script presentation, the site shall draw the wire in the `ink` role across each stop after the calendar stop, through the stop's main object, from the stop's left edge, or at the laptop stop from its main object, to its right edge, or at the contact stop to its main object.
 
 ## Clickable popup controls
 
@@ -26,7 +27,7 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 ## Floating text
 
-- [x] **VISUAL-TEXT-001**: The site shall place each stop's floating text beside its main object without overlapping the main object, at every viewport width from 320 to 1920 pixels.
+- [x] **VISUAL-TEXT-001**: The site shall place each stop's floating text below its main object without overlapping the main object, at every viewport width from 320 to 1920 pixels.
 
 ## Popups
 

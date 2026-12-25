@@ -4,7 +4,8 @@ import { openPopup } from './popups';
 import { startPill, type Pill } from './pill';
 import { stops, gateSettings, isGate, scrollStyle, type ScrollStyle, type StopId, type GateId, type StopDef } from '../stops';
 import { resolveScrollBeyond } from './gates';
-import { nextCatch, WheelGestures, GESTURE_GAP_MS } from './catch';
+import { nextCatch, WheelGestures, GestureAxis, GESTURE_GAP_MS } from './catch';
+import { startCamera, type Camera } from './camera';
 import { chooseMode, type ScriptMode } from './modes';
 import type { Visitor } from '../visitor/visitor';
 import type { StopScene } from '../scene';
@@ -23,6 +24,9 @@ interface Stop extends StopDef {
   el: HTMLElement;
   scene: StopScene;
   played: boolean;
+  /** Full motion: the stop's stretch in page scroll positions, as if the stops were stacked. */
+  stackTop: number;
+  stackLength: number;
 }
 
 declare global {
@@ -34,7 +38,7 @@ declare global {
   }
 }
 
-// @spec JOURNEY-FLOW-KIND-001, JOURNEY-FLOW-KIND-002, JOURNEY-FLOW-KIND-003, JOURNEY-FLOW-KIND-004, JOURNEY-FLOW-GATE-001, JOURNEY-FLOW-GATE-002, JOURNEY-FLOW-GATE-003, JOURNEY-FLOW-GATE-005, JOURNEY-FLOW-GATE-006, JOURNEY-FLOW-GATE-007, JOURNEY-FLOW-GATE-008, JOURNEY-FLOW-GATE-011, JOURNEY-FLOW-GATE-014, JOURNEY-FLOW-GATE-015, JOURNEY-FLOW-GATE-016, JOURNEY-FLOW-GATE-018, JOURNEY-FLOW-GATE-019, JOURNEY-FLOW-GATE-021, JOURNEY-FLOW-GATE-023, JOURNEY-FLOW-GATE-024, JOURNEY-FLOW-MODE-003, JOURNEY-FLOW-MODE-004, JOURNEY-FLOW-MODE-005, JOURNEY-FLOW-RESIZE-001, JOURNEY-FLOW-POPUP-004, JOURNEY-FLOW-LOAD-001, JOURNEY-FLOW-LOAD-006, JOURNEY-FLOW-RELOAD-001
+// @spec JOURNEY-FLOW-KIND-001, JOURNEY-FLOW-KIND-002, JOURNEY-FLOW-KIND-003, JOURNEY-FLOW-KIND-004, JOURNEY-FLOW-GATE-001, JOURNEY-FLOW-GATE-002, JOURNEY-FLOW-GATE-003, JOURNEY-FLOW-GATE-005, JOURNEY-FLOW-GATE-006, JOURNEY-FLOW-GATE-007, JOURNEY-FLOW-GATE-008, JOURNEY-FLOW-GATE-011, JOURNEY-FLOW-GATE-014, JOURNEY-FLOW-GATE-015, JOURNEY-FLOW-GATE-016, JOURNEY-FLOW-GATE-018, JOURNEY-FLOW-GATE-019, JOURNEY-FLOW-GATE-021, JOURNEY-FLOW-GATE-023, JOURNEY-FLOW-MODE-003, JOURNEY-FLOW-MODE-004, JOURNEY-FLOW-MODE-005, JOURNEY-FLOW-RESIZE-001, JOURNEY-FLOW-POPUP-004, JOURNEY-FLOW-LOAD-001, JOURNEY-FLOW-LOAD-006, JOURNEY-FLOW-RELOAD-001, JOURNEY-FLOW-CAMERA-003, JOURNEY-FLOW-CAMERA-008
 export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopScene> }) {
   // After a fallback the page stays in the no-script presentation until reload.
   if (window.__journeyFallback) return;
@@ -50,31 +54,46 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     el: document.querySelector<HTMLElement>(`section[data-stop="${def.id}"]`)!,
     scene: opts.scenes[def.id],
     played: false,
+    stackTop: 0,
+    stackLength: 0,
   }));
+  const strip = document.querySelector<HTMLElement>('[data-strip]')!;
+  const spacer = document.querySelector<HTMLElement>('[data-journey-length]');
+  let camera: Camera | null = null;
   const byId = (id: StopId) => list.find((s) => s.id === id)!;
   const completed: Record<GateId, boolean> = { calendar: false, chat: false };
   let pill: Pill | null = null;
 
   // ---- geometry ------------------------------------------------------------
 
-  const top = (s: Stop) => s.el.getBoundingClientRect().top + window.scrollY;
-  const height = (s: Stop) => s.el.offsetHeight;
+  // In full motion the stops are drawn sideways (see camera.ts), so their stretches are
+  // worked out here, as if stacked; otherwise the page lays them out top to bottom.
+  const top = (s: Stop) => (mode === 'full' ? s.stackTop : s.el.getBoundingClientRect().top + window.scrollY);
+  const height = (s: Stop) => (mode === 'full' ? s.stackLength : s.el.offsetHeight);
   const vh = () => window.innerHeight;
   /** The furthest scroll position that keeps the visitor within a stop. */
   const style: ScrollStyle = window.__scrollStyle ?? scrollStyle;
   const stepping = () => mode === 'full' && style === 'step';
   const maxWithin = (s: Stop) => top(s) + height(s) - vh();
 
+  /**
+   * Full motion: each stop's stretch of scroll, stacked top to bottom, a stretch that begins
+   * on the previous stop's screen starting one screen early; the page is as tall as the stack.
+   * @spec JOURNEY-FLOW-KIND-003, JOURNEY-FLOW-CAMERA-003
+   */
   function layout() {
+    if (mode !== 'full') return;
+    let at = 0;
     for (const s of list) {
-      if (mode === 'full') {
-        s.el.style.height = `${s.kind === 'scrubbed' ? (s.scrollLength ?? 1) * vh() : vh()}px`;
-        s.el.style.marginTop = s.startsOnPrevious ? `${-vh()}px` : '';
-      } else {
-        s.el.style.height = '';
-        s.el.style.marginTop = '';
-      }
+      if (s.startsOnPrevious) at -= vh();
+      s.stackTop = at;
+      s.stackLength = s.kind === 'scrubbed' ? (s.scrollLength ?? 1) * vh() : vh();
+      s.el.dataset.top = String(s.stackTop);
+      s.el.dataset.length = String(s.stackLength);
+      at += s.stackLength;
     }
+    if (spacer) spacer.style.height = `${at}px`;
+    camera?.update();
   }
 
   /** The scroll position the visitor may not pass: the first uncompleted Required gate. */
@@ -116,21 +135,43 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }
 
   /**
-   * A hold stop's interaction is done: complete its gate. Only the calendar's moves the
-   * visitor on; after the chat the visitor scrolls on when ready, and the pill says so.
-   * @spec JOURNEY-FLOW-GATE-024
+   * A hold stop's interaction is done: complete its gate and move the visitor on. After
+   * "learn more" the glide plays the laptop's zoom-out; after the chat it goes to the next
+   * stop as one Step gesture does, then keyboard focus follows the visitor there.
    */
+  // @spec JOURNEY-FLOW-GATE-025, JOURNEY-FLOW-GATE-026, JOURNEY-FLOW-GATE-027, JOURNEY-FLOW-GATE-028, JOURNEY-FLOW-GATE-029
   function completeGate(id: GateId) {
     markCompleted(id);
     pill?.refresh();
-    if (id !== 'calendar') return;
-    const next = list[list.findIndex((s) => s.id === id) + 1];
+    const i = list.findIndex((s) => s.id === id);
+    const next = list[i + 1];
     if (!next) return;
-    // In reduced motion every stop shows its finished picture, so its start is where it lands.
-    const landing = mode === 'full' ? next.landing ?? 0 : 0;
-    const span = Math.max(1, height(next) - vh());
-    // Rounded up, so the scroll position (whole pixels) reaches the landing point rather than stopping just short of it.
-    glideTo(Math.ceil(top(next) + landing * span), landing > 0 ? GLIDE_THROUGH_MS : GLIDE_MS);
+    if (id === 'calendar') {
+      // In reduced motion every stop shows its finished picture, so its start is where it lands.
+      const landing = mode === 'full' ? next.landing ?? 0 : 0;
+      const span = Math.max(1, height(next) - vh());
+      // Rounded up, so the scroll position (whole pixels) reaches the landing point rather than stopping just short of it.
+      glideTo(Math.ceil(top(next) + landing * span), landing > 0 ? GLIDE_THROUGH_MS : GLIDE_MS);
+      return;
+    }
+    // Only from the stop itself, or in full motion from the pan into it: the stretch of the
+    // stop before it that follows that stop's catch point, its paused dot.
+    const before = list[i - 1];
+    const from = mode === 'full' && before
+      ? top(before) + 0.5 * Math.max(0, height(before) - vh())
+      : top(list[i]);
+    if (window.scrollY < from - 1) return;
+    const go = () => glideTo(catchPoints()[i + 1], STEP_MS, true, () => {
+      if (!next.el.hasAttribute('tabindex')) next.el.setAttribute('tabindex', '-1');
+      next.el.focus({ preventScroll: true });
+    });
+    const popup = openPopup();
+    if (!popup) return go();
+    popup.addEventListener('toggle', function closed(e) {
+      if ((e as ToggleEvent).newState === 'open') return;
+      popup.removeEventListener('toggle', closed);
+      go();
+    });
   }
 
   // ---- the glide ---------------------------------------------------------------
@@ -144,11 +185,12 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     glideTarget = null;
   }
   /** Glide to `y`. A Step glide starts fast and slows into the stop; others ease in and out. */
-  function glideTo(y: number, ms: number, startFast = false) {
+  function glideTo(y: number, ms: number, startFast = false, arrived?: () => void) {
     cancelGlide();
     glideTarget = y;
     if (mode === 'reduced') {
       window.scrollTo(0, y);
+      arrived?.();
       return;
     }
     const from = window.scrollY;
@@ -160,7 +202,10 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
       const t = Math.min(1, (now - start) / ms);
       window.scrollTo(0, from + (y - from) * ease(t));
       glide = t < 1 ? requestAnimationFrame(step) : null;
-      if (glide === null) glideTarget = null;
+      if (glide === null) {
+        glideTarget = null;
+        arrived?.();
+      }
     };
     glide = requestAnimationFrame(step);
   }
@@ -275,15 +320,33 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }
 
   const wheels = new WheelGestures();
+  const wheelAxis = new GestureAxis();
+  let lastWheel = -Infinity;
   // @spec JOURNEY-FLOW-CATCH-003, JOURNEY-FLOW-CATCH-010, JOURNEY-FLOW-CATCH-015, JOURNEY-FLOW-CATCH-021
   window.addEventListener('wheel', (e) => {
     if (openPopup() || e.ctrlKey) return; // ctrl + wheel is the browser's zoom
     noteInput();
-    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * vh() : e.deltaY;
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vh() : 1;
+    const now = performance.now();
+    // In full motion a sideways gesture moves the journey too (scrolling right is forward), so
+    // the browser's own sideways swipe, back a page, never happens. Each gesture moves along
+    // one axis, decided by its first few pixels. @spec JOURNEY-FLOW-CATCH-022, JOURNEY-FLOW-CATCH-023, JOURNEY-FLOW-CATCH-026
+    if (now - lastWheel >= GESTURE_GAP_MS) wheelAxis.reset();
+    lastWheel = now;
+    const dx = mode === 'full' ? e.deltaX * unit : 0;
+    const dy0 = e.deltaY * unit;
+    const sideways = dx !== 0 && Math.abs(dx) >= Math.abs(dy0);
+    if (mode === 'full' && sideways) e.preventDefault();
+    let dy = wheelAxis.amount(dx, dy0);
     if (dy === 0) return;
-    const dir = dy > 0 ? 1 : -1;
     // A Step gesture whose glide has finished watches for a fresh swipe merging into its coast.
-    const isNew = wheels.feed(dy, performance.now(), stepping() && stepGesture.stepped && glide === null);
+    const isNew = wheels.feed(dy, now, stepping() && stepGesture.stepped && glide === null);
+    if (isNew) {
+      wheelAxis.reset();
+      dy = wheelAxis.amount(dx, dy0);
+      if (dy === 0) return;
+    }
+    const dir = dy > 0 ? 1 : -1;
     if (isNew) triedToContinue(dir);
     if (stepping()) {
       // The visitor's input never moves the page directly; it only sets off glides.
@@ -295,7 +358,11 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     cancelGlide();
     if (isNew) startGesture(dir);
     else steer(dir);
-    holdAt(e, dy);
+    // A sideways gesture does not scroll the page by itself: move it as the gesture asks.
+    if (!holdAt(e, dy) && dy !== dy0) {
+      e.preventDefault();
+      window.scrollBy(0, dy);
+    }
   }, { passive: false });
 
   // A press on the page's scrollbar arrives as a pointer press on the document, so a
@@ -303,13 +370,17 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   window.addEventListener('pointerdown', noteInput, { passive: true });
 
   // A touch gesture runs from finger-down until its momentum has stopped scrolling the page.
+  let touchX = 0;
   let touchY = 0;
   let touchTold = false;
+  const touchAxis = new GestureAxis();
   window.addEventListener('touchstart', (e) => {
     noteInput();
     touchTold = false;
     if (!stepping()) cancelGlide();
+    touchX = e.touches[0]?.clientX ?? 0;
     touchY = e.touches[0]?.clientY ?? 0;
+    touchAxis.reset();
     newStepGesture();
     gesture.dir = 0;
     gesture.bound = null;
@@ -317,8 +388,13 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }, { passive: true });
   window.addEventListener('touchmove', (e) => {
     noteInput();
+    const x = e.touches[0]?.clientX ?? touchX;
     const y = e.touches[0]?.clientY ?? touchY;
-    const dy = touchY - y;
+    // A finger moving up or left moves forward: the picture follows the finger.
+    // @spec JOURNEY-FLOW-CATCH-024
+    const dy0 = touchY - y;
+    const dy = mode === 'full' ? touchAxis.amount(touchX - x, dy0) : dy0;
+    touchX = x;
     touchY = y;
     if (dy === 0) return;
     if (!touchTold) {
@@ -332,6 +408,12 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     }
     steer(dy > 0 ? 1 : -1);
     if (dy > 0 ? window.scrollY >= furthest(1) - 1 : window.scrollY <= furthest(-1) + 1) e.preventDefault();
+    else if (dy !== dy0) {
+      // A sideways drag does not scroll the page by itself.
+      if (e.cancelable) e.preventDefault();
+      const dir = dy > 0 ? 1 : -1;
+      window.scrollTo(0, dir > 0 ? Math.min(window.scrollY + dy, furthest(1)) : Math.max(window.scrollY + dy, furthest(-1)));
+    }
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
@@ -341,10 +423,11 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     const delta =
       e.key === 'PageDown' ? page :
       e.key === ' ' ? (e.shiftKey ? -page : page) :
-      e.key === 'ArrowDown' ? 40 :
+      // In full motion Right and Left move like Down and Up. @spec JOURNEY-FLOW-CATCH-025
+      e.key === 'ArrowDown' || (e.key === 'ArrowRight' && mode === 'full') ? 40 :
       e.key === 'End' ? Infinity :
       e.key === 'PageUp' ? -page :
-      e.key === 'ArrowUp' ? -40 :
+      e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && mode === 'full') ? -40 :
       e.key === 'Home' ? -Infinity : 0;
     if (delta === 0) return;
     if (e.key === ' ' && isInteractive(e.target)) return;
@@ -361,7 +444,11 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     cancelGlide();
     if (e.repeat) steer(dir);
     else startGesture(dir);
-    holdAt(e, delta);
+    // Right and Left do not scroll the page by themselves.
+    if (!holdAt(e, delta) && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      window.scrollBy(0, delta);
+    }
   });
 
   /**
@@ -409,6 +496,8 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   // ---- progress, hold stops, panels ------------------------------------------
 
   function updateScenes() {
+    // The camera first: scenes measure where neighboring stops' objects are on screen.
+    camera?.update();
     const y = window.scrollY;
     for (const s of list) {
       if (s.kind === 'scrubbed' && mode === 'full') {
@@ -418,8 +507,8 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
         s.scene.render?.(p);
       }
       if (s.kind === 'hold' && !s.played) {
-        const r = s.el.getBoundingClientRect();
-        if (r.top <= vh() / 2 && r.bottom > vh() / 2) playHold(s);
+        const mid = y + vh() / 2;
+        if (top(s) <= mid && top(s) + height(s) > mid) playHold(s);
       }
     }
   }
@@ -483,6 +572,25 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
   }
 
   layout();
+  if (mode === 'full') {
+    // When the browser brings another stop into view itself: a find in page jumps there, and
+    // tabbing there glides as one Step gesture does. @spec JOURNEY-FLOW-CAMERA-006, JOURNEY-FLOW-CAMERA-007
+    camera = startCamera({
+      strip,
+      stages: () => list.map((s) => ({ el: s.el, top: s.stackTop, length: s.stackLength, view: s.steersView ? s.scene.view?.bind(s.scene) : undefined })),
+      reached: (i, byTab) => {
+        const target = catchPoints()[i];
+        if (byTab) {
+          glideTo(target, STEP_MS, true);
+        } else {
+          // A find is not the visitor's own scrolling, so a gate it passes counts as completed.
+          cancelGlide();
+          lastInput = -Infinity;
+          window.scrollTo(0, target);
+        }
+      },
+    });
+  }
   refreshFocus();
   // The pill shows at rest on every stop point but the calendar's, the unanswered chat's and
   // the last stop's; activating it glides one stop, as one Step gesture does.

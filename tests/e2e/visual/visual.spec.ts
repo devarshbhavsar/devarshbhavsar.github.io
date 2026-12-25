@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, WITH_POPUP, type StopId } from '../helpers';
+import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, expectNear, WITH_POPUP, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
@@ -53,7 +53,7 @@ test.describe('cartoon objects', () => {
   });
 
   // @spec VISUAL-DRAW-003
-  test('the wire runs in ink through every stop from the laptop to the contact stop', async ({ page }) => {
+  test('in full motion the wire runs in ink through every stop from the laptop to the contact stop', async ({ page }) => {
     await openJourney(page);
     const ink = await tokenRgb(page, 'ink');
     for (const id of WITH_POPUP) {
@@ -62,6 +62,28 @@ test.describe('cartoon objects', () => {
       expect(await wire.evaluate((el) => getComputedStyle(el).stroke), id).toBe(ink);
     }
     expect(await stop(page, 'calendar').locator('[data-wire]').count()).toBe(0);
+  });
+
+  // @spec VISUAL-DRAW-005
+  test('in reduced motion each stop’s wire runs across its panel from edge to edge, through its main object', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openJourney(page);
+    const ink = await tokenRgb(page, 'ink');
+    for (const id of WITH_POPUP) {
+      const r = await stop(page, id).evaluate((el) => {
+        const box = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+        return { panel: box(el), wire: box(el.querySelector('[data-wire]')!), object: box(el.querySelector('[data-main-object]')!) };
+      });
+      expect(r.wire.w, `${id}: across`).toBeGreaterThan(r.wire.h);
+      // The wire starts at the laptop stop's device and ends at the contact stop's object.
+      if (id === 'laptop') expect(r.wire.x, 'laptop: from its main object').toBeLessThanOrEqual(r.object.x + r.object.w);
+      else await expectNear(r.wire.x, r.panel.x, 1, `${id}: from the left edge`);
+      if (id === 'contact') expect(r.wire.x + r.wire.w, 'contact: to its main object').toBeGreaterThanOrEqual(r.object.x);
+      else await expectNear(r.wire.x + r.wire.w, r.panel.x + r.panel.w, 1, `${id}: to the right edge`);
+      const y = r.wire.y + r.wire.h / 2;
+      expect(y >= r.object.y && y <= r.object.y + r.object.h, `${id}: through its main object`).toBe(true);
+      expect(await stop(page, id).locator('[data-wire]').evaluate((el) => getComputedStyle(el).stroke), id).toBe(ink);
+    }
   });
 
   // @spec VISUAL-DRAW-004
@@ -127,7 +149,7 @@ test.describe('popup controls', () => {
 
 test.describe('floating text', () => {
   // @spec VISUAL-TEXT-001
-  test('floating text never overlaps its main object, from 320 to 1920 pixels wide', async ({ page }) => {
+  test('floating text sits below its main object, never overlapping it, from 320 to 1920 pixels wide', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const width of [320, 390, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
@@ -140,6 +162,7 @@ test.describe('floating text', () => {
           text!.x < object!.x + object!.width && object!.x < text!.x + text!.width &&
           text!.y < object!.y + object!.height && object!.y < text!.y + text!.height;
         expect(overlap, `${id} at ${width}px`).toBe(false);
+        expect(text!.y, `${id} below its main object at ${width}px`).toBeGreaterThanOrEqual(object!.y + object!.height - 1);
       }
     }
   });

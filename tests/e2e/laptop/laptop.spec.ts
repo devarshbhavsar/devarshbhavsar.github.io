@@ -182,7 +182,7 @@ test.describe('the zoom-out', () => {
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-009
-  test('the text zooms out with the device, keeping its place beside it', async ({ page }) => {
+  test('the text zooms out with the device, keeping its place below it', async ({ page }) => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await open(page, { size });
       await at(page, 1);
@@ -200,7 +200,7 @@ test.describe('the zoom-out', () => {
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-005
-  test('scrolling down from the calendar starts the zoom-out without the calendar on screen sliding up', async ({ page }) => {
+  test('scrolling down from the calendar starts the zoom-out without the calendar on screen sliding up or sideways', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
     await page.evaluate(() => window.scrollTo(0, 0));
     await settle(page, 200);
@@ -209,15 +209,31 @@ test.describe('the zoom-out', () => {
     await page.evaluate(() => window.scrollBy(0, 30));
     await settle(page, 200);
     expect(await progress(page, 'laptop'), 'zoom-out begun').toBeGreaterThan(0);
-    // What is on screen now is the device's copy; today's circle there has not slid up with the scroll.
+    // What is on screen now is the device's copy; today's circle there has not slid with the scroll.
     const circle = (await active(page)).locator('[data-today-circle]');
     const after = (await circle.boundingBox())!;
     expect(after.y, 'no slide up').toBeGreaterThan(before.y - 5);
+    // Shrinking toward the middle draws a circle left of center slightly right, never left.
+    expect(after.x, 'no slide left').toBeGreaterThan(before.x - 5);
     const onTop = await circle.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('section')?.id;
     });
     expect(onTop, 'the device’s calendar is what shows').toBe('laptop');
+  });
+
+  // @spec JOURNEY-LAPTOP-ZOOM-010
+  test('through the zoom-out the device’s screen stays centered on the visitor’s screen', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      const v = await viewport(page);
+      for (const p of [0.05, 0.2, 0.4, 0.55]) {
+        await at(page, p);
+        const r = await screenRect(page);
+        await expectNear(r.x + r.width / 2, v.w / 2, 2, `across at ${p} (${size.width})`);
+        await expectNear(r.y + r.height / 2, v.h / 2, 2, `up and down at ${p} (${size.width})`);
+      }
+    }
   });
 
   // @spec JOURNEY-LAPTOP-ZOOM-006
@@ -318,49 +334,52 @@ async function relative(page: Page) {
 
 test.describe('the resting layout', () => {
   // @spec JOURNEY-LAPTOP-LAYOUT-001
-  test('a laptop rests with its text on the right, the pair centered', async ({ page }) => {
-    for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 900, height: 700 }]) {
+  test('the resting device’s screen is centered on the visitor’s screen', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 900, height: 700 }, { width: 390, height: 844 }]) {
+      await open(page, { size });
+      await at(page, 1);
+      const r = await rect(page);
+      const v = await viewport(page);
+      await expectNear(r.x + r.width / 2, v.w / 2, v.w * 0.02, `across at ${size.width}`);
+      await expectNear(r.y + r.height / 2, v.h / 2, v.h * 0.02, `up and down at ${size.width}`);
+    }
+  });
+
+  // @spec JOURNEY-LAPTOP-LAYOUT-002
+  test('the text rests below the device, centered under it and on screen', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 900, height: 700 }, { width: 390, height: 844 }]) {
       await open(page, { size });
       await at(page, 1);
       const d = (await shown(page).boundingBox())!;
       const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
       const v = await viewport(page);
-      expect(t.x, `text right of the laptop at ${size.width}`).toBeGreaterThanOrEqual(d.x + d.width);
-      const left = Math.min(d.x, t.x);
-      const right = Math.max(d.x + d.width, t.x + t.width);
-      await expectNear((left + right) / 2, v.w / 2, v.w * 0.02, `pair centered at ${size.width}`);
-      expect(d.x + d.width / 2, 'laptop left of center').toBeLessThan(v.w / 2);
+      expect(t.y, `text below the device at ${size.width}`).toBeGreaterThanOrEqual(d.y + d.height);
+      await expectNear(t.x + t.width / 2, d.x + d.width / 2, v.w * 0.02, `centered under it at ${size.width}`);
+      expect(t.y + t.height, `on screen at ${size.width}`).toBeLessThanOrEqual(v.h);
     }
-  });
-
-  // @spec JOURNEY-LAPTOP-LAYOUT-002
-  test('a phone rests centered with its text above', async ({ page }) => {
-    await open(page, { size: { width: 390, height: 844 } });
-    await at(page, 1);
-    const d = (await shown(page).boundingBox())!;
-    const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
-    const v = await viewport(page);
-    await expectNear(d.x + d.width / 2, v.w / 2, 2, 'phone centered');
-    expect(t.y + t.height, 'text ends above the phone').toBeLessThanOrEqual(d.y);
-    expect(t.y, 'text on screen').toBeGreaterThanOrEqual(0);
   });
 });
 
 test.describe('the wire', () => {
   // @spec JOURNEY-LAPTOP-WIRE-001
-  test('the wire starts at the middle of the resting device’s bottom edge', async ({ page }) => {
+  test('the wire leaves the resting device’s right side, level with its screen’s middle, running right', async ({ page }) => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await open(page, { size });
       await at(page, 1);
-      const d = (await shown(page).boundingBox())!;
+      const r = await rect(page);
       const w = (await lap(page).locator('[data-wire]').boundingBox())!;
-      await expectNear(w.x + w.width / 2, d.x + d.width / 2, 2, `centered at ${size.width}`);
-      // No gap: the wire starts at or above the bottom of the device's drawn outline (the
-      // lowest drawn shape's geometry, which its stroke straddles).
-      const outlineBottom = await shown(page).evaluate((el) =>
-        Math.max(...[...el.querySelectorAll('svg path, svg rect')].map((n) => n.getBoundingClientRect().bottom)));
-      expect(w.y, `touches the outline at ${size.width}`).toBeLessThanOrEqual(outlineBottom);
-      expect(w.y, `starts at the bottom edge at ${size.width}`).toBeGreaterThan(outlineBottom - 12);
+      const v = await viewport(page);
+      expect(w.width, `horizontal at ${size.width}`).toBeGreaterThan(w.height);
+      await expectNear(w.y + w.height / 2, r.y + r.height / 2, 2, `level with the screen's middle at ${size.width}`);
+      // No gap: the wire starts at or left of the right of the device's drawn outline at the
+      // wire's height: a laptop's lid (its base is wider), or the phone's frame.
+      const outlineRight = await shown(page).evaluate((el) => {
+        const body = el.querySelector('.lid') ?? el;
+        return Math.max(...[...body.querySelectorAll('svg path, svg rect')].map((n) => n.getBoundingClientRect().right));
+      });
+      expect(w.x, `touches the outline at ${size.width}`).toBeLessThanOrEqual(outlineRight);
+      expect(w.x, `starts at the right side at ${size.width}`).toBeGreaterThan(outlineRight - 12);
+      await expectNear(w.x + w.width, v.w, 2, `runs to the stop's right edge at ${size.width}`);
     }
   });
 });

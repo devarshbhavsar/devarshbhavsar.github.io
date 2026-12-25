@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { passBothGates, stop, stopTop, progress, settle, expectNear, SCRUBBED } from '../helpers';
+import { passBothGates, stop, stopTop, stopMaxScroll, progress, settle, expectNear, SCRUBBED } from '../helpers';
 
 test.describe('stop kinds, full motion', () => {
   // @spec JOURNEY-FLOW-KIND-001
@@ -7,7 +7,7 @@ test.describe('stop kinds, full motion', () => {
     await passBothGates(page);
     for (const id of SCRUBBED) {
       const top = await stopTop(page, id);
-      const stretch = await stop(page, id).evaluate((el) => el.offsetHeight - window.innerHeight);
+      const stretch = (await stopMaxScroll(page, id)) - top;
 
       await page.evaluate((y) => window.scrollTo(0, y), top);
       await settle(page);
@@ -27,7 +27,7 @@ test.describe('stop kinds, full motion', () => {
   test('scrolling up within a scrubbed stop lowers its progress', async ({ page }) => {
     await passBothGates(page);
     const top = await stopTop(page, 'buckets');
-    const stretch = await stop(page, 'buckets').evaluate((el) => el.offsetHeight - window.innerHeight);
+    const stretch = (await stopMaxScroll(page, 'buckets')) - top;
 
     await page.evaluate((y) => window.scrollTo(0, y), top + stretch * 0.8);
     await settle(page);
@@ -45,8 +45,9 @@ test.describe('stop kinds, full motion', () => {
     for (const id of SCRUBBED) {
       const declared = Number(await stop(page, id).getAttribute('data-scroll-length'));
       expect(declared, `${id} declares a scroll length`).toBeGreaterThan(0);
-      const height = await stop(page, id).evaluate((el) => el.offsetHeight);
-      await expectNear(height, declared * viewportHeight, 2, `${id} height`);
+      // The stretch of scroll the stop takes: from its start to one screen past its end.
+      const height = (await stopMaxScroll(page, id)) - (await stopTop(page, id)) + viewportHeight;
+      await expectNear(height, declared * viewportHeight, 2, `${id} stretch`);
     }
   });
 

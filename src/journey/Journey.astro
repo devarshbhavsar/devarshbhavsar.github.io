@@ -11,7 +11,7 @@ import Airport from './stops/airport/Airport.astro';
 import Contact from './stops/contact/Contact.astro';
 import ContinuePill from './flow/ContinuePill.astro';
 ---
-<main class="journey">
+<main class="journey" data-strip>
   <Calendar />
   <Laptop />
   <Event />
@@ -21,6 +21,8 @@ import ContinuePill from './flow/ContinuePill.astro';
   <Airport />
   <Contact />
 </main>
+<!-- Full motion: as tall as every stop's stretch of scroll, so the page scrolls down while the journey runs sideways. -->
+<div data-journey-length aria-hidden="true"></div>
 <ContinuePill />
 
 <script>

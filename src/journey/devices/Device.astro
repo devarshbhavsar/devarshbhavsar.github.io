@@ -39,7 +39,7 @@ const screenAttrs = interactive ? {} : { inert: true, 'aria-hidden': 'true' };
 </div>
 
 <style is:global>
-  .devices { --screen-k: 0.42; --bezel: 0.85rem; }
+  .devices { --screen-k: var(--device-k, 0.42); --bezel: 0.85rem; }
   .device .screen {
     position: relative; overflow: hidden;
     width: calc(var(--screen-k) * 100vw);
