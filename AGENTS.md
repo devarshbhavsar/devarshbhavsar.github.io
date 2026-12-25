@@ -12,7 +12,8 @@
   2. **Stop 1: one design review.** The agent presents the whole change in one message: what the design and specs now say (plain summary, spec IDs added, changed or deleted), and a numbered list of every call that needs Devarsh's judgment. Every spec fork (a spec that admits more than one reading) is listed with the reading the agent chose and the alternative; none is buried or silently settled. Devarsh approves once, or answers by number.
   3. **Build pass, without stopping.** Failing tests first, then code, then coherence verification. The agent checks the visual and interaction result itself: Playwright screenshots at a wide and a phone size, read and judged by eye, at the moments the change affects; it fixes what it finds and re-checks. A fix that changes intended behavior goes back into the docs and specs first, and is reported at stop 2.
   4. **Stop 2: Devarsh tries it in the UI.** The agent leaves the site running locally (`npx astro build && npx astro preview --port 4322 --ignore-lock`), gives the address, says exactly what to try and what should happen, and lists the test results, what it checked visually (with screenshot paths), anything it could not check (such as real Safari), and anything that changed since stop 1. Devarsh's feedback starts a new pass from whichever phase it affects.
-  - Still asked about as they come up, outside the two stops: anything hard to undo, a new source file or folder (see above), and every commit (**ask before committing**).
+  - Still asked about as they come up, outside the two stops: anything hard to undo, and a new source file or folder (see above).
+  - **Commits need no asking.** The agent commits finished work on the current branch itself, with a clear message, once its checks pass (at least after each stop 2). Pushing is still asked.
 
 ## Linked-Intent Development (MANDATORY)
 
