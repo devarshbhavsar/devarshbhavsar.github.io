@@ -19,7 +19,7 @@ Three lenses from the HLD shape every child:
 
 ## Stops
 
-In journey order. The first stop is the landing page, about Devarsh. Each role in Devarsh's career then has one stop. The last stop shows Devarsh's personal LLM project, the Assistant, and is where the visitor reaches Devarsh.
+In journey order. The first stop is the landing page, about Devarsh. Each stop after it is one of Devarsh's major projects, in the order Devarsh built them. Every role in Devarsh's career has at least one, and a role may have more than one. The last stop shows Devarsh's personal LLM project, the Assistant, and is where the visitor reaches Devarsh.
 
 A single line, the wire, runs through the whole journey and connects every stop's main object. The visitor's data travels along it.
 
@@ -34,9 +34,10 @@ The sideways movement belongs to full motion. In reduced motion and without Java
 | 3 | Event | Philips Respironics intern: notification system | A bright red notification dot appears where the wire leaves the device and travels right along the wire, pausing halfway. |
 | 4 | Chat | Capital One intern: dealership live chat | The wire reaches a second device, a laptop or a phone (see *The devices* below), with a chat open, asking for the visitor's name, with Guest as the alternative. |
 | 5 | Buckets | Capital One Associate Software Engineer: S3 bulk-migration tool | The wire runs into an S3 bucket holding the visitor's data as files, and the files move across into a second bucket. |
-| 6 | Machine | Capital One Software Engineer: remediation engine | A processing pipeline machine scans and processes the visitor's data and masks their name. |
-| 7 | Airport | Capital One Senior Software Engineer: the Lounges team's check-in app system | A boarding pass issued to the visitor, with their name printed in its masked form (an alternating `XxXx…` pattern). |
-| 8 | Contact | Personal project: the Assistant, an LLM project in progress | A half-built transformer model with an "under construction" sign beside it. The visitor's masked name enters as tokens and stops at the unfinished layers, where the sign says the Assistant is under construction and the visitor can reach Devarsh on LinkedIn or by email. |
+| 6 | Lineage | Capital One Software Engineer: data lineage | The view pulls back from the wire just past the buckets, and the journey so far turns out to be a lineage map: each place the visitor's data has been is a node on the wire, and every node holding the visitor's name lights up red, tracing where the name has travelled. The view then zooms back into the wire just past the buckets, and the red highlights gather into one red dot there (see *The red dot* below). |
+| 7 | Machine | Capital One Senior Software Engineer: sensitive-data remediation | The red dot travels the wire into a processing machine, which takes it in, scans the visitor's data and masks their name. |
+| 8 | Airport | Capital One Senior Software Engineer: the Lounges team's check-in app system | A boarding pass issued to the visitor, with their name printed in its masked form (an alternating `XxXx…` pattern). |
+| 9 | Contact | Personal project: the Assistant, an LLM project in progress | A half-built transformer model with an "under construction" sign beside it. The visitor's masked name enters as tokens and stops at the unfinished layers, where the sign says the Assistant is under construction and the visitor can reach Devarsh on LinkedIn or by email. |
 
 ```mermaid
 flowchart LR
@@ -44,9 +45,10 @@ flowchart LR
   lap --> ev["3 Event<br/>red dot on the wire"]
   ev --> chat["4 Chat<br/>a second laptop or phone<br/>name, or Guest"]
   chat --> bk["5 Buckets<br/>files copied"]
-  bk --> mac["6 Machine<br/>scanned, name masked"]
-  mac --> ap["7 Airport<br/>boarding pass"]
-  ap --> con["8 Contact<br/>the Assistant, under construction<br/>LinkedIn + email"]
+  bk --> lin["6 Lineage<br/>where the name travelled"]
+  lin --> mac["7 Machine<br/>scanned, name masked"]
+  mac --> ap["8 Airport<br/>boarding pass"]
+  ap --> con["9 Contact<br/>the Assistant, under construction<br/>LinkedIn + email"]
 ```
 
 ## The devices
@@ -55,9 +57,13 @@ Stops 2 and 4 each show a device, and which device follows the shape of the visi
 
 They are two separate devices. The red dot leaves the first (stop 2), travels the wire, and arrives at the second (stop 4), where the chat is open. The second device looks visibly different from the first, so the visitor reads it as a new object rather than the same one again; how is owned by the visual design.
 
+## The red dot
+
+The red dot is the journey's one moving signal. At stop 3 it is a notification: it leaves the first device, travels the wire and goes into the chat device, where it turns out to be the chat's first message. At stop 6 it comes back as an alert: the red highlights on the lineage map, every place the visitor's name was found, gather into one red dot on the wire just past the buckets, and at stop 7 that dot travels the wire into the machine, carrying what lineage found to the remediation that fixes it. It is drawn the same both times, in the site's one accent color, so the visitor recognizes it as the thing that moves the story on.
+
 ## Each stop's main object
 
-Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the machine, the boarding pass, the transformer). A few words of short text sit below it, centered under it. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the role it represents. The chat stop is the one exception: the chat device's screen is the chat itself, so its popup control is a small ⓘ badge in the chat window on the device's screen rather than the whole device. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
+Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the lineage map, the machine, the boarding pass, the transformer). A few words of short text sit below it, centered under it. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the project it represents and the role it was built in. The chat stop is the one exception: the chat device's screen is the chat itself, so its popup control is a small ⓘ badge in the chat window on the device's screen rather than the whole device. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
 
 ## The visitor's data
 
@@ -93,9 +99,10 @@ How the visitor moves from stop to stop, how a stop learns it is active, and how
 | Event | `event/` | Stop 3. |
 | Chat | `chat/` | Stop 4. |
 | Buckets | `buckets/` | Stop 5. |
-| Machine | `machine/` | Stop 6. |
-| Airport | `airport/` | Stop 7. |
-| Contact | `contact/` | Stop 8. |
+| Lineage | `lineage/` | Stop 6. |
+| Machine | `machine/` | Stop 7. |
+| Airport | `airport/` | Stop 8. |
+| Contact | `contact/` | Stop 9. |
 
 ## Decisions & Alternatives
 
@@ -107,13 +114,17 @@ How the visitor moves from stop to stop, how a stop learns it is active, and how
 | The devices at stops 2 and 4 follow the screen's shape: laptops on wide screens, phones on tall ones; two separate devices. | Always a laptop at stop 2 and a phone at stop 4; one device for both stops, with the dot leaving and returning to it. | A visitor sees the calendar turn out to be on the kind of device in their hands, which makes the zoom-out a recognizable reveal on every screen. Two devices keep one main object per role and let the wire read as moving forward from one object to the next. |
 | After the calendar, the journey runs left to right, driven by scrolling down, on every screen shape; reduced motion and no-script stay an ordinary top-to-bottom page. | Running top to bottom, each stop rising from below; a page that itself scrolls sideways; sideways only on wide screens, with phones top to bottom. | Moving sideways along the wire reads as travelling from one system to the next, where moving down reads as scrolling a long page. Scrolling down stays the input because mouse wheels, trackpads and phones all scroll down naturally, while sideways page scrolling is awkward with a wheel. One direction on every screen shape keeps one layout per stop to build and check. The reduced-motion and no-script page stays top to bottom because an ordinary page is what those modes promise: find in page, links and screen readers work without special handling. |
 | Each stop's text sits below its main object. | To its right; above it. | The wire leaves each main object to the right, so text there would sit on the wire; below keeps the wire clear and reads after the picture. |
-| One stop per role, each built around one main object that opens that role's popup. Projects beyond each role's representative one have no stop. | A stop per notable project; a stop showing more than one role (for example the landing calendar also carrying the Dick's role). | A stop per project would make the journey long enough to lose visitors. How the other projects appear is open (see below). |
+| One stop per major project, each built around one main object that opens that project's popup; every role has at least one, and a role may have more. Smaller projects have no stop. | Exactly one stop per role; a stop for every notable project; a stop showing more than one role (for example the landing calendar also carrying the Dick's role). | A stop is a working picture of something built, so the unit is the project, not the job title, and a role with two major projects shows both. Keeping to major projects keeps the journey short enough not to lose visitors. How the smaller projects appear is open (see below). |
+| The Software Engineer stop shows lineage and the Senior stop after it shows remediation, joined by the red dot. | Remediation at the Software Engineer stop, with lineage left without a stop. | The order tells one story with the visitor's data: the buckets copy it, lineage finds every place the name has gone, and remediation masks it there. Lineage has to come first, because remediation needs to know where the data is. |
+| The lineage stop pulls the view back to show the journey so far as a lineage map, then zooms back into the wire. | A transit map of the stops; a passport stamped at each stop; a family tree of the name's copies. | The wire the visitor has followed is the data's lineage, so the map invents nothing and reads as a reveal, like the laptop's zoom-out. A transit map is further from data engineering, a passport is a playful but weaker fit, and a family tree is the stock lineage picture and reads as generic. |
+| Lineage hands over to remediation as the red dot: the map's highlights gather into one dot, which travels the wire into the machine. | Only zooming back in, with a small copy of the map on the machine showing each node cleared; the machine as the map's last node, with masking running back along the arrows. | The dot is already the journey's signal that something is on its way, so the visitor reads the handover without explanation, and "an alert raised, then fixed" is the remediation story. Placing the machine inside the map would make one long, busy stop and blur where lineage ends. |
 
 ## Open Questions & Future Decisions
 
-- **Projects without a stop.** The pipeline-health dashboard, the lineage validation UI, data retention, the OneStream analysis, the Senior role's sensitive-data remediation work (scanning library, self-scan pipeline, assessment agent) and the patent have no stop. They may appear as smaller elements along the path that the visitor passes without stopping; to be decided while designing the stops.
+- **Projects without a stop.** The pipeline-health dashboard, data retention, the OneStream analysis and the patent have no stop. They may appear as smaller elements along the path that the visitor passes without stopping; to be decided while designing the stops.
 - **Resume link.** The site links to Devarsh's resume (HLD Non-Goals). On laptop-sized screens it sits in the calendar stop's sidebar, with LinkedIn and email; where it sits on phones is open. What it points to is a placeholder until Devarsh provides it.
-- **Each stop's words and numbers** are chosen when that stop is designed, and recorded in the Content design.
+- **Each stop's words and numbers** are chosen when that stop is designed, and recorded in the Content design. The lineage stop's popup text waits on Devarsh describing the lineage work.
+- **How the lineage stop pulls the view back**: whether it draws its own small map of the journey or scales the real stops down, and which nodes the map shows, is settled when the lineage stop is designed.
 
 ## References
 

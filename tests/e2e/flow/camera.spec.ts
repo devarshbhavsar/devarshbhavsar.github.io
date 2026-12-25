@@ -14,7 +14,7 @@ async function catchY(page: Page, id: StopId) {
   return Math.ceil(top + (CATCH_AT[id] ?? 0) * (max - top));
 }
 /** Each stop's stretch as the stops declare it: scrubbed stops' scroll lengths, in screens. */
-const LENGTH: Record<StopId, number> = { calendar: 1, laptop: 2, event: 3, chat: 1, buckets: 2, machine: 2, airport: 2, contact: 1 };
+const LENGTH: Record<StopId, number> = { calendar: 1, laptop: 2, event: 3, chat: 1, buckets: 2, lineage: 2, machine: 2, airport: 2, contact: 1 };
 /** Stops whose stretch begins on the previous stop's screen. */
 const ON_PREVIOUS: StopId[] = ['laptop', 'event', 'chat'];
 
@@ -218,9 +218,9 @@ test.describe('the sideways camera', () => {
   test('find in page past the unanswered chat jumps on, and that gate stops holding the visitor', async ({ page }) => {
     await openJourney(page);
     await completeCalendar(page);
-    await page.evaluate(() => document.querySelector('#machine [data-floating-text]')!.scrollIntoView());
+    await page.evaluate(() => document.querySelector('#lineage [data-floating-text]')!.scrollIntoView());
     await settle(page);
-    await expectNear(await scrollY(page), await catchY(page, 'machine'), 2, 'at the machine stop');
+    await expectNear(await scrollY(page), await catchY(page, 'lineage'), 2, 'at the lineage stop');
     // Back to the chat stop, then on again: the chat no longer holds the visitor.
     await page.keyboard.press('ArrowLeft');
     await settle(page);

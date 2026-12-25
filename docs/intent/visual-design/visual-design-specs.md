@@ -6,15 +6,15 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 - [x] **VISUAL-COLOR-001**: The site shall define every color role (`background`, `ink`, `ink-muted`, `body`, `detail`, `shade`, `dark`, `screen`, `accent`, `highlight`, `signal`, `backdrop`, `chrome`, `surface`, `rule`, `teal`, `teal-tint`, `violet`) once, in a single tokens file, with the light values given in the design.
 - [x] **VISUAL-COLOR-002**: Every stop, drawing and component shall take its colors only from the color roles, with no color value written anywhere outside the tokens file.
-- [x] **VISUAL-COLOR-003**: The site shall use the `accent` role only on the calendar stop's circles around today's date (in the grid and in the sidebar's month view), the red notification dot, the visitor's data in transit, and the chat stop's flash around its name field and "Continue as Guest" button.
+- [x] **VISUAL-COLOR-003**: The site shall use the `accent` role only on the calendar stop's circles around today's date (in the grid and in the sidebar's month view), the red dot, the visitor's data in transit, and the chat stop's flash around its name field and "Continue as Guest" button.
 - [x] **VISUAL-COLOR-004**: The site shall use the `highlight` role only on the border marking a popup control, the outline around the calendar stop's "learn more", and the keyboard focus ring of every focusable element other than the chat stop's name field.
 - [x] **VISUAL-COLOR-005**: The site shall use the `signal` role only on the construction sign.
 - [x] **VISUAL-COLOR-006**: The site shall use the `violet` role only in the calendar app, and the `teal` and `teal-tint` roles only in the calendar app and the chat stop's chat app.
 
 ## Cartoon objects
 
-- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the event stop's red dot as an inline SVG whose fills and strokes use color roles.
-- [x] **VISUAL-DRAW-002**: Cartoon objects other than the event stop's red dot shall use flat fills only, with no gradients, patterns, filters or drop shadows.
+- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the red dot (the event stop's notification and the lineage stop's alert) as an inline SVG whose fills and strokes use color roles.
+- [x] **VISUAL-DRAW-002**: Cartoon objects other than the red dot (the event stop's notification and the lineage stop's alert) shall use flat fills only, with no gradients, patterns, filters or drop shadows.
 - [x] **VISUAL-DRAW-003**: While the page is in full-motion mode, the site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
 - [x] **VISUAL-DRAW-004**: The site shall draw the wire 6 pixels wide.
 - [x] **VISUAL-DRAW-005**: While the page is in reduced-motion mode or the no-script presentation, the site shall draw the wire in the `ink` role across each stop after the calendar stop, through the stop's main object, from the stop's left edge, or at the laptop stop from its main object, to its right edge, or at the contact stop to its main object.

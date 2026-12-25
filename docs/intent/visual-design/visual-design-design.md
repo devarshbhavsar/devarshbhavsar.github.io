@@ -23,7 +23,7 @@ Every cartoon object follows these rules:
 | Rule | What it means |
 |---|---|
 | **Outline** | One even line weight around every shape and inner part, in the ink color, with rounded joins and corners. Inner details (keys, slots, seams) use the same line, thinner. |
-| **Fill** | Flat color only, from the palette below. No gradients, textures, glows or drop shadows. The one exception is the red notification dot of the event stop (see *The red dot* below). |
+| **Fill** | Flat color only, from the palette below. No gradients, textures, glows or drop shadows. The one exception is the red dot (see *The red dot* below). |
 | **Shade** | At most one darker tone for faces turned away from the viewer (a laptop's edge, a bucket's side). |
 | **Angle** | A three-quarter view, slightly from above, consistent across objects so they sit on the same imaginary table. |
 | **Detail** | Enough to recognize the real thing at a glance (a laptop's individual keys and ports, a bucket's rim and band), and no more. |
@@ -101,7 +101,7 @@ The app shows no controls that do nothing: there are no look-alike "today", arro
 
 ### The red dot
 
-The event stop's notification dot is a light, not a drawn object: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
+The red dot (`../journey/journey-design.md § The red dot`), the event stop's notification and the alert the lineage stop hands to the machine, is a light, not a drawn object, and looks the same at both stops: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
 
 Every other object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
 

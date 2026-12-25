@@ -19,7 +19,7 @@ Every stop is one of two kinds. The journey overview lists the stops in order.
 
 | Kind | Stops | Behavior |
 |---|---|---|
-| **Scrubbed** | Laptop, Event, Buckets, Machine, Airport | Occupies a stretch of scroll. The stop's scene is driven by a progress value from 0 (the visitor has just reached the stop) to 1 (the visitor has scrolled through it), set from the scroll position. Scrolling up lowers the value and the scene plays backward. |
+| **Scrubbed** | Laptop, Event, Buckets, Lineage, Machine, Airport | Occupies a stretch of scroll. The stop's scene is driven by a progress value from 0 (the visitor has just reached the stop) to 1 (the visitor has scrolled through it), set from the scroll position. Scrolling up lowers the value and the scene plays backward. |
 | **Hold** | Calendar, Chat, Contact | The journey stops here. The scene waits and plays its own interaction at its own pace rather than following the scroll. |
 
 What a scrubbed stop exposes to flow: a way to render its scene at any progress value, and how much scroll its stretch should take. A scrubbed scene may hold still over part of its stretch (the laptop resting after the zoom-out, the red dot pausing halfway along the wire); that pause is part of the scene's drawing at those progress values, not a hold point, so scrolling continues through it freely. A scrubbed stop may also have its stretch begin on the previous stop's screen rather than one screen below it, so the previous stop's picture never slides away before the scene changes it (the laptop stop begins on the calendar's screen, the event stop on the laptop's).

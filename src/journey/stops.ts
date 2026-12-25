@@ -1,7 +1,7 @@
 // The journey's stops in order, and the two gate settings.
 // Design: docs/intent/journey/journey-design.md § Stops; flow-design.md § Hold points and gates
 
-export type StopId = 'calendar' | 'laptop' | 'event' | 'chat' | 'buckets' | 'machine' | 'airport' | 'contact';
+export type StopId = 'calendar' | 'laptop' | 'event' | 'chat' | 'buckets' | 'lineage' | 'machine' | 'airport' | 'contact';
 export type StopKind = 'scrubbed' | 'hold';
 export type GateId = 'calendar' | 'chat';
 export type GateSetting = 'required' | 'scroll-past';
@@ -50,6 +50,7 @@ export const stops: readonly StopDef[] = [
   // Starts on the event stop's last screen, so the view pans on along the wire into the chat.
   { id: 'chat', kind: 'hold', startsOnPrevious: true },
   { id: 'buckets', kind: 'scrubbed', scrollLength: 2 },
+  { id: 'lineage', kind: 'scrubbed', scrollLength: 2 },
   { id: 'machine', kind: 'scrubbed', scrollLength: 2 },
   { id: 'airport', kind: 'scrubbed', scrollLength: 2 },
   { id: 'contact', kind: 'hold' },

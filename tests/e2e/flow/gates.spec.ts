@@ -126,7 +126,7 @@ test.describe('ways through that stay open', () => {
   // @spec JOURNEY-FLOW-GATE-004
   test('content past an uncompleted gate stays readable by screen readers', async ({ page }) => {
     await openJourney(page);
-    for (const id of ['laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'] as const) {
+    for (const id of ['laptop', 'event', 'chat', 'buckets', 'lineage', 'machine', 'airport', 'contact'] as const) {
       const section = stop(page, id);
       const hiddenFromAT = await section.evaluate((el) => !!el.closest('[aria-hidden="true"], [inert]'));
       expect(hiddenFromAT, `${id} hidden from assistive tech`).toBe(false);
@@ -318,6 +318,7 @@ test.describe('completing gates', () => {
       const y = await settle(page, 400);
       await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest('section')?.dataset.stop))
         .toBe('buckets');
+      expect(await stop(page, 'buckets').evaluate((el) => getComputedStyle(el).outlineStyle), 'no focus ring on the section').toBe('none');
       await page.waitForTimeout(300);
       await expectNear(await scrollY(page), y, 1, `focus does not scroll${reduced ? ' in reduced motion' : ''}`);
     }

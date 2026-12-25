@@ -119,3 +119,7 @@ html:has([data-popup]:popover-open) { overflow: hidden; }
 .placeholder-stage > .scene { display: contents; }
 .placeholder-stage > .scene > :first-child { grid-row: 2; }
 .placeholder-stage > .scene > [data-floating-text] { grid-row: 3; align-self: start; text-align: center; }
+
+/* A stop's section takes keyboard focus only when flow moves the visitor there (after the chat);
+   it is not a control, so it shows no focus ring. */
+section[data-stop][tabindex='-1']:focus { outline: none; }

@@ -63,11 +63,17 @@
       "role": "Capital One · Associate Software Engineer",
       "details": "Placeholder details: S3 bulk-migration tool."
     },
+    "lineage": {
+      "label": "Lineage",
+      "line": "Placeholder line for the lineage stop.",
+      "role": "Capital One · Software Engineer",
+      "details": "Placeholder details: data lineage."
+    },
     "machine": {
       "label": "Machine",
       "line": "Placeholder line for the machine stop.",
-      "role": "Capital One · Software Engineer",
-      "details": "Placeholder details: remediation engine."
+      "role": "Capital One · Senior Software Engineer",
+      "details": "Placeholder details: sensitive-data remediation."
     },
     "airport": {
       "label": "Airport",

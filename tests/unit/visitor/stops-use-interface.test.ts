@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const stopsDir = join(process.cwd(), 'src/journey/stops');
-const STOPS = ['calendar', 'laptop', 'event', 'chat', 'buckets', 'machine', 'airport', 'contact'];
+const STOPS = ['calendar', 'laptop', 'event', 'chat', 'buckets', 'lineage', 'machine', 'airport', 'contact'];
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
