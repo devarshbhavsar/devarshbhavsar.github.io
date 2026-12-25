@@ -7,6 +7,12 @@
 ## Working agreements
 
 - **Propose website file structure as it is created.** When adding the site's source files (Astro components and pages, TypeScript/JavaScript, CSS, data files) or their folders, propose how they are organized (by section, stop, animation, and so on) and get Devarsh's agreement before laying them down. The LID docs under `docs/` are organized by the agent following LID's conventions and need no proposal. The HLD tenet *Static today, structured to grow a backend* is the lean that proposal follows.
+- **Two stops per change: design, then the UI.** Devarsh has chosen a consolidated cadence in place of a stop at every LID phase:
+  1. **Design pass, without stopping.** The agent walks HLD check → LLD → EARS → edge audit on its own. It drafts and revises the docs and specs, runs the LLD probe, the consistency check and the divergence probe, and settles what it can with its own judgment.
+  2. **Stop 1: one design review.** The agent presents the whole change in one message: what the design and specs now say (plain summary, spec IDs added, changed or deleted), and a numbered list of every call that needs Devarsh's judgment. Every spec fork (a spec that admits more than one reading) is listed with the reading the agent chose and the alternative; none is buried or silently settled. Devarsh approves once, or answers by number.
+  3. **Build pass, without stopping.** Failing tests first, then code, then coherence verification. The agent checks the visual and interaction result itself: Playwright screenshots at a wide and a phone size, read and judged by eye, at the moments the change affects; it fixes what it finds and re-checks. A fix that changes intended behavior goes back into the docs and specs first, and is reported at stop 2.
+  4. **Stop 2: Devarsh tries it in the UI.** The agent leaves the site running locally (`npx astro build && npx astro preview --port 4322 --ignore-lock`), gives the address, says exactly what to try and what should happen, and lists the test results, what it checked visually (with screenshot paths), anything it could not check (such as real Safari), and anything that changed since stop 1. Devarsh's feedback starts a new pass from whichever phase it affects.
+  - Still asked about as they come up, outside the two stops: anything hard to undo, a new source file or folder (see above), and every commit (**ask before committing**).
 
 ## Linked-Intent Development (MANDATORY)
 
