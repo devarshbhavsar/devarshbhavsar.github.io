@@ -11,7 +11,7 @@ import { BUCKET, FILE, FILES, LINES, PAIR, fileX } from './scene';
 const text = content.stops.buckets;
 const popupId = 'popup-buckets';
 
-// One bucket, in its own units: the rim's middle at (75, 0), the bottom's at (75, 170).
+// One bucket, a pail, in its own units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y).
 const { W, RIM_RY, BOTTOM_Y, BOTTOM_RX, BOTTOM_RY } = BUCKET;
 const inset = W / 2 - BOTTOM_RX;
 const xAt = (y: number) => (inset * y) / BOTTOM_Y; // the left wall's x at height y
@@ -23,9 +23,16 @@ const frontAt = (x: number) =>
 const front = frontAt(0);
 // The face turned away: a strip down the right wall.
 const shade = `M${W},0 A${W / 2},${RIM_RY} 0 0 1 ${W - 26},${RIM_RY * 0.84} L${W - inset - 22},${BOTTOM_Y + BOTTOM_RY * 0.85} A${BOTTOM_RX},${BOTTOM_RY} 0 0 0 ${W - inset},${BOTTOM_Y} Z`;
-// The band around the middle.
-const b0 = 74, b1 = 96;
-const band = `M${xAt(b0)},${b0} Q${W / 2},${b0 + 2 * RIM_RY * 0.9} ${W - xAt(b0)},${b0} L${W - xAt(b1)},${b1} Q${W / 2},${b1 + 2 * RIM_RY * 0.9} ${xAt(b1)},${b1} Z`;
+// The handle: a stud on the front, a little right of the middle and a third of the way down, and an
+// arm sweeping down and out past the right wall, its rounded end curving back behind the wall.
+const stud = { x: W * 0.56, y: BOTTOM_Y * 0.33 };
+const tipY = BOTTOM_Y * 0.56, backY = BOTTOM_Y * 0.42;
+const tipX = W - xAt(tipY) + 18;
+const handle = `M${stud.x},${stud.y} Q${W * 0.84},${tipY + 2} ${tipX},${tipY} Q${tipX + 13},${tipY - 4} ${tipX + 4},${backY} Q${tipX - 3},${backY - 5} ${W - xAt(backY) - 1},${backY - 2}`;
+// The drawing's box: tall enough above the rim for the standing files, with as much below the
+// base, so the buckets stay centered in it and the border around the pair takes in the files.
+const MID = (BOTTOM_Y + BOTTOM_RY - RIM_RY) / 2;
+const HALF = MID + 66;
 
 // A file: a sheet with its top right corner folded, and three strokes standing for lines of text.
 const { W: FW, H: FH, FOLD } = FILE;
@@ -42,7 +49,7 @@ const buckets = [
     <svg class="wire buckets-wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <button type="button" class="buckets-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
       <span class="buckets-object" data-main-object>
-        <svg data-pair viewBox={`0 ${-RIM_RY} ${PAIR.W} ${BOTTOM_Y + BOTTOM_RY + RIM_RY}`} overflow="visible" aria-hidden="true">
+        <svg data-pair viewBox={`0 ${MID - HALF} ${PAIR.W} ${2 * HALF}`} overflow="visible" aria-hidden="true">
           <defs>
             <!-- Everywhere but the buckets' fronts: a large box with the two fronts cut out of it. -->
             <clipPath id="buckets-fronts">
@@ -66,8 +73,9 @@ const buckets = [
               <g data-bucket-front>
                 <path class="bk-body" d={front} />
                 <path class="bk-shade" d={shade} />
-                <path class="bk-shade" d={band} />
                 <path class="bk-rim" d={`M0,0 A${W / 2},${RIM_RY} 0 0 0 ${W},0`} />
+                <path class="bk-handle" data-handle d={handle} />
+                <circle class="bk-stud" data-stud cx={stud.x} cy={stud.y} r="6" />
               </g>
             </g>
           ))}
@@ -99,7 +107,7 @@ const buckets = [
   .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
   @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
-  .buckets-stage { --pair-h: calc(var(--pair-w) * 202 / 525); }
+  .buckets-stage { --pair-h: calc(var(--pair-w) * 242 / 525); }
 
   /* (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
   .stage.buckets-stage > .buckets-control {
@@ -112,6 +120,8 @@ const buckets = [
   .bk-body { fill: var(--body); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
   .bk-shade { fill: var(--shade); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
   .bk-opening { fill: var(--dark); stroke: var(--ink); stroke-width: 3; }
+  .bk-handle { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .bk-stud { fill: var(--body); stroke: var(--ink); stroke-width: 3.5; }
   .bk-rim { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
   .bk-sheet { fill: var(--surface); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
   .bk-line { stroke: var(--ink-muted); stroke-width: 3.5; stroke-linecap: round; }

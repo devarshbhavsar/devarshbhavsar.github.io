@@ -3,8 +3,11 @@
 // Design: docs/intent/journey/buckets/buckets-design.md § The copy
 import type { StopScene } from '../../scene';
 
-/** One bucket, in drawing units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y). */
-export const BUCKET = { W: 150, RIM_RY: 18, BOTTOM_Y: 170, BOTTOM_RX: 60, BOTTOM_RY: 14 };
+/**
+ * One bucket, a pail, in drawing units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y).
+ * From the top of the rim to the bottom of the base it is as tall as it is wide.
+ */
+export const BUCKET = { W: 150, RIM_RY: 20, BOTTOM_Y: 116, BOTTOM_RX: 57, BOTTOM_RY: 14 };
 /** The pair: the buckets stand one and a half buckets' width apart; the second's right side is at W. */
 export const PAIR = { W: 2 * BUCKET.W + 1.5 * BUCKET.W };
 /** A file: a sheet with a folded corner. */
@@ -27,18 +30,17 @@ const LEAN = 20;
 const START_GAP = 450;
 const FLIGHT = 1500;
 const SQUASH = 250;
-const HOLD = 1000;
-const FADE = 400;
 const PAUSE = 600;
 const LAST_LAND = (FILES.length - 1) * START_GAP + FLIGHT;
-const FADE_START = LAST_LAND + HOLD;
-const ROUND = FADE_START + FADE + PAUSE;
+const ROUND = LAST_LAND + PAUSE;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 let section: HTMLElement | null = null;
 let copies: SVGGElement[] = [];
 let landed: SVGGElement[] = [];
+/** Which files have arrived in the second bucket: once there, a file stays for the life of the page. */
+const arrived = FILES.map(() => false);
 let frame: number | null = null;
 let roundStart = 0;
 
@@ -57,23 +59,24 @@ const lean = (el: SVGGElement, x: number, y: number, deg: number) => {
 /** Draw the round at `t` milliseconds from its start. */
 // @spec JOURNEY-BUCKETS-COPY-002, JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-004, JOURNEY-BUCKETS-COPY-005, JOURNEY-BUCKETS-COPY-006, JOURNEY-BUCKETS-COPY-008, JOURNEY-BUCKETS-COPY-011
 function draw(t: number) {
-  const fade = t < FADE_START ? 1 : Math.max(0, 1 - (t - FADE_START) / FADE);
   FILES.forEach((f, i) => {
     const u = (t - i * START_GAP) / FLIGHT;
     const copy = copies[i], file = landed[i];
+    // The second bucket is empty only until each file first arrives; a copy then lands on its twin.
+    file.style.opacity = arrived[i] ? '1' : '0';
     if (u < 0) {
       copy.dataset.state = 'waiting';
-      file.style.opacity = '0';
       place(file, fileX(i), f.top);
     } else if (u < 1) {
       const s = easeInOut(u);
       copy.dataset.state = 'flying';
       // Leaning most a little past the top of the arc, upright as it leaves and lands.
       lean(copy, fileX(i) + ACROSS * s, f.top - 4 * ARC * s * (1 - s), LEAN * Math.sin(Math.PI * Math.pow(u, 1.3)));
-      file.style.opacity = '0';
+      place(file, fileX(i), f.top);
     } else {
       copy.dataset.state = 'landed';
-      file.style.opacity = String(fade);
+      arrived[i] = true;
+      file.style.opacity = '1';
       const v = Math.min(1, (t - i * START_GAP - FLIGHT) / SQUASH);
       const k = Math.sin(Math.PI * v);
       place(file, fileX(i), f.top, 1 + 0.08 * k, 1 - 0.12 * k);
@@ -119,9 +122,14 @@ export const scene: StopScene = {
     copies = [...el.querySelectorAll<SVGGElement>('[data-copy]')];
     landed = [...el.querySelectorAll<SVGGElement>('[data-file][data-in="second"]')];
     draw(0);
+    // Start once the stage is half in view and stop once none of it shows. A stage only touching
+    // the screen's edge, as this one does while the chat stop rests, counts as off screen.
     new IntersectionObserver((entries) => {
-      for (const e of entries) (e.isIntersecting ? start : stop)();
-    }).observe(el);
+      for (const e of entries) {
+        if (e.intersectionRatio >= 0.5) start();
+        else if (e.intersectionRatio === 0) stop();
+      }
+    }, { threshold: [0, 0.5] }).observe(el);
   },
   render() {},
 };

@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop } from '../helpers';
+import { openJourney, completeCalendar, completeChat, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -9,6 +9,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-bucket-front]                  a bucket's front, which hides the lower part of its files
  *   [data-file][data-in="first|second"]  a file standing in a bucket; data-index 0..2, left to right
  *   [data-line]                          a stroke standing for a line of text on a file; three, top to bottom
+ *   [data-handle], [data-stud]           a bucket's handle and the stud it pivots on
  *   [data-copy]                          a file in flight; data-index 0..2, data-state waiting|flying|landed
  *   section[data-round]                  counts the rounds of the copy started so far
  */
@@ -100,6 +101,15 @@ test.describe('the picture', () => {
     const shapes = await bucket(page, 'first').evaluate(own);
     const shapes2 = await bucket(page, 'second').evaluate(own);
     expect(shapes2, 'the same drawing').toEqual(shapes);
+    // A pail: a handle on a stud on the front, its arm reaching out past the right wall.
+    for (const which of ['first', 'second'] as const) {
+      await expect(bucket(page, which).locator('[data-stud]')).toHaveCount(1);
+      const handle = await box(bucket(page, which).locator('[data-handle]'));
+      const body = await box(bucket(page, which).locator('[data-bucket-outline]'));
+      const stud = await box(bucket(page, which).locator('[data-stud]'));
+      expect(cx(stud) > body.x && cx(stud) < body.x + body.width, `${which}: the stud on the front`).toBe(true);
+      expect(handle.x + handle.width, `${which}: the handle reaches past the right wall`).toBeGreaterThan(body.x + body.width + 2);
+    }
     const allowed = await Promise.all(['body', 'shade', 'dark', 'ink'].map((t) => tokenRgb(page, t)));
     for (const which of ['first', 'second'] as const) {
       expect(await bucket(page, which).locator('text').count(), 'no text').toBe(0);
@@ -110,7 +120,7 @@ test.describe('the picture', () => {
   });
 
   // @spec JOURNEY-BUCKETS-DRAW-002, JOURNEY-BUCKETS-DRAW-003, JOURNEY-BUCKETS-DRAW-004, JOURNEY-BUCKETS-DRAW-005, JOURNEY-BUCKETS-DRAW-006
-  test('the pair sits centered on the wire, sized to the screen, each bucket taller than wide', async ({ page }) => {
+  test('the pair sits centered on the wire, sized to the screen, each bucket about as tall as wide', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       const p = await box(pair(page));
@@ -126,7 +136,8 @@ test.describe('the picture', () => {
       for (const which of ['first', 'second'] as const) {
         const body = await box(bucket(page, which).locator('[data-bucket-outline]'));
         await expectNear(cy(body), size.height / 2, 2, `${which} bucket on the wire at ${size.width}`);
-        expect(body.height, `${which} bucket taller than wide`).toBeGreaterThan(body.width);
+        expect(body.height / body.width, `${which} bucket about as tall as wide`).toBeGreaterThanOrEqual(0.9);
+        expect(body.height / body.width).toBeLessThanOrEqual(1.1);
       }
     }
   });
@@ -226,24 +237,45 @@ test.describe('the files', () => {
 
 test.describe('the copy', () => {
   // @spec JOURNEY-BUCKETS-COPY-001
-  test('rounds repeat every 4 to 5 seconds while the stop is on screen', async ({ page }) => {
+  test('rounds repeat every 2.5 to 3.5 seconds while the stop is on screen', async ({ page }) => {
     await open(page);
     const t0 = await nextRound(page);
     const t1 = await nextRound(page);
     const t2 = await nextRound(page);
     for (const gap of [(t1 - t0) / 1000, (t2 - t1) / 1000]) {
-      expect(gap).toBeGreaterThanOrEqual(3.9);
-      expect(gap).toBeLessThanOrEqual(5.1);
+      expect(gap).toBeGreaterThanOrEqual(2.4);
+      expect(gap).toBeLessThanOrEqual(3.6);
     }
   });
 
-  // @spec JOURNEY-BUCKETS-COPY-002, JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-005, JOURNEY-BUCKETS-COPY-006
-  test('one round: each file is copied in turn over an arc, eased, then the copies show, then fade', async ({ page }) => {
+  // @spec JOURNEY-BUCKETS-COPY-002
+  test('the first time the copy plays, the second bucket starts empty and fills as copies land', async ({ page }) => {
+    await page.setViewportSize(WIDE);
+    await openJourney(page);
+    await completeCalendar(page);
+    await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, 'chat'));
+    await settle(page);
+    // Note the second bucket the moment the first round starts.
+    await page.evaluate(() => {
+      const section = document.querySelector<HTMLElement>('section[data-stop="buckets"]')!;
+      const w = window as unknown as { firstRound?: number[] };
+      new MutationObserver((_, o) => {
+        o.disconnect();
+        w.firstRound = [...section.querySelectorAll('[data-file][data-in="second"]')].map((f) => parseFloat(getComputedStyle(f).opacity));
+      }).observe(section, { attributes: true, attributeFilter: ['data-round'] });
+    });
+    await completeChat(page);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { firstRound?: number[] }).firstRound)).toEqual([0, 0, 0]);
+    expect(await files(page, 'first').evaluateAll((fs) => fs.map((f) => parseFloat(getComputedStyle(f).opacity)))).toEqual([1, 1, 1]);
+    await nextRound(page);
+    expect(await files(page, 'second').evaluateAll((fs) => fs.map((f) => parseFloat(getComputedStyle(f).opacity))), 'filled').toEqual([1, 1, 1]);
+  });
+
+  // @spec JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-006
+  test('one round: each file is copied in turn over an arc, eased', async ({ page }) => {
     await open(page);
     await nextRound(page);
-    const frames = await recordRound(page, 4300);
-    const first = frames[0];
-    expect(first.second.every((s) => s.opacity < 0.05), 'the second bucket starts empty').toBe(true);
+    const frames = await recordRound(page, 2800);
     const firstFiles = await Promise.all([0, 1, 2].map((i) => box(files(page, 'first').nth(i).locator('[data-sheet]'))));
     const secondFiles = await Promise.all([0, 1, 2].map((i) => box(files(page, 'second').nth(i).locator('[data-sheet]'))));
     const rim = Math.min(
@@ -282,14 +314,20 @@ test.describe('the copy', () => {
       expect(gap / 1000, 'copies start 0.35 to 0.55 s apart, left to right').toBeGreaterThanOrEqual(0.33);
       expect(gap / 1000).toBeLessThanOrEqual(0.57);
     }
-    // All shown, then faded together.
-    const allIn = Math.max(...lands);
-    const fadeStart = frames.find((f) => f.t > allIn && f.second.some((s) => s.opacity < 0.98))!.t;
-    const fadeEnd = frames.find((f) => f.t > fadeStart && f.second.every((s) => s.opacity < 0.02))!.t;
-    expect((fadeStart - allIn) / 1000, 'all three show for about a second').toBeGreaterThanOrEqual(0.75);
-    expect((fadeStart - allIn) / 1000).toBeLessThanOrEqual(1.25);
-    expect((fadeEnd - fadeStart) / 1000, 'the copies fade out').toBeGreaterThanOrEqual(0.25);
-    expect((fadeEnd - fadeStart) / 1000).toBeLessThanOrEqual(0.55);
+  });
+
+  // @spec JOURNEY-BUCKETS-COPY-005
+  test('a file that has landed in the second bucket never disappears', async ({ page }) => {
+    await open(page);
+    await nextRound(page); // the first round is done: the second bucket is full
+    const frames = await recordRound(page, 6500);
+    for (const f of frames) expect(f.second.every((s) => s.opacity > 0.99), `all shown at ${Math.round(f.t)} ms`).toBe(true);
+    expect(new Set(frames.map((f) => f.round)).size, 'across rounds').toBeGreaterThan(1);
+    // Still there after leaving and coming back.
+    await goToStop(page, 'machine');
+    await goToStop(page, 'buckets');
+    const back = await recordRound(page, 1500);
+    for (const f of back) expect(f.second.every((s) => s.opacity > 0.99), 'still shown on coming back').toBe(true);
   });
 
   // @spec JOURNEY-BUCKETS-COPY-011
@@ -361,7 +399,8 @@ test.describe('the copy', () => {
     await goToStop(page, 'buckets');
     await expect.poll(async () => Number(await buckets(page).getAttribute('data-round'))).toBe(n + 1);
     const frames = await recordRound(page, 300);
-    expect(frames[0].second.every((s) => s.opacity < 0.05), 'from the beginning: the second bucket empty').toBe(true);
+    // From the beginning: the first copy has at most just left, the others are still waiting.
+    expect(frames[0].copies.slice(1).every((c) => c.state === 'waiting'), 'from the beginning').toBe(true);
   });
 
   // @spec JOURNEY-BUCKETS-COPY-010

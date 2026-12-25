@@ -4,12 +4,12 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 
 ## The picture
 
-- [x] **JOURNEY-BUCKETS-DRAW-001**: The buckets stop shall draw two buckets of the same drawing side by side, each an open-topped tapered cylinder with a rim and a band, in the `body`, `shade`, `dark` and `ink` roles, with no text or logo on them.
+- [x] **JOURNEY-BUCKETS-DRAW-001**: The buckets stop shall draw two buckets of the same drawing side by side, each a pail with an open rim, walls tapering to a narrower bottom, and a handle pivoting on a stud on its front whose arm reaches out past the bucket's right wall, in the `body`, `shade`, `dark` and `ink` roles, with no text or logo on them.
 - [x] **JOURNEY-BUCKETS-DRAW-002**: The buckets stop shall center the pair horizontally on the screen, within 2 pixels.
 - [x] **JOURNEY-BUCKETS-DRAW-003**: The buckets stop shall center each bucket vertically on the wire's line, within 2 pixels.
 - [x] **JOURNEY-BUCKETS-DRAW-004**: While the screen is at least as wide as it is tall, the buckets stop shall make the pair between 45% and 55% of the screen's width.
 - [x] **JOURNEY-BUCKETS-DRAW-005**: While the screen is taller than it is wide, the buckets stop shall make the pair between 65% and 75% of the screen's width.
-- [x] **JOURNEY-BUCKETS-DRAW-006**: The buckets stop shall draw each bucket taller than it is wide.
+- [x] **JOURNEY-BUCKETS-DRAW-006**: The buckets stop shall draw each bucket's body, from the top of its rim to the bottom of its base and not counting the handle, between 0.9 and 1.1 times as tall as it is wide.
 - [x] **JOURNEY-BUCKETS-DRAW-007**: The buckets stop shall leave a gap between the two buckets of between 1.25 and 1.75 times a bucket's width.
 
 ## The wire
@@ -25,11 +25,11 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 
 ## The copy
 
-- [x] **JOURNEY-BUCKETS-COPY-001**: While the page is in full-motion mode and the buckets stop's stage is on screen, the buckets stop shall repeat rounds of the copy, each round lasting between 4 and 5 seconds.
-- [x] **JOURNEY-BUCKETS-COPY-002**: At the start of each round, the buckets stop shall show all three files in the first bucket and none in the second.
+- [x] **JOURNEY-BUCKETS-COPY-001**: While the page is in full-motion mode and the buckets stop's stage is on screen, the buckets stop shall repeat rounds of the copy, each round lasting between 2.5 and 3.5 seconds.
+- [x] **JOURNEY-BUCKETS-COPY-002**: When the copy first starts after the page loads, the buckets stop shall show all three files in the first bucket and none in the second.
 - [x] **JOURNEY-BUCKETS-COPY-003**: During each round, the buckets stop shall move a copy of each file in turn, left to right, starting between 0.35 and 0.55 seconds apart, from the file's place in the first bucket to the same place in the second bucket over an arc whose top is above both buckets' rims, each flight lasting between 1.3 and 1.7 seconds.
 - [x] **JOURNEY-BUCKETS-COPY-004**: While a copy is moving, the buckets stop shall keep the original of that file in its place in the first bucket.
-- [x] **JOURNEY-BUCKETS-COPY-005**: Once all three copies have landed in a round, the buckets stop shall show all three files in both buckets for between 0.8 and 1.2 seconds, then fade the copies in the second bucket out over between 0.3 and 0.5 seconds before the next round starts.
+- [x] **JOURNEY-BUCKETS-COPY-005**: Once a copy has landed in the second bucket, the buckets stop shall keep that file shown, fully opaque, in its place in the second bucket for as long as the page is open, including across later rounds and after the stage leaves and comes back on screen.
 - [x] **JOURNEY-BUCKETS-COPY-006**: The buckets stop shall ease each copy's flight, so that over the first 5% and the last 5% of the flight's time the copy moves less than a quarter of how far it moves over the middle 5%.
 - [x] **JOURNEY-BUCKETS-COPY-007**: While a copy is moving, the buckets stop shall draw it in front of both buckets.
 - [x] **JOURNEY-BUCKETS-COPY-008**: When a copy lands in the second bucket, the buckets stop shall squash it slightly and settle it back to its normal shape.
