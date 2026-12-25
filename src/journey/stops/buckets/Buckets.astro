@@ -1,6 +1,132 @@
 ---
-// Stop: buckets. Placeholder until this stop is designed (docs/intent/journey/buckets/).
-import PlaceholderStop from '../../PlaceholderStop.astro';
+// Stop 5: two buckets on the wire, and copies of the visitor's files flying from the first to
+// the second, round after round.
+// Design: docs/intent/journey/buckets/buckets-design.md
+// @spec JOURNEY-BUCKETS-DRAW-001, JOURNEY-BUCKETS-DRAW-002, JOURNEY-BUCKETS-DRAW-003, JOURNEY-BUCKETS-DRAW-004, JOURNEY-BUCKETS-DRAW-005, JOURNEY-BUCKETS-DRAW-006, JOURNEY-BUCKETS-WIRE-001, JOURNEY-BUCKETS-WIRE-002, JOURNEY-BUCKETS-FILE-001, JOURNEY-BUCKETS-FILE-002, JOURNEY-BUCKETS-FILE-003, JOURNEY-BUCKETS-COPY-007, JOURNEY-BUCKETS-POPUP-001, JOURNEY-BUCKETS-POPUP-002, JOURNEY-BUCKETS-TEXT-001, JOURNEY-BUCKETS-TEXT-002, JOURNEY-BUCKETS-MODE-001
+import StopSection from '../../StopSection.astro';
+import Popup from '../../flow/Popup.astro';
+import content from '../../../content/stops.json';
+import { BUCKET, FILE, FILES, PAIR, fileX } from './scene';
+
+const text = content.stops.buckets;
+const popupId = 'popup-buckets';
+
+// One bucket, in its own units: the rim's middle at (75, 0), the bottom's at (75, 170).
+const { W, RIM_RY, BOTTOM_Y, BOTTOM_RX, BOTTOM_RY } = BUCKET;
+const inset = W / 2 - BOTTOM_RX;
+const xAt = (y: number) => (inset * y) / BOTTOM_Y; // the left wall's x at height y
+// The whole silhouette: the back of the rim, the walls, the bottom.
+const outline = `M0,0 A${W / 2},${RIM_RY} 0 0 1 ${W},0 L${W - inset},${BOTTOM_Y} A${BOTTOM_RX},${BOTTOM_RY} 0 0 1 ${inset},${BOTTOM_Y} Z`;
+// The front: the front of the rim, the walls, the bottom. It hides the lower part of the files.
+const frontAt = (x: number) =>
+  `M${x},0 A${W / 2},${RIM_RY} 0 0 0 ${x + W},0 L${x + W - inset},${BOTTOM_Y} A${BOTTOM_RX},${BOTTOM_RY} 0 0 1 ${x + inset},${BOTTOM_Y} Z`;
+const front = frontAt(0);
+// The face turned away: a strip down the right wall.
+const shade = `M${W},0 A${W / 2},${RIM_RY} 0 0 1 ${W - 26},${RIM_RY * 0.84} L${W - inset - 22},${BOTTOM_Y + BOTTOM_RY * 0.85} A${BOTTOM_RX},${BOTTOM_RY} 0 0 0 ${W - inset},${BOTTOM_Y} Z`;
+// The band around the middle.
+const b0 = 74, b1 = 96;
+const band = `M${xAt(b0)},${b0} Q${W / 2},${b0 + 2 * RIM_RY * 0.9} ${W - xAt(b0)},${b0} L${W - xAt(b1)},${b1} Q${W / 2},${b1 + 2 * RIM_RY * 0.9} ${xAt(b1)},${b1} Z`;
+
+// A file: a sheet with its top right corner folded, and a red band across its top.
+const { W: FW, H: FH, FOLD, BAND } = FILE;
+const sheet = `M0,0 L${FW - FOLD},0 L${FW},${FOLD} L${FW},${FH} L0,${FH} Z`;
+const fileBand = `M0,0 L${FW - FOLD},0 L${FW},${FOLD} L${FW},${BAND} L0,${BAND} Z`;
+const fold = `M${FW - FOLD},0 L${FW - FOLD},${FOLD} L${FW},${FOLD} Z`;
+
+const buckets = [
+  { which: 'first', x: 0 },
+  { which: 'second', x: PAIR.W - W },
+] as const;
 ---
-<PlaceholderStop id="buckets" shows={['name']}>
-</PlaceholderStop>
+<StopSection id="buckets" labelledby="stop-buckets-label">
+  <div class="stage buckets-stage">
+    <svg class="wire buckets-wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <button type="button" class="buckets-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
+      <span class="buckets-object" data-main-object>
+        <svg data-pair viewBox={`0 ${-RIM_RY} ${PAIR.W} ${BOTTOM_Y + BOTTOM_RY + RIM_RY}`} overflow="visible" aria-hidden="true">
+          <defs>
+            <!-- Everywhere but the buckets' fronts: a large box with the two fronts cut out of it. -->
+            <clipPath id="buckets-fronts">
+              <path clip-rule="evenodd" d={`M-400,-800 H${PAIR.W + 400} V600 H-400 Z ${buckets.map((b) => frontAt(b.x)).join(' ')}`} />
+            </clipPath>
+          </defs>
+          {buckets.map((b) => (
+            <g data-bucket={b.which} transform={`translate(${b.x} 0)`}>
+              <path class="bk-body" data-bucket-outline d={outline} />
+              <ellipse class="bk-opening" cx={W / 2} cy="0" rx={W / 2 - 7} ry={RIM_RY - 4} />
+              <g class="bk-files">
+                {FILES.map((f, i) => (
+                  <g class="bk-file" data-file data-in={b.which} data-index={i}
+                     style={`transform: translate(${fileX(i)}px, ${f.top}px)`}>
+                    <path class="bk-sheet" data-sheet d={sheet} />
+                    <path class="bk-band" data-band d={fileBand} />
+                    <path class="bk-fold" data-fold d={fold} />
+                  </g>
+                ))}
+              </g>
+              <g data-bucket-front>
+                <path class="bk-body" d={front} />
+                <path class="bk-shade" d={shade} />
+                <path class="bk-shade" d={band} />
+                <path class="bk-rim" d={`M0,0 A${W / 2},${RIM_RY} 0 0 0 ${W},0`} />
+              </g>
+            </g>
+          ))}
+          <!-- Copies in flight: in front of both buckets, hidden where a bucket's front is. -->
+          <g data-flying-layer clip-path="url(#buckets-fronts)">
+            {FILES.map((f, i) => (
+              <g class="bk-file bk-copy" data-copy data-index={i} data-state="waiting"
+                 style={`transform: translate(${fileX(i)}px, ${f.top}px)`}>
+                <path class="bk-sheet" d={sheet} />
+                <path class="bk-band" d={fileBand} />
+                <path class="bk-fold" d={fold} />
+              </g>
+            ))}
+          </g>
+        </svg>
+      </span>
+    </button>
+    <div class="buckets-text" data-floating-text>
+      <h2 id="stop-buckets-label">{text.label}</h2>
+      <p>{text.line}</p>
+    </div>
+    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+  </div>
+</StopSection>
+
+<style is:global>
+  /* The pair is centered on the stage, both buckets on the wire's line across its middle; the
+     wire runs behind them from edge to edge. */
+  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 40vw; }
+  /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
+  @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
+  .buckets-stage { --pair-h: calc(var(--pair-w) * 202 / 400); }
+
+  /* (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
+  .stage.buckets-stage > .buckets-control {
+    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0; border-radius: 1rem; line-height: 0;
+  }
+  .buckets-stage .buckets-object { display: block; width: var(--pair-w); }
+  .buckets-stage [data-pair] { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .bk-body { fill: var(--body); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+  .bk-shade { fill: var(--shade); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .bk-opening { fill: var(--dark); stroke: var(--ink); stroke-width: 3; }
+  .bk-rim { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+  .bk-sheet { fill: var(--surface); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .bk-band { fill: var(--accent); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .bk-fold { fill: var(--detail); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+
+  /* Until the copy starts, no copy is in flight. */
+  .bk-copy[data-state='waiting'], .bk-copy[data-state='landed'] { visibility: hidden; }
+
+  /* The floating text sits below the pair, centered under it. */
+  .stage.buckets-stage > .buckets-text {
+    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--pair-h) / 2 + 1.5rem); transform: translateX(-50%);
+    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+  }
+  .buckets-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .buckets-text p { font-size: 1rem; }
+  @media (max-aspect-ratio: 999/1000) { .buckets-text h2 { font-size: 1.375rem; } }
+</style>

@@ -1,4 +1,117 @@
-// Buckets stop scene. Placeholder until the buckets stop is designed.
-import { placeholderScene } from '../../placeholder-scene';
+// Buckets stop scene: while the stage is on screen in full motion, copies of the files fly
+// from the first bucket to the second, round after round, on the stop's own clock.
+// Design: docs/intent/journey/buckets/buckets-design.md § The copy
+import type { StopScene } from '../../scene';
 
-export const scene = placeholderScene();
+/** One bucket, in drawing units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y). */
+export const BUCKET = { W: 150, RIM_RY: 18, BOTTOM_Y: 170, BOTTOM_RX: 60, BOTTOM_RY: 14 };
+/** The pair: the second bucket's right side is at W. */
+export const PAIR = { W: 400 };
+/** A file: a sheet with a folded corner and a red band across its top. */
+export const FILE = { W: 46, H: 84, FOLD: 11, BAND: 13 };
+/** Where each file stands in a bucket: its top, staggered so the three read apart. */
+export const FILES = [{ top: -50 }, { top: -58 }, { top: -53 }];
+/** A file's left side in its bucket: the three side by side about the bucket's middle. */
+export const fileX = (i: number) => BUCKET.W / 2 + (i - 1) * 40 - FILE.W / 2;
+
+/** How far a copy travels: from the first bucket to the same place in the second. */
+const ACROSS = PAIR.W - BUCKET.W;
+/** How high a copy's arc rises above where it started. */
+const ARC = 110;
+
+// The round, in milliseconds from its start.
+const START_GAP = 350;
+const FLIGHT = 1000;
+const SQUASH = 250;
+const HOLD = 1000;
+const FADE = 400;
+const PAUSE = 600;
+const LAST_LAND = (FILES.length - 1) * START_GAP + FLIGHT;
+const FADE_START = LAST_LAND + HOLD;
+const ROUND = FADE_START + FADE + PAUSE;
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+let section: HTMLElement | null = null;
+let copies: SVGGElement[] = [];
+let landed: SVGGElement[] = [];
+let frame: number | null = null;
+let roundStart = 0;
+
+const place = (el: SVGGElement, x: number, y: number, sx = 1, sy = 1) => {
+  // Squash about the file's bottom middle.
+  el.style.transform = sx === 1 && sy === 1
+    ? `translate(${x}px, ${y}px)`
+    : `translate(${x}px, ${y}px) translate(${FILE.W / 2}px, ${FILE.H}px) scale(${sx}, ${sy}) translate(${-FILE.W / 2}px, ${-FILE.H}px)`;
+};
+
+/** Draw the round at `t` milliseconds from its start. */
+// @spec JOURNEY-BUCKETS-COPY-002, JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-004, JOURNEY-BUCKETS-COPY-005, JOURNEY-BUCKETS-COPY-006, JOURNEY-BUCKETS-COPY-008
+function draw(t: number) {
+  const fade = t < FADE_START ? 1 : Math.max(0, 1 - (t - FADE_START) / FADE);
+  FILES.forEach((f, i) => {
+    const u = (t - i * START_GAP) / FLIGHT;
+    const copy = copies[i], file = landed[i];
+    if (u < 0) {
+      copy.dataset.state = 'waiting';
+      file.style.opacity = '0';
+      place(file, fileX(i), f.top);
+    } else if (u < 1) {
+      const s = easeInOut(u);
+      copy.dataset.state = 'flying';
+      place(copy, fileX(i) + ACROSS * s, f.top - 4 * ARC * s * (1 - s));
+      file.style.opacity = '0';
+    } else {
+      copy.dataset.state = 'landed';
+      file.style.opacity = String(fade);
+      const v = Math.min(1, (t - i * START_GAP - FLIGHT) / SQUASH);
+      const k = Math.sin(Math.PI * v);
+      place(file, fileX(i), f.top, 1 + 0.08 * k, 1 - 0.12 * k);
+    }
+  });
+}
+
+function tick(now: number) {
+  if (!section) return;
+  if (now - roundStart >= ROUND) {
+    roundStart += ROUND * Math.floor((now - roundStart) / ROUND);
+    section.dataset.round = String(Number(section.dataset.round ?? 0) + 1);
+  }
+  draw(now - roundStart);
+  frame = requestAnimationFrame(tick);
+}
+
+// @spec JOURNEY-BUCKETS-COPY-001, JOURNEY-BUCKETS-COPY-009
+function start() {
+  if (!section || frame !== null) return;
+  roundStart = performance.now();
+  section.dataset.round = String(Number(section.dataset.round ?? 0) + 1);
+  draw(0);
+  frame = requestAnimationFrame(tick);
+}
+
+function stop() {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+  draw(0);
+}
+
+/**
+ * The picture never follows the scroll position: in full motion the copy runs on its own clock
+ * while the stage is on screen; otherwise the finished picture, from the markup, stays.
+ * @spec JOURNEY-BUCKETS-COPY-010, JOURNEY-BUCKETS-MODE-001
+ */
+export const scene: StopScene = {
+  mount(el) {
+    section = el;
+    el.dataset.round = '0';
+    if (document.documentElement.dataset.mode !== 'full') return;
+    copies = [...el.querySelectorAll<SVGGElement>('[data-copy]')];
+    landed = [...el.querySelectorAll<SVGGElement>('[data-file][data-in="second"]')];
+    draw(0);
+    new IntersectionObserver((entries) => {
+      for (const e of entries) (e.isIntersecting ? start : stop)();
+    }).observe(el);
+  },
+  render() {},
+};

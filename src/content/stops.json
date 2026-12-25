@@ -58,8 +58,8 @@
       "nudge": "Tell me your name or continue as Guest to keep going."
     },
     "buckets": {
-      "label": "Buckets",
-      "line": "Placeholder line for the buckets stop.",
+      "label": "S3 Bulk Migration Tool",
+      "line": "Capital One, Associate Software Engineer",
       "role": "Capital One · Associate Software Engineer",
       "details": "Placeholder details: S3 bulk-migration tool."
     },

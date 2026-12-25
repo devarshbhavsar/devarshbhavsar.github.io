@@ -85,7 +85,7 @@ Both are free, open-licence fonts, served from the site itself rather than a fon
 
 ## Motion
 
-Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. The one loop is the highlight pulse that marks what can be clicked: around the calendar's "learn more" until the visitor activates it, and around each popup control's border. The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
+Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. Two loops are the exception. The highlight pulse marks what can be clicked: around the calendar's "learn more" until the visitor activates it, and around each popup control's border. The buckets stop's copy repeats, because a bulk migration is ongoing work rather than one event (`../journey/buckets/buckets-design.md § The copy`). The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
 
 ## The calendar app
 
