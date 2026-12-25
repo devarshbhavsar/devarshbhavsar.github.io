@@ -53,6 +53,7 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 
 - [x] **JOURNEY-BUCKETS-POPUP-001**: The buckets stop shall make the pair its popup control, so that activating either bucket opens the buckets stop's popup.
 - [x] **JOURNEY-BUCKETS-POPUP-002**: The buckets stop shall show one `highlight` border around the pair, pulsing in full-motion mode and steady otherwise.
+- [x] **JOURNEY-BUCKETS-POPUP-003**: The buckets stop shall keep the inner edge of the pair's `highlight` border clear of both buckets, their handles and their standing files by between 10% and 20% of one bucket's drawn width on every side, the gaps on the four sides differing by no more than 3% of that width.
 
 ## Floating text
 

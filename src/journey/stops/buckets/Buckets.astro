@@ -33,6 +33,27 @@ const handle = `M${stud.x},${stud.y} Q${W * 0.84},${tipY + 2} ${tipX},${tipY} Q$
 // base, so the buckets stay centered in it and the border around the pair takes in the files.
 const MID = (BOTTOM_Y + BOTTOM_RY - RIM_RY) / 2;
 const HALF = MID + 66;
+// What is drawn, strokes included, in the pair's units: the first bucket's left wall, the second
+// bucket's handle where it swings out furthest, the tallest file's top, and the buckets' bottoms.
+// The handle's furthest point is on its rounded end, the curve from (tipX, tipY) round (tipX + 13)
+// to (tipX + 4): x(t) = tipX + 26t(1 - t) + 4t², furthest at t = 26/44.
+const tEnd = 26 / 44;
+const DRAWN = {
+  left: -2,
+  right: PAIR.W - W + tipX + 26 * tEnd * (1 - tEnd) + 4 * tEnd * tEnd + 2.5,
+  top: Math.min(...FILES.map((f) => f.top)) - 1.5,
+  bottom: BOTTOM_Y + BOTTOM_RY + 2,
+};
+// The border stands this far clear of everything drawn, on every side.
+const CLEAR = 20;
+// The border's box around the drawing's box (0..PAIR.W across, MID ± HALF down): how far it reaches
+// past each side, negative where it comes inside.
+const reach = {
+  left: CLEAR - DRAWN.left,
+  right: CLEAR + DRAWN.right - PAIR.W,
+  top: CLEAR - (DRAWN.top - (MID - HALF)),
+  bottom: CLEAR - (MID + HALF - DRAWN.bottom),
+};
 
 // A file: a sheet with its top right corner folded, and three strokes standing for lines of text.
 const { W: FW, H: FH, FOLD } = FILE;
@@ -45,7 +66,7 @@ const buckets = [
 ] as const;
 ---
 <StopSection id="buckets" labelledby="stop-buckets-label">
-  <div class="stage buckets-stage" style={`--wall-k: ${WALL_AT_WIRE / PAIR.W}`}>
+  <div class="stage buckets-stage" style={`--wall-k: ${WALL_AT_WIRE / PAIR.W}; --reach-l: ${reach.left}; --reach-r: ${reach.right}; --reach-t: ${reach.top}; --reach-b: ${reach.bottom}`}>
     <!-- The wire comes in to the first bucket and leaves the second; none joins them. -->
     <svg class="wire buckets-wire buckets-wire-in" data-wire="in" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <svg class="wire buckets-wire buckets-wire-out" data-wire="out" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
@@ -114,12 +135,21 @@ const buckets = [
   .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; --wall: calc(var(--pair-w) * var(--wall-k)); }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
   @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
-  .buckets-stage { --pair-h: calc(var(--pair-w) * 242 / 525); }
+  /* --ring: the border's resting distance outside the control (popup-control.css's outline-offset). */
+  .buckets-stage { --u: calc(var(--pair-w) / 525); --pair-h: calc(var(--u) * 242); --ring: 4px; }
 
-  /* (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
+  /* The drawing's box is centered on the stage, both buckets on the wire's line across its middle.
+     The control, and so its border, reaches past that box by --reach-* units on each side, less the
+     border's own offset, so the border's inner edge stands evenly clear of the buckets, their handles and the standing files.
+     (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
   .stage.buckets-stage > .buckets-control {
-    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    padding: 0; border-radius: 1rem; line-height: 0;
+    position: absolute; z-index: 1;
+    left: calc(50% - var(--pair-w) / 2 - var(--reach-l) * var(--u) + var(--ring));
+    top: calc(50% - var(--pair-h) / 2 - var(--reach-t) * var(--u) + var(--ring));
+    padding: 0; border-radius: 1.25rem; line-height: 0;
+  }
+  .buckets-stage .buckets-control > .buckets-object {
+    margin: calc(var(--reach-t) * var(--u) - var(--ring)) calc(var(--reach-r) * var(--u) - var(--ring)) calc(var(--reach-b) * var(--u) - var(--ring)) calc(var(--reach-l) * var(--u) - var(--ring));
   }
   /* The wire's two pieces end at the buckets' sides, on the wire's line. */
   .buckets-stage .buckets-wire-in { left: 0; width: calc(50% - var(--pair-w) / 2 + var(--wall)); }

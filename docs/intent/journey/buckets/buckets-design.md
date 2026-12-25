@@ -46,7 +46,7 @@ When the stage comes back on screen, a new round starts from the beginning, with
 
 ## The buckets as the popup control
 
-The pair of buckets is the stop's main object and popup control (`../flow/flow-design.md § Popups`): activating either bucket opens the bulk-migration popup. One thick `highlight` border runs around the pair (`../../visual-design/visual-design-design.md § Clickable popup controls`), shown whenever the stop shows, pulsing like every popup control's.
+The pair of buckets is the stop's main object and popup control (`../flow/flow-design.md § Popups`): activating either bucket opens the bulk-migration popup. One thick `highlight` border runs around the pair (`../../visual-design/visual-design-design.md § Clickable popup controls`), shown whenever the stop shows, pulsing like every popup control's. It stands clear of everything drawn, the buckets, the handles and the standing files, with the same room on every side: about a sixth of a bucket's width, so it reads as a frame around the pair rather than touching it.
 
 ## Floating text
 

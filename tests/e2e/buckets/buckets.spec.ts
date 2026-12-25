@@ -593,11 +593,44 @@ test.describe('the popup control', () => {
       await open(page, { reduced });
       const control = buckets(page).locator('[data-popup-control]');
       await expect(control).toHaveCount(1);
-      const c = await box(control), p = await box(pair(page));
+      // The pair as drawn: both buckets, their handles and their files.
+      const bs = await Promise.all([bucket(page, 'first'), bucket(page, 'second')].map(box));
+      const c = await box(control);
+      const p = { x: Math.min(bs[0].x, bs[1].x), y: Math.min(bs[0].y, bs[1].y), width: 0, height: 0 };
+      p.width = Math.max(bs[0].x + bs[0].width, bs[1].x + bs[1].width) - p.x;
+      p.height = Math.max(bs[0].y + bs[0].height, bs[1].y + bs[1].height) - p.y;
       expect(c.x <= p.x + 1 && c.x + c.width >= p.x + p.width - 1 && c.y <= p.y + 1 && c.y + c.height >= p.y + p.height - 1, 'around the pair').toBe(true);
       const style = await control.evaluate((el) => ({ color: getComputedStyle(el).outlineColor, anim: getComputedStyle(el).animationName }));
       expect(style.color).toBe(await tokenRgb(page, 'highlight'));
       expect(style.anim, reduced ? 'steady' : 'pulsing').toBe(reduced ? 'none' : 'popup-control-pulse');
+    }
+  });
+
+  // @spec JOURNEY-BUCKETS-POPUP-003
+  test('the border stands evenly clear of the buckets, their handles and their files', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await open(page, { reduced: true, size });
+      const g = await buckets(page).evaluate((sec) => {
+        const c = sec.querySelector('[data-popup-control]')!;
+        const off = parseFloat(getComputedStyle(c).outlineOffset);
+        const r = c.getBoundingClientRect();
+        const bs = [...sec.querySelectorAll('[data-bucket]')].map((e) => e.getBoundingClientRect());
+        const bw = sec.querySelector('[data-bucket="first"] [data-bucket-outline]')!.getBoundingClientRect().width;
+        return {
+          bw,
+          gaps: [
+            Math.min(...bs.map((b) => b.left)) - (r.left - off),
+            r.right + off - Math.max(...bs.map((b) => b.right)),
+            Math.min(...bs.map((b) => b.top)) - (r.top - off),
+            r.bottom + off - Math.max(...bs.map((b) => b.bottom)),
+          ],
+        };
+      });
+      for (const gap of g.gaps) {
+        expect(gap / g.bw, `gap ${gap.toFixed(1)}px at ${size.width}`).toBeGreaterThanOrEqual(0.1);
+        expect(gap / g.bw, `gap ${gap.toFixed(1)}px at ${size.width}`).toBeLessThanOrEqual(0.2);
+      }
+      expect((Math.max(...g.gaps) - Math.min(...g.gaps)) / g.bw, `even at ${size.width}: ${g.gaps.map((x) => x.toFixed(1))}`).toBeLessThanOrEqual(0.03);
     }
   });
 });
