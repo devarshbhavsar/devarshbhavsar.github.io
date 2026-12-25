@@ -6,7 +6,7 @@
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
-import { BUCKET, FILE, FILES, PAIR, fileX } from './scene';
+import { BUCKET, FILE, FILES, LINES, PAIR, fileX } from './scene';
 
 const text = content.stops.buckets;
 const popupId = 'popup-buckets';
@@ -27,10 +27,9 @@ const shade = `M${W},0 A${W / 2},${RIM_RY} 0 0 1 ${W - 26},${RIM_RY * 0.84} L${W
 const b0 = 74, b1 = 96;
 const band = `M${xAt(b0)},${b0} Q${W / 2},${b0 + 2 * RIM_RY * 0.9} ${W - xAt(b0)},${b0} L${W - xAt(b1)},${b1} Q${W / 2},${b1 + 2 * RIM_RY * 0.9} ${xAt(b1)},${b1} Z`;
 
-// A file: a sheet with its top right corner folded, and a red band across its top.
-const { W: FW, H: FH, FOLD, BAND } = FILE;
+// A file: a sheet with its top right corner folded, and three strokes standing for lines of text.
+const { W: FW, H: FH, FOLD } = FILE;
 const sheet = `M0,0 L${FW - FOLD},0 L${FW},${FOLD} L${FW},${FH} L0,${FH} Z`;
-const fileBand = `M0,0 L${FW - FOLD},0 L${FW},${FOLD} L${FW},${BAND} L0,${BAND} Z`;
 const fold = `M${FW - FOLD},0 L${FW - FOLD},${FOLD} L${FW},${FOLD} Z`;
 
 const buckets = [
@@ -59,8 +58,8 @@ const buckets = [
                   <g class="bk-file" data-file data-in={b.which} data-index={i}
                      style={`transform: translate(${fileX(i)}px, ${f.top}px)`}>
                     <path class="bk-sheet" data-sheet d={sheet} />
-                    <path class="bk-band" data-band d={fileBand} />
                     <path class="bk-fold" data-fold d={fold} />
+                    {LINES.map((l, k) => <line class={k === 0 ? 'bk-line bk-line-top' : 'bk-line'} data-line x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} />)}
                   </g>
                 ))}
               </g>
@@ -78,8 +77,8 @@ const buckets = [
               <g class="bk-file bk-copy" data-copy data-index={i} data-state="waiting"
                  style={`transform: translate(${fileX(i)}px, ${f.top}px)`}>
                 <path class="bk-sheet" d={sheet} />
-                <path class="bk-band" d={fileBand} />
                 <path class="bk-fold" d={fold} />
+                {LINES.map((l, k) => <line class={k === 0 ? 'bk-line bk-line-top' : 'bk-line'} x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} />)}
               </g>
             ))}
           </g>
@@ -97,10 +96,10 @@ const buckets = [
 <style is:global>
   /* The pair is centered on the stage, both buckets on the wire's line across its middle; the
      wire runs behind them from edge to edge. */
-  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 40vw; }
+  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
   @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
-  .buckets-stage { --pair-h: calc(var(--pair-w) * 202 / 400); }
+  .buckets-stage { --pair-h: calc(var(--pair-w) * 202 / 525); }
 
   /* (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
   .stage.buckets-stage > .buckets-control {
@@ -115,7 +114,8 @@ const buckets = [
   .bk-opening { fill: var(--dark); stroke: var(--ink); stroke-width: 3; }
   .bk-rim { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
   .bk-sheet { fill: var(--surface); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
-  .bk-band { fill: var(--accent); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .bk-line { stroke: var(--ink-muted); stroke-width: 3.5; stroke-linecap: round; }
+  .bk-line-top { stroke: var(--accent); }
   .bk-fold { fill: var(--detail); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 
   /* Until the copy starts, no copy is in flight. */

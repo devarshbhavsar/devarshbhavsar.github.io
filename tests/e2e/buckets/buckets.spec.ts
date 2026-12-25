@@ -8,7 +8,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-bucket="first|second"]         one bucket's drawing
  *   [data-bucket-front]                  a bucket's front, which hides the lower part of its files
  *   [data-file][data-in="first|second"]  a file standing in a bucket; data-index 0..2, left to right
- *   [data-band]                          a file's red band
+ *   [data-line]                          a stroke standing for a line of text on a file; three, top to bottom
  *   [data-copy]                          a file in flight; data-index 0..2, data-state waiting|flying|landed
  *   section[data-round]                  counts the rounds of the copy started so far
  */
@@ -61,7 +61,7 @@ async function nextRound(page: Page): Promise<number> {
 async function recordRound(page: Page, ms: number) {
   return page.evaluate(async (ms) => {
     const section = document.querySelector('section[data-stop="buckets"]')!;
-    const frames: { t: number; round: number; copies: { state: string; x: number; y: number; bottom: number }[]; second: { opacity: number; scaleY: number }[] }[] = [];
+    const frames: { t: number; round: number; copies: { state: string; x: number; y: number; bottom: number; angle: number }[]; second: { opacity: number; scaleY: number }[] }[] = [];
     const start = performance.now();
     await new Promise<void>((done) => {
       const tick = () => {
@@ -71,7 +71,10 @@ async function recordRound(page: Page, ms: number) {
           round: Number(section.getAttribute('data-round')),
           copies: [...section.querySelectorAll<SVGGraphicsElement>('[data-copy]')].map((c) => {
             const r = c.getBoundingClientRect();
-            return { state: c.dataset.state ?? '', x: r.left, y: r.top, bottom: r.bottom };
+            const t = getComputedStyle(c).transform;
+            const m = new DOMMatrix(t === 'none' ? undefined : t);
+            // Clockwise on screen is positive: the top tipping toward the second bucket.
+            return { state: c.dataset.state ?? '', x: r.left, y: r.top, bottom: r.bottom, angle: (Math.atan2(m.b, m.a) * 180) / Math.PI };
           }),
           second: [...section.querySelectorAll<SVGGraphicsElement>('[data-file][data-in="second"]')].map((f) => {
             const m = new DOMMatrix(getComputedStyle(f).transform === 'none' ? undefined : getComputedStyle(f).transform);
@@ -113,7 +116,7 @@ test.describe('the picture', () => {
       const p = await box(pair(page));
       await expectNear(cx(p), size.width / 2, 2, `pair centered at ${size.width}`);
       const ratio = p.width / size.width;
-      const [lo, hi] = size.width >= size.height ? [0.35, 0.45] : [0.65, 0.75];
+      const [lo, hi] = size.width >= size.height ? [0.45, 0.55] : [0.65, 0.75];
       expect(ratio, `pair width at ${size.width}`).toBeGreaterThanOrEqual(lo);
       expect(ratio).toBeLessThanOrEqual(hi);
       // Clear of the scroll-to-continue pill at the right edge.
@@ -125,6 +128,20 @@ test.describe('the picture', () => {
         await expectNear(cy(body), size.height / 2, 2, `${which} bucket on the wire at ${size.width}`);
         expect(body.height, `${which} bucket taller than wide`).toBeGreaterThan(body.width);
       }
+    }
+  });
+});
+
+test.describe('the gap', () => {
+  // @spec JOURNEY-BUCKETS-DRAW-007
+  test('the buckets stand one and a quarter to one and three quarter buckets apart', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await open(page, { size });
+      const first = await box(bucket(page, 'first').locator('[data-bucket-outline]'));
+      const second = await box(bucket(page, 'second').locator('[data-bucket-outline]'));
+      const ratio = (second.x - (first.x + first.width)) / first.width;
+      expect(ratio, `gap in bucket widths at ${size.width}`).toBeGreaterThanOrEqual(1.25);
+      expect(ratio).toBeLessThanOrEqual(1.75);
     }
   });
 });
@@ -161,32 +178,44 @@ test.describe('the wire', () => {
 
 test.describe('the files', () => {
   // @spec JOURNEY-BUCKETS-FILE-001, JOURNEY-BUCKETS-FILE-002
-  test('three plain sheets with a red band stand in the first bucket', async ({ page }) => {
+  test('three sheets with three lines, the top one red, stand in the first bucket', async ({ page }) => {
     await open(page);
     await expect(files(page, 'first')).toHaveCount(3);
     const surface = await tokenRgb(page, 'surface');
     const accent = await tokenRgb(page, 'accent');
     const ink = await tokenRgb(page, 'ink');
+    const muted = await tokenRgb(page, 'ink-muted');
     for (let i = 0; i < 3; i++) {
       const f = files(page, 'first').nth(i);
       expect(await f.locator('text').count(), 'no text on a file').toBe(0);
       const sheet = await f.locator('[data-sheet]').evaluate((s) => ({ fill: getComputedStyle(s).fill, stroke: getComputedStyle(s).stroke }));
       expect(sheet.fill).toBe(surface);
       expect(sheet.stroke).toBe(ink);
-      expect(await f.locator('[data-band]').evaluate((s) => getComputedStyle(s).fill)).toBe(accent);
+      const lines = f.locator('[data-line]');
+      await expect(lines).toHaveCount(3);
+      const strokes = await lines.evaluateAll((ls) => ls.map((l) => getComputedStyle(l).stroke));
+      expect(strokes, 'the top line red, the others muted').toEqual([accent, muted, muted]);
+      const ys = await Promise.all([0, 1, 2].map(async (k) => cy(await box(lines.nth(k)))));
+      expect(ys[0] < ys[1] && ys[1] < ys[2], 'top to bottom').toBe(true);
+      const sb = await box(f.locator('[data-sheet]'));
+      for (let k = 0; k < 3; k++) {
+        const lb = await box(lines.nth(k));
+        expect(lb.width > lb.height * 3, 'a short horizontal stroke').toBe(true);
+        expect(lb.x >= sb.x && lb.x + lb.width <= sb.x + sb.width, 'on the sheet').toBe(true);
+      }
       expect(await f.locator('[data-fold]').count(), 'a folded corner').toBe(1);
     }
   });
 
   // @spec JOURNEY-BUCKETS-FILE-003
-  test('a standing file shows its band above the rim and hides its lower part behind the bucket', async ({ page }) => {
+  test('a standing file shows its top line above the rim and hides its lower part behind the bucket', async ({ page }) => {
     await open(page, { reduced: true });
     for (const which of ['first', 'second'] as const) {
       const outline = await box(bucket(page, which).locator('[data-bucket-outline]'));
       for (let i = 0; i < 3; i++) {
         const f = files(page, which).nth(i);
-        const band = await box(f.locator('[data-band]'));
-        expect(band.y + band.height, `${which} file ${i}: band above the rim`).toBeLessThanOrEqual(outline.y + 1);
+        const band = await box(f.locator('[data-line]').first());
+        expect(band.y + band.height, `${which} file ${i}: top line above the rim`).toBeLessThanOrEqual(outline.y + 1);
         const sheet = await box(f.locator('[data-sheet]'));
         const hidden = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-bucket-front]'), [cx(sheet), sheet.y + sheet.height - 3]);
         expect(hidden, `${which} file ${i}: lower part behind the front`).toBe(true);
@@ -197,14 +226,14 @@ test.describe('the files', () => {
 
 test.describe('the copy', () => {
   // @spec JOURNEY-BUCKETS-COPY-001
-  test('rounds repeat every 3.5 to 4.5 seconds while the stop is on screen', async ({ page }) => {
+  test('rounds repeat every 4 to 5 seconds while the stop is on screen', async ({ page }) => {
     await open(page);
     const t0 = await nextRound(page);
     const t1 = await nextRound(page);
     const t2 = await nextRound(page);
     for (const gap of [(t1 - t0) / 1000, (t2 - t1) / 1000]) {
-      expect(gap).toBeGreaterThanOrEqual(3.4);
-      expect(gap).toBeLessThanOrEqual(4.6);
+      expect(gap).toBeGreaterThanOrEqual(3.9);
+      expect(gap).toBeLessThanOrEqual(5.1);
     }
   });
 
@@ -212,7 +241,7 @@ test.describe('the copy', () => {
   test('one round: each file is copied in turn over an arc, eased, then the copies show, then fade', async ({ page }) => {
     await open(page);
     await nextRound(page);
-    const frames = await recordRound(page, 3600);
+    const frames = await recordRound(page, 4300);
     const first = frames[0];
     expect(first.second.every((s) => s.opacity < 0.05), 'the second bucket starts empty').toBe(true);
     const firstFiles = await Promise.all([0, 1, 2].map((i) => box(files(page, 'first').nth(i).locator('[data-sheet]'))));
@@ -230,8 +259,8 @@ test.describe('the copy', () => {
       const landed = frames.find((f) => f.t > flying[0].t && f.copies[i].state === 'landed')!;
       lands.push(landed.t);
       const flight = (landed.t - flying[0].t) / 1000;
-      expect(flight, `copy ${i} flight time`).toBeGreaterThanOrEqual(0.8);
-      expect(flight).toBeLessThanOrEqual(1.25);
+      expect(flight, `copy ${i} flight time`).toBeGreaterThanOrEqual(1.25);
+      expect(flight).toBeLessThanOrEqual(1.75);
       // From its place in the first bucket to the same place in the second, over the rims.
       await expectNear(flying[0].copies[i].x, firstFiles[i].x, 4, `copy ${i} leaves from its file`);
       const lastFlying = flying[flying.length - 1].copies[i];
@@ -250,8 +279,8 @@ test.describe('the copy', () => {
       expect(d(s + 0.95 * T, s + T), `copy ${i} eases out`).toBeLessThan(mid / 4);
     }
     for (const gap of [starts[1] - starts[0], starts[2] - starts[1]]) {
-      expect(gap / 1000, 'copies start 0.2 to 0.4 s apart, left to right').toBeGreaterThanOrEqual(0.18);
-      expect(gap / 1000).toBeLessThanOrEqual(0.42);
+      expect(gap / 1000, 'copies start 0.35 to 0.55 s apart, left to right').toBeGreaterThanOrEqual(0.33);
+      expect(gap / 1000).toBeLessThanOrEqual(0.57);
     }
     // All shown, then faded together.
     const allIn = Math.max(...lands);
@@ -261,6 +290,23 @@ test.describe('the copy', () => {
     expect((fadeStart - allIn) / 1000).toBeLessThanOrEqual(1.25);
     expect((fadeEnd - fadeStart) / 1000, 'the copies fade out').toBeGreaterThanOrEqual(0.25);
     expect((fadeEnd - fadeStart) / 1000).toBeLessThanOrEqual(0.55);
+  });
+
+  // @spec JOURNEY-BUCKETS-COPY-011
+  test('a copy leans forward as it flies, upright as it leaves and as it lands', async ({ page }) => {
+    await open(page);
+    await nextRound(page);
+    const frames = await recordRound(page, 2600);
+    for (let i = 0; i < 3; i++) {
+      const flying = frames.filter((f) => f.copies[i].state === 'flying').map((f) => f.copies[i].angle);
+      expect(flying.length, `copy ${i} flies`).toBeGreaterThan(5);
+      expect(Math.abs(flying[0]), `copy ${i} upright as it leaves`).toBeLessThan(3);
+      expect(Math.abs(flying[flying.length - 1]), `copy ${i} upright as it lands`).toBeLessThan(3);
+      expect(Math.min(...flying), `copy ${i} never leans back`).toBeGreaterThan(-1);
+      const most = Math.max(...flying);
+      expect(most, `copy ${i} leans forward 15 to 25 degrees`).toBeGreaterThanOrEqual(15);
+      expect(most).toBeLessThanOrEqual(25);
+    }
   });
 
   // @spec JOURNEY-BUCKETS-COPY-004

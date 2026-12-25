@@ -5,10 +5,12 @@ import type { StopScene } from '../../scene';
 
 /** One bucket, in drawing units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y). */
 export const BUCKET = { W: 150, RIM_RY: 18, BOTTOM_Y: 170, BOTTOM_RX: 60, BOTTOM_RY: 14 };
-/** The pair: the second bucket's right side is at W. */
-export const PAIR = { W: 400 };
-/** A file: a sheet with a folded corner and a red band across its top. */
-export const FILE = { W: 46, H: 84, FOLD: 11, BAND: 13 };
+/** The pair: the buckets stand one and a half buckets' width apart; the second's right side is at W. */
+export const PAIR = { W: 2 * BUCKET.W + 1.5 * BUCKET.W };
+/** A file: a sheet with a folded corner. */
+export const FILE = { W: 46, H: 84, FOLD: 11 };
+/** The strokes standing for lines of text on a file, top to bottom: the top one red. */
+export const LINES = [{ y: 22, x2: 34 }, { y: 36, x2: 38 }, { y: 50, x2: 30 }].map((l) => ({ ...l, x1: 8 }));
 /** Where each file stands in a bucket: its top, staggered so the three read apart. */
 export const FILES = [{ top: -50 }, { top: -58 }, { top: -53 }];
 /** A file's left side in its bucket: the three side by side about the bucket's middle. */
@@ -18,10 +20,12 @@ export const fileX = (i: number) => BUCKET.W / 2 + (i - 1) * 40 - FILE.W / 2;
 const ACROSS = PAIR.W - BUCKET.W;
 /** How high a copy's arc rises above where it started. */
 const ARC = 110;
+/** How far a copy leans forward at most, in degrees. */
+const LEAN = 20;
 
 // The round, in milliseconds from its start.
-const START_GAP = 350;
-const FLIGHT = 1000;
+const START_GAP = 450;
+const FLIGHT = 1500;
 const SQUASH = 250;
 const HOLD = 1000;
 const FADE = 400;
@@ -45,8 +49,13 @@ const place = (el: SVGGElement, x: number, y: number, sx = 1, sy = 1) => {
     : `translate(${x}px, ${y}px) translate(${FILE.W / 2}px, ${FILE.H}px) scale(${sx}, ${sy}) translate(${-FILE.W / 2}px, ${-FILE.H}px)`;
 };
 
+const lean = (el: SVGGElement, x: number, y: number, deg: number) => {
+  // Turn about the file's middle; clockwise tips its top toward the second bucket.
+  el.style.transform = `translate(${x}px, ${y}px) translate(${FILE.W / 2}px, ${FILE.H / 2}px) rotate(${deg}deg) translate(${-FILE.W / 2}px, ${-FILE.H / 2}px)`;
+};
+
 /** Draw the round at `t` milliseconds from its start. */
-// @spec JOURNEY-BUCKETS-COPY-002, JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-004, JOURNEY-BUCKETS-COPY-005, JOURNEY-BUCKETS-COPY-006, JOURNEY-BUCKETS-COPY-008
+// @spec JOURNEY-BUCKETS-COPY-002, JOURNEY-BUCKETS-COPY-003, JOURNEY-BUCKETS-COPY-004, JOURNEY-BUCKETS-COPY-005, JOURNEY-BUCKETS-COPY-006, JOURNEY-BUCKETS-COPY-008, JOURNEY-BUCKETS-COPY-011
 function draw(t: number) {
   const fade = t < FADE_START ? 1 : Math.max(0, 1 - (t - FADE_START) / FADE);
   FILES.forEach((f, i) => {
@@ -59,7 +68,8 @@ function draw(t: number) {
     } else if (u < 1) {
       const s = easeInOut(u);
       copy.dataset.state = 'flying';
-      place(copy, fileX(i) + ACROSS * s, f.top - 4 * ARC * s * (1 - s));
+      // Leaning most a little past the top of the arc, upright as it leaves and lands.
+      lean(copy, fileX(i) + ACROSS * s, f.top - 4 * ARC * s * (1 - s), LEAN * Math.sin(Math.PI * Math.pow(u, 1.3)));
       file.style.opacity = '0';
     } else {
       copy.dataset.state = 'landed';
