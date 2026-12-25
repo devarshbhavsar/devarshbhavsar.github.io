@@ -2,6 +2,7 @@
 // from the first bucket to the second, round after round, on the stop's own clock.
 // Design: docs/intent/journey/buckets/buckets-design.md § The copy
 import type { StopScene } from '../../scene';
+import type { Visitor } from '../../visitor/visitor';
 
 /**
  * One bucket, a pail, in drawing units: the rim's middle at (W/2, 0), the bottom's at (W/2, BOTTOM_Y).
@@ -18,6 +19,10 @@ export const LINES = [{ y: 22, x2: 34 }, { y: 36, x2: 38 }, { y: 50, x2: 30 }].m
 export const FILES = [{ top: -50 }, { top: -58 }, { top: -53 }];
 /** A file's left side in its bucket: the three side by side about the bucket's middle. */
 export const fileX = (i: number) => BUCKET.W / 2 + (i - 1) * 40 - FILE.W / 2;
+/** The wire's height on a bucket: the middle of its body, from the top of the rim to the bottom of the base. */
+export const WIRE_Y = (BUCKET.BOTTOM_Y + BUCKET.BOTTOM_RY - BUCKET.RIM_RY) / 2;
+/** How far in from a bucket's widest point its side is at the wire's height, where the wire meets it. */
+export const WALL_AT_WIRE = ((BUCKET.W / 2 - BUCKET.BOTTOM_RX) * WIRE_Y) / BUCKET.BOTTOM_Y;
 
 /** How far a copy travels: from the first bucket to the same place in the second. */
 const ACROSS = PAIR.W - BUCKET.W;
@@ -43,6 +48,23 @@ let landed: SVGGElement[] = [];
 const arrived = FILES.map(() => false);
 let frame: number | null = null;
 let roundStart = 0;
+
+// The visitor's data arriving: the red dot rides the wire in from the chat, then the files rise.
+const RISE_GAP = 200;
+const RISE = 450;
+/** How far below its place a file starts rising, inside the bucket. */
+const RISE_FROM = 70;
+let visitor: Visitor | null = null;
+let dot: HTMLElement | null = null;
+let wireIn: HTMLElement | null = null;
+let chat: HTMLElement | null = null;
+let originals: SVGGElement[] = [];
+/** The data has arrived in the first bucket (once in a page load), and its files stand. */
+let dataArrived = false;
+let risen = false;
+let onScreen = false;
+
+const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 
 const place = (el: SVGGElement, x: number, y: number, sx = 1, sy = 1) => {
   // Squash about the file's bottom middle.
@@ -96,17 +118,81 @@ function tick(now: number) {
 
 // @spec JOURNEY-BUCKETS-COPY-001, JOURNEY-BUCKETS-COPY-009
 function start() {
-  if (!section || frame !== null) return;
+  if (!section || frame !== null || !risen) return;
   roundStart = performance.now();
   section.dataset.round = String(Number(section.dataset.round ?? 0) + 1);
   draw(0);
   frame = requestAnimationFrame(tick);
 }
 
+/** Between rounds: no copy in the air, the second bucket as it stands. */
+const idle = () => draw(-1);
+
 function stop() {
   if (frame !== null) cancelAnimationFrame(frame);
   frame = null;
-  draw(0);
+  idle();
+}
+
+/** The files rise out of the first bucket into their places, one after another, then the copy begins. */
+// @spec JOURNEY-BUCKETS-ARRIVE-005
+function arrive() {
+  if (!section || dataArrived) return;
+  dataArrived = true;
+  section.dataset.arrived = 'true';
+  const t0 = performance.now();
+  const rise = (now: number) => {
+    const t = now - t0;
+    FILES.forEach((f, i) => {
+      const u = Math.min(1, Math.max(0, (t - i * RISE_GAP) / RISE));
+      originals[i].style.opacity = u > 0 ? '1' : '0';
+      place(originals[i], fileX(i), f.top + RISE_FROM * (1 - easeOutBack(u)));
+    });
+    if (t < (FILES.length - 1) * RISE_GAP + RISE) {
+      requestAnimationFrame(rise);
+      return;
+    }
+    risen = true;
+    section!.dataset.risen = 'true';
+    if (onScreen) start();
+  };
+  requestAnimationFrame(rise);
+}
+
+/** A device's box at the wire's height: a laptop's lid (its base is wider), or the whole phone. */
+function deviceSide(): DOMRect | null {
+  const d = [...(chat?.querySelectorAll<HTMLElement>('[data-device]') ?? [])].find((x) => x.offsetParent !== null);
+  return d ? (d.querySelector<HTMLElement>('.lid') ?? d).getBoundingClientRect() : null;
+}
+
+/**
+ * The red dot rides the wire from the chat device's right side to the first bucket's left side, its
+ * place along the wire following how far the view has panned from the chat stop to this one.
+ * @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003, JOURNEY-BUCKETS-ARRIVE-004, JOURNEY-BUCKETS-ARRIVE-006
+ */
+function ride() {
+  if (!section || !dot || !wireIn) return;
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const left = section.getBoundingClientRect().left;
+  const pan = Math.min(1, Math.max(0, 1 - left / vw));
+  // The stage in its place: the data is in the bucket, whether or not the pan was seen.
+  if (Math.abs(left) < 1) arrive();
+  const answered = (visitor?.read().name ?? '') !== '';
+  const device = deviceSide();
+  if (dataArrived || !answered || !device || pan <= 0 || pan >= 1) {
+    delete dot.dataset.shown;
+    return;
+  }
+  const from = device.right;
+  const to = wireIn.getBoundingClientRect().right;
+  const x = from + pan * (to - from);
+  dot.dataset.shown = '';
+  dot.style.setProperty('--dot-x', `${x - left}px`);
+  dot.style.setProperty('--tail', (2 * Math.min(pan, 1 - pan)).toFixed(3));
+  // Nothing of the dot, its glow or its tail shows over the chat device or the first bucket.
+  // (Relative to the dot's own box, at x.)
+  dot.style.clipPath = `inset(${-vh}px ${x - to}px ${-vh}px ${from - x}px)`;
 }
 
 /**
@@ -115,21 +201,35 @@ function stop() {
  * @spec JOURNEY-BUCKETS-COPY-010, JOURNEY-BUCKETS-MODE-001
  */
 export const scene: StopScene = {
-  mount(el) {
+  mount(el, ctx) {
     section = el;
     el.dataset.round = '0';
     if (document.documentElement.dataset.mode !== 'full') return;
+    visitor = ctx.visitor;
+    dot = el.querySelector<HTMLElement>('[data-arrival-dot]');
+    wireIn = el.querySelector<HTMLElement>('[data-wire="in"]');
+    chat = document.querySelector<HTMLElement>('section[data-stop="chat"]');
     copies = [...el.querySelectorAll<SVGGElement>('[data-copy]')];
     landed = [...el.querySelectorAll<SVGGElement>('[data-file][data-in="second"]')];
-    draw(0);
+    originals = [...el.querySelectorAll<SVGGElement>('[data-file][data-in="first"]')];
+    // Until the visitor's data arrives, both buckets are empty.
+    for (const f of originals) f.style.opacity = '0';
+    idle();
     // Start once the stage is half in view and stop once none of it shows. A stage only touching
     // the screen's edge, as this one does while the chat stop rests, counts as off screen.
     new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.intersectionRatio >= 0.5) start();
-        else if (e.intersectionRatio === 0) stop();
+        if (e.intersectionRatio >= 0.5) {
+          onScreen = true;
+          start();
+        } else if (e.intersectionRatio === 0) {
+          onScreen = false;
+          stop();
+        }
       }
     }, { threshold: [0, 0.5] }).observe(el);
   },
-  render() {},
+  render() {
+    ride();
+  },
 };

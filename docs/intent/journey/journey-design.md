@@ -59,7 +59,7 @@ They are two separate devices. The red dot leaves the first (stop 2), travels th
 
 ## The red dot
 
-The red dot is the journey's one moving signal. At stop 3 it is a notification: it leaves the first device, travels the wire and goes into the chat device, where it turns out to be the chat's first message. At stop 6 it comes back as an alert: the red highlights on the lineage map, every place the visitor's name was found, gather into one red dot on the wire just past the buckets, and at stop 7 that dot travels the wire into the machine, carrying what lineage found to the remediation that fixes it. It is drawn the same both times, in the site's one accent color, so the visitor recognizes it as the thing that moves the story on.
+The red dot is the journey's one moving signal. At stop 3 it is a notification: it leaves the first device, travels the wire and goes into the chat device, where it turns out to be the chat's first message. Once the visitor answers the chat, it carries their data on: it comes out of the chat device, rides the wire and goes into the first bucket at stop 5, where the data turns into the files the bucket holds. At stop 6 it comes back as an alert: the red highlights on the lineage map, every place the visitor's name was found, gather into one red dot on the wire just past the buckets, and at stop 7 that dot travels the wire into the machine, carrying what lineage found to the remediation that fixes it. It is drawn the same every time, in the site's one accent color, so the visitor recognizes it as the thing that moves the story on.
 
 ## Each stop's main object
 

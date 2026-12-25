@@ -12,6 +12,9 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-handle], [data-stud]           a bucket's handle and the stud it pivots on
  *   [data-copy]                          a file in flight; data-index 0..2, data-state waiting|flying|landed
  *   section[data-round]                  counts the rounds of the copy started so far
+ *   [data-wire="in"], [data-wire="out"]  the wire coming in to the first bucket, and leaving the second
+ *   [data-arrival-dot]                   the red dot carrying the visitor's answer from the chat to the first bucket
+ *   section[data-arrived], [data-risen]  the visitor's data has arrived in the first bucket; its files stand
  */
 
 const WIDE = { width: 1280, height: 800 };
@@ -42,6 +45,59 @@ async function open(page: Page, opts: { reduced?: boolean; size?: { width: numbe
   await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
   // Answering the chat glides on to the buckets stop's catch point, its start.
   await passBothGates(page);
+  if (!opts.reduced) await expect(buckets(page)).toHaveAttribute('data-risen', 'true');
+}
+
+/** The chat device's right side on screen, at the wire's height: a laptop's lid, or the phone. */
+function chatRightIn() {
+  const d = [...document.querySelectorAll<HTMLElement>('#chat [data-device]')].find((x) => x.offsetParent !== null)!;
+  return (d.querySelector('.lid') ?? d).getBoundingClientRect().right;
+}
+
+type DotFrame = { t: number; shown: boolean; x: number; y: number; visL: number; visR: number; chatR: number; wallL: number; pan: number; first: number[]; f0y: number; second: number[]; arrived: boolean; risen: boolean; round: number };
+
+/** Answer the chat and record the dot, the pan and the files on every frame, from just before answering. */
+async function recordArrival(page: Page, size = WIDE, ms = 3200) {
+  await page.setViewportSize(size);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openJourney(page);
+  await completeCalendar(page);
+  await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, 'chat'));
+  await settle(page);
+  await page.evaluate(([src, ms]) => {
+    const chatRight = new Function(`return (${src})()`) as () => number;
+    const w = window as unknown as { arrival?: DotFrame[]; arrivalDone?: boolean };
+    const section = document.querySelector<HTMLElement>('section[data-stop="buckets"]')!;
+    const frames: DotFrame[] = [];
+    w.arrival = frames;
+    const start = performance.now();
+    const tick = () => {
+      const t = performance.now() - start;
+      const dot = section.querySelector<HTMLElement>('[data-arrival-dot]')!;
+      const core = dot.querySelector<HTMLElement>('[data-dot-core]')!.getBoundingClientRect();
+      const host = dot.getBoundingClientRect();
+      const shown = getComputedStyle(dot).visibility !== 'hidden' && getComputedStyle(dot).display !== 'none';
+      // The part of the dot's drawing left unclipped: clip-path inset(top right bottom left), relative to its box.
+      const m = /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px\)/.exec(getComputedStyle(dot).clipPath);
+      const visL = m ? host.left + parseFloat(m[4]) : -Infinity;
+      const visR = m ? host.right - parseFloat(m[2]) : Infinity;
+      const op = (q: string) => [...section.querySelectorAll<HTMLElement>(q)].map((f) => parseFloat(getComputedStyle(f).opacity));
+      frames.push({
+        t, shown, x: (core.left + core.right) / 2, y: (core.top + core.bottom) / 2, visL, visR,
+        chatR: chatRight(), wallL: section.querySelector('[data-wire="in"]')!.getBoundingClientRect().right,
+        pan: Math.min(1, Math.max(0, 1 - section.getBoundingClientRect().left / document.documentElement.clientWidth)),
+        first: op('[data-file][data-in="first"]'), f0y: section.querySelector('[data-file][data-in="first"] [data-sheet]')!.getBoundingClientRect().top, second: op('[data-file][data-in="second"]'),
+        arrived: section.dataset.arrived === 'true', risen: section.dataset.risen === 'true', round: Number(section.dataset.round),
+      });
+      if (t < ms) requestAnimationFrame(tick);
+      else w.arrivalDone = true;
+    };
+    requestAnimationFrame(tick);
+  }, [chatRightIn.toString(), ms] as const);
+  await page.waitForTimeout(300);
+  await completeChat(page);
+  await page.waitForFunction(() => (window as unknown as { arrivalDone?: boolean }).arrivalDone, null, { timeout: ms + 5000 });
+  return page.evaluate(() => (window as unknown as { arrival: DotFrame[] }).arrival);
 }
 
 /** Wait for the next round of the copy to start; resolves with its start time on the page's clock. */
@@ -163,24 +219,43 @@ test.describe('the wire', () => {
     for (const reduced of [false, true]) {
       await open(page, { reduced });
       const stage = await box(buckets(page));
-      const wire = await box(buckets(page).locator('[data-wire]'));
-      await expectNear(wire.x, stage.x, 2, 'from the stage’s left edge');
-      await expectNear(wire.x + wire.width, stage.x + stage.width, 2, 'to its right edge');
-      await expectNear(cy(wire), stage.y + WIDE.height / 2, 2, 'on the wire’s line');
-      // Between the buckets the wire shows; behind each bucket it is hidden.
+      const wireIn = await box(buckets(page).locator('[data-wire="in"]'));
+      const wireOut = await box(buckets(page).locator('[data-wire="out"]'));
+      const m = reduced ? ' in reduced motion' : '';
+      await expectNear(wireIn.x, stage.x, 2, `the wire comes in from the stage’s left edge${m}`);
+      await expectNear(wireOut.x + wireOut.width, stage.x + stage.width, 2, `and leaves at its right edge${m}`);
+      await expectNear(cy(wireIn), stage.y + WIDE.height / 2, 2, 'on the wire’s line');
+      await expectNear(cy(wireOut), stage.y + WIDE.height / 2, 2, 'on the wire’s line');
+      // It ends at the first bucket's left side and starts again at the second bucket's right side.
+      // (The wire takes no pointer, so look for the bucket on either side of each end.)
+      const inBucket = (x: number) => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-bucket]')?.getAttribute('data-bucket') ?? null, [x, cy(wireIn)]);
+      expect(await inBucket(wireIn.x + wireIn.width - 3), `just short of the first bucket${m}`).toBe(null);
+      expect(await inBucket(wireIn.x + wireIn.width + 3), `into the first bucket's side${m}`).toBe('first');
+      expect(await inBucket(wireOut.x - 3), `out of the second bucket's side${m}`).toBe('second');
+      const second = await box(bucket(page, 'second').locator('[data-bucket-outline]'));
+      expect(wireOut.x, 'from the second bucket’s right side').toBeGreaterThan(second.x + second.width * 0.85);
+      expect(wireOut.x).toBeLessThanOrEqual(second.x + second.width + 1);
+    }
+  });
+
+  // @spec JOURNEY-BUCKETS-WIRE-003
+  test('no wire joins the two buckets', async ({ page }) => {
+    for (const reduced of [false, true]) {
+      await open(page, { reduced });
       const first = await box(bucket(page, 'first').locator('[data-bucket-outline]'));
       const second = await box(bucket(page, 'second').locator('[data-bucket-outline]'));
-      const midGap = (first.x + first.width + second.x) / 2;
-      // (The wire takes no pointer, so look for anything of a bucket drawn over it there.)
-      const hit = await page.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest('[data-bucket]'), [midGap, cy(wire)]);
-      expect(hit, `the wire shows between the buckets${reduced ? ' in reduced motion' : ''}`).toBe(true);
+      await expect(buckets(page).locator('[data-wire]')).toHaveCount(2);
+      const wireIn = await box(buckets(page).locator('[data-wire="in"]'));
+      const wireOut = await box(buckets(page).locator('[data-wire="out"]'));
+      expect(wireIn.x + wireIn.width, 'the wire in stops at the first bucket').toBeLessThanOrEqual(first.x + first.width / 2);
+      expect(wireOut.x, 'the wire out starts at the second bucket').toBeGreaterThanOrEqual(second.x + second.width / 2);
     }
   });
 
   // @spec JOURNEY-BUCKETS-WIRE-002
   test('the wire has the chat stop’s height and width', async ({ page }) => {
     await open(page);
-    const mine = await box(buckets(page).locator('[data-wire]'));
+    const mine = await box(buckets(page).locator('[data-wire="in"]'));
     const chat = await box(stop(page, 'chat').locator('[data-wire]'));
     await expectNear(mine.height, chat.height, 1, 'same thickness');
     await expectNear(cy(mine) - (await box(buckets(page))).y, cy(chat) - (await box(stop(page, 'chat'))).y, 1, 'same height on its stage');
@@ -231,6 +306,64 @@ test.describe('the files', () => {
         const hidden = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-bucket-front]'), [cx(sheet), sheet.y + sheet.height - 3]);
         expect(hidden, `${which} file ${i}: lower part behind the front`).toBe(true);
       }
+    }
+  });
+});
+
+test.describe('the visitor’s data arrives', () => {
+  // @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003
+  test('the red dot rides the wire from the chat device into the first bucket as the view pans', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      const frames = await recordArrival(page, size, 2600);
+      const before = frames.filter((f) => f.t < 250);
+      expect(before.every((f) => !f.shown), `no dot before the chat is answered at ${size.width}`).toBe(true);
+      const riding = frames.filter((f) => f.shown && f.pan > 0.02 && f.pan < 0.98);
+      expect(riding.length, `the dot rides the wire at ${size.width}`).toBeGreaterThan(10);
+      for (const f of riding) {
+        await expectNear(f.y, size.height / 2, 2, `on the wire’s line at pan ${f.pan.toFixed(2)}`);
+        const expected = f.chatR + f.pan * (f.wallL - f.chatR);
+        await expectNear(f.x, expected, 3, `along the wire in step with the pan at ${f.pan.toFixed(2)}, ${size.width}`);
+        expect(f.visL, `nothing of the dot over the chat device at ${f.pan.toFixed(2)}`).toBeGreaterThanOrEqual(f.chatR - 1);
+        expect(f.visR, `nothing of the dot over the first bucket at ${f.pan.toFixed(2)}`).toBeLessThanOrEqual(f.wallL + 1);
+      }
+      // It comes out of the device as the pan starts and goes into the bucket as it ends.
+      expect(Math.min(...riding.map((f) => f.pan)), 'from the start of the pan').toBeLessThan(0.2);
+      expect(Math.max(...riding.map((f) => f.pan)), 'to its end').toBeGreaterThan(0.8);
+    }
+  });
+
+  // @spec JOURNEY-BUCKETS-ARRIVE-004, JOURNEY-BUCKETS-ARRIVE-005
+  test('both buckets stay empty until the dot arrives, then the files rise into the first bucket', async ({ page }) => {
+    const frames = await recordArrival(page, WIDE, 3200);
+    const before = frames.filter((f) => !f.arrived);
+    expect(before.length).toBeGreaterThan(10);
+    for (const f of before) expect([...f.first, ...f.second].every((o) => o < 0.02), `empty at ${Math.round(f.t)} ms`).toBe(true);
+    const arrival = frames.find((f) => f.arrived)!;
+    expect(arrival.pan, 'arrives as the pan ends').toBeGreaterThan(0.99);
+    // One after another, left to right, all standing within a second.
+    const shows = [0, 1, 2].map((i) => frames.find((f) => f.first[i] > 0.5)!.t);
+    expect(shows[0] <= shows[1] && shows[1] <= shows[2], 'left to right').toBe(true);
+    expect(shows[2] - shows[0], 'one after another').toBeGreaterThan(100);
+    const risen = frames.find((f) => f.risen)!;
+    expect((risen.t - arrival.t) / 1000, 'standing within a second').toBeLessThanOrEqual(1);
+    expect(risen.first).toEqual([1, 1, 1]);
+    // The copy begins once they stand.
+    const firstRound = frames.find((f) => f.round > 0);
+    if (firstRound) expect(firstRound.t, 'the copy waits for the files').toBeGreaterThanOrEqual(risen.t - 20);
+    // Rising from inside the bucket: the first file shows first low down, then stands higher.
+    const firstShown = frames.find((f) => f.first[0] > 0.5)!;
+    expect(firstShown.f0y - risen.f0y, 'rises up out of the bucket').toBeGreaterThan(10);
+  });
+
+  // @spec JOURNEY-BUCKETS-ARRIVE-006
+  test('once arrived, the files stay and the dot never shows again', async ({ page }) => {
+    await open(page);
+    const dot = buckets(page).locator('[data-arrival-dot]');
+    for (const y of [await stopTop(page, 'chat'), Math.round(((await stopTop(page, 'chat')) + (await stopTop(page, 'buckets'))) / 2)]) {
+      await page.evaluate((y) => window.scrollTo(0, y), y);
+      await settle(page);
+      await expect(dot).toBeHidden();
+      expect(await files(page, 'first').evaluateAll((fs) => fs.map((f) => parseFloat(getComputedStyle(f).opacity)))).toEqual([1, 1, 1]);
     }
   });
 });
@@ -431,6 +564,7 @@ test.describe('the copy', () => {
     await page.waitForTimeout(1500);
     expect(await copies(page).evaluateAll((cs) => cs.map((c) => [(c as HTMLElement).dataset.state, getComputedStyle(c).visibility]))).toEqual(before);
     expect(before.every(([, v]) => v === 'hidden'), 'no copy in flight').toBe(true);
+    await expect(buckets(page).locator('[data-arrival-dot]'), 'no dot').toBeHidden();
 
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: WIDE });
     const ns = await context.newPage();

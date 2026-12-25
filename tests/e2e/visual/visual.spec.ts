@@ -57,9 +57,10 @@ test.describe('cartoon objects', () => {
     await openJourney(page);
     const ink = await tokenRgb(page, 'ink');
     for (const id of WITH_POPUP) {
+      // One wire, or at the buckets stop two pieces: in to the first bucket and out of the second.
       const wire = stop(page, id).locator('[data-wire]');
-      await expect(wire, id).toHaveCount(1);
-      expect(await wire.evaluate((el) => getComputedStyle(el).stroke), id).toBe(ink);
+      expect(await wire.count(), id).toBe(id === 'buckets' ? 2 : 1);
+      for (const stroke of await wire.evaluateAll((els) => els.map((el) => getComputedStyle(el).stroke))) expect(stroke, id).toBe(ink);
     }
     expect(await stop(page, 'calendar').locator('[data-wire]').count()).toBe(0);
   });
@@ -72,7 +73,11 @@ test.describe('cartoon objects', () => {
     for (const id of WITH_POPUP) {
       const r = await stop(page, id).evaluate((el) => {
         const box = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
-        return { panel: box(el), wire: box(el.querySelector('[data-wire]')!), object: box(el.querySelector('[data-main-object]')!) };
+        // The wire's pieces together (the buckets stop's wire is broken by its pair of buckets).
+        const pieces = [...el.querySelectorAll('[data-wire]')].map(box);
+        const x0 = Math.min(...pieces.map((p) => p.x)), x1 = Math.max(...pieces.map((p) => p.x + p.w));
+        const wire = { x: x0, y: pieces[0].y, w: x1 - x0, h: pieces[0].h };
+        return { panel: box(el), wire, object: box(el.querySelector('[data-main-object]')!) };
       });
       expect(r.wire.w, `${id}: across`).toBeGreaterThan(r.wire.h);
       // The wire starts at the laptop stop's device and ends at the contact stop's object.
@@ -82,7 +87,7 @@ test.describe('cartoon objects', () => {
       else await expectNear(r.wire.x + r.wire.w, r.panel.x + r.panel.w, 1, `${id}: to the right edge`);
       const y = r.wire.y + r.wire.h / 2;
       expect(y >= r.object.y && y <= r.object.y + r.object.h, `${id}: through its main object`).toBe(true);
-      expect(await stop(page, id).locator('[data-wire]').evaluate((el) => getComputedStyle(el).stroke), id).toBe(ink);
+      for (const stroke of await stop(page, id).locator('[data-wire]').evaluateAll((els) => els.map((el) => getComputedStyle(el).stroke))) expect(stroke, id).toBe(ink);
     }
   });
 
@@ -91,11 +96,11 @@ test.describe('cartoon objects', () => {
     await passBothGates(page);
     for (const id of WITH_POPUP) {
       await goTo(page, id);
-      const width = await stop(page, id).locator('[data-wire]').evaluate((svg) => {
+      const widths = await stop(page, id).locator('[data-wire]').evaluateAll((svgs) => svgs.map((svg) => {
         const line = svg.querySelector('line, path')!;
         return { stroke: parseFloat(getComputedStyle(line).strokeWidth), scaling: getComputedStyle(line).getPropertyValue('vector-effect') };
-      });
-      expect(width, id).toEqual({ stroke: 6, scaling: 'non-scaling-stroke' });
+      }));
+      for (const width of widths) expect(width, id).toEqual({ stroke: 6, scaling: 'non-scaling-stroke' });
     }
   });
 });

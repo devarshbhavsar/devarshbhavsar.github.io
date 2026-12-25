@@ -14,7 +14,8 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 
 ## The wire
 
-- [x] **JOURNEY-BUCKETS-WIRE-001**: While the page is in full-motion or reduced-motion mode, the buckets stop shall draw the wire on the wire's line from the stage's left edge to the middle of the first bucket's left side, from the middle of the first bucket's right side to the middle of the second bucket's left side, and from the middle of the second bucket's right side to the stage's right edge, within 2 pixels.
+- [x] **JOURNEY-BUCKETS-WIRE-001**: While the page is in full-motion or reduced-motion mode, the buckets stop shall draw the wire on the wire's line from the stage's left edge to the middle of the first bucket's left side, and from the middle of the second bucket's right side to the stage's right edge, within 2 pixels.
+- [x] **JOURNEY-BUCKETS-WIRE-003**: The buckets stop shall draw no wire between the first bucket's right side and the second bucket's left side.
 - [x] **JOURNEY-BUCKETS-WIRE-002**: While the page is in full-motion mode, the buckets stop shall draw its wire at the same height and width as the chat stop's wire, so that where the two stages meet the wire has no jog or gap.
 
 ## The files
@@ -23,9 +24,20 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 - [x] **JOURNEY-BUCKETS-FILE-002**: The buckets stop shall draw three files in the first bucket.
 - [x] **JOURNEY-BUCKETS-FILE-003**: While a file stands in a bucket, the buckets stop shall show its top stroke fully above that bucket's rim and hide the file's lower part behind the bucket's front.
 
+## The visitor's data arrives
+
+"The dot" is the red dot as `../../visual-design/visual-design-design.md § The red dot` describes it: an `accent` dot 28 pixels across with a soft `accent` glow, and a fading `accent` tail behind it while it moves. "The pan" is the view's move from the chat stop's screen to the buckets stop's screen; "how far the pan has gone" is 0 with the chat stop's stage filling the screen and 1 with the buckets stop's stage filling it. "The chat device" is the chat stop's device (`../chat/chat-design.md § The device`).
+
+- [x] **JOURNEY-BUCKETS-ARRIVE-001**: While the page is in full-motion mode, the visitor has answered the chat and the visitor's data has not yet arrived in the first bucket, the buckets stop shall draw the dot centered on the wire's line, within 2 pixels, at a place along the wire that runs from the chat device's right side when the pan has gone 0 to the first bucket's left side when it has gone 1, in proportion to how far the pan has gone.
+- [x] **JOURNEY-BUCKETS-ARRIVE-002**: While the dot is drawn, the buckets stop shall show none of the dot, its glow or its tail over the chat device or over the first bucket.
+- [x] **JOURNEY-BUCKETS-ARRIVE-003**: While the visitor has not answered the chat, the buckets stop shall draw no dot.
+- [x] **JOURNEY-BUCKETS-ARRIVE-004**: While the page is in full-motion mode and the visitor's data has not yet arrived in the first bucket, the buckets stop shall show no files in either bucket.
+- [x] **JOURNEY-BUCKETS-ARRIVE-005**: When the pan first reaches 1 in a page load while the page is in full-motion mode, the buckets stop shall mark the visitor's data as arrived and raise the three files into their places in the first bucket from inside it, one after another, left to right, all standing within 1 second.
+- [x] **JOURNEY-BUCKETS-ARRIVE-006**: Once the visitor's data has arrived in the first bucket, the buckets stop shall keep the three files in the first bucket and draw no dot for the rest of the page load, whatever the scroll position.
+
 ## The copy
 
-- [x] **JOURNEY-BUCKETS-COPY-001**: While the page is in full-motion mode and the buckets stop's stage is on screen, the buckets stop shall repeat rounds of the copy, each round lasting between 2.5 and 3.5 seconds.
+- [x] **JOURNEY-BUCKETS-COPY-001**: While the page is in full-motion mode, the visitor's data has arrived in the first bucket, the three files stand in it and the buckets stop's stage is on screen, the buckets stop shall repeat rounds of the copy, each round lasting between 2.5 and 3.5 seconds.
 - [x] **JOURNEY-BUCKETS-COPY-002**: When the copy first starts after the page loads, the buckets stop shall show all three files in the first bucket and none in the second.
 - [x] **JOURNEY-BUCKETS-COPY-003**: During each round, the buckets stop shall move a copy of each file in turn, left to right, starting between 0.35 and 0.55 seconds apart, from the file's place in the first bucket to the same place in the second bucket over an arc whose top is above both buckets' rims, each flight lasting between 1.3 and 1.7 seconds.
 - [x] **JOURNEY-BUCKETS-COPY-004**: While a copy is moving, the buckets stop shall keep the original of that file in its place in the first bucket.
@@ -49,4 +61,4 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 
 ## Modes
 
-- [x] **JOURNEY-BUCKETS-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the buckets stop shall show all three files in both buckets, with no copy moving.
+- [x] **JOURNEY-BUCKETS-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the buckets stop shall show all three files in both buckets, with no copy moving and no dot.

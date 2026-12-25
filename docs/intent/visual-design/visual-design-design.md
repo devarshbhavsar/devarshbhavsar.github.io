@@ -101,7 +101,7 @@ The app shows no controls that do nothing: there are no look-alike "today", arro
 
 ### The red dot
 
-The red dot (`../journey/journey-design.md § The red dot`), the event stop's notification and the alert the lineage stop hands to the machine, is a light, not a drawn object, and looks the same at both stops: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
+The red dot (`../journey/journey-design.md § The red dot`), the event stop's notification, the visitor's answer carried from the chat to the buckets, and the alert the lineage stop hands to the machine, is a light, not a drawn object, and looks the same every time: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
 
 Every other object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
 

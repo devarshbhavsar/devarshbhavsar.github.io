@@ -1,12 +1,12 @@
 ---
-// Stop 5: two buckets on the wire, and copies of the visitor's files flying from the first to
-// the second, round after round.
+// Stop 5: the red dot brings the visitor's data from the chat into the first of two buckets, and
+// copies of the files fly from the first to the second, round after round.
 // Design: docs/intent/journey/buckets/buckets-design.md
-// @spec JOURNEY-BUCKETS-DRAW-001, JOURNEY-BUCKETS-DRAW-002, JOURNEY-BUCKETS-DRAW-003, JOURNEY-BUCKETS-DRAW-004, JOURNEY-BUCKETS-DRAW-005, JOURNEY-BUCKETS-DRAW-006, JOURNEY-BUCKETS-WIRE-001, JOURNEY-BUCKETS-WIRE-002, JOURNEY-BUCKETS-FILE-001, JOURNEY-BUCKETS-FILE-002, JOURNEY-BUCKETS-FILE-003, JOURNEY-BUCKETS-COPY-007, JOURNEY-BUCKETS-POPUP-001, JOURNEY-BUCKETS-POPUP-002, JOURNEY-BUCKETS-TEXT-001, JOURNEY-BUCKETS-TEXT-002, JOURNEY-BUCKETS-MODE-001
+// @spec JOURNEY-BUCKETS-WIRE-003, JOURNEY-BUCKETS-DRAW-001, JOURNEY-BUCKETS-DRAW-002, JOURNEY-BUCKETS-DRAW-003, JOURNEY-BUCKETS-DRAW-004, JOURNEY-BUCKETS-DRAW-005, JOURNEY-BUCKETS-DRAW-006, JOURNEY-BUCKETS-WIRE-001, JOURNEY-BUCKETS-WIRE-002, JOURNEY-BUCKETS-FILE-001, JOURNEY-BUCKETS-FILE-002, JOURNEY-BUCKETS-FILE-003, JOURNEY-BUCKETS-COPY-007, JOURNEY-BUCKETS-POPUP-001, JOURNEY-BUCKETS-POPUP-002, JOURNEY-BUCKETS-TEXT-001, JOURNEY-BUCKETS-TEXT-002, JOURNEY-BUCKETS-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
-import { BUCKET, FILE, FILES, LINES, PAIR, fileX } from './scene';
+import { BUCKET, FILE, FILES, LINES, PAIR, WALL_AT_WIRE, fileX } from './scene';
 
 const text = content.stops.buckets;
 const popupId = 'popup-buckets';
@@ -45,8 +45,15 @@ const buckets = [
 ] as const;
 ---
 <StopSection id="buckets" labelledby="stop-buckets-label">
-  <div class="stage buckets-stage">
-    <svg class="wire buckets-wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+  <div class="stage buckets-stage" style={`--wall-k: ${WALL_AT_WIRE / PAIR.W}`}>
+    <!-- The wire comes in to the first bucket and leaves the second; none joins them. -->
+    <svg class="wire buckets-wire buckets-wire-in" data-wire="in" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <svg class="wire buckets-wire buckets-wire-out" data-wire="out" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <!-- The red dot carrying the visitor's answer from the chat device into the first bucket. -->
+    <div class="arrival-dot" data-arrival-dot aria-hidden="true">
+      <span class="dot-tail" data-dot-tail></span>
+      <span class="arrival-light"><span class="dot-glow" data-dot-glow></span><span class="dot-core" data-dot-core></span></span>
+    </div>
     <button type="button" class="buckets-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
       <span class="buckets-object" data-main-object>
         <svg data-pair viewBox={`0 ${MID - HALF} ${PAIR.W} ${2 * HALF}`} overflow="visible" aria-hidden="true">
@@ -104,7 +111,7 @@ const buckets = [
 <style is:global>
   /* The pair is centered on the stage, both buckets on the wire's line across its middle; the
      wire runs behind them from edge to edge. */
-  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; }
+  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; --wall: calc(var(--pair-w) * var(--wall-k)); }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
   @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
   .buckets-stage { --pair-h: calc(var(--pair-w) * 242 / 525); }
@@ -114,6 +121,22 @@ const buckets = [
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
     padding: 0; border-radius: 1rem; line-height: 0;
   }
+  /* The wire's two pieces end at the buckets' sides, on the wire's line. */
+  .buckets-stage .buckets-wire-in { left: 0; width: calc(50% - var(--pair-w) / 2 + var(--wall)); }
+  .buckets-stage .buckets-wire-out { left: calc(50% + var(--pair-w) / 2 - var(--wall)); width: calc(50% - var(--pair-w) / 2 + var(--wall)); }
+
+  /* The dot rides the wire from the chat device, outside this stage, into the first bucket, so in
+     full motion nothing clips it but the scene's own clip, which keeps it off the chat device and
+     the first bucket. The stop is drawn in front of the chat stop so the chat's wire, which the dot
+     rides, never covers it. */
+  html[data-mode='full'] .journey section[data-stop='buckets'],
+  html[data-mode='full'] .stage.buckets-stage { overflow: visible; }
+  html[data-mode='full'] .journey section[data-stop='buckets'] { z-index: 5; }
+  .stage.buckets-stage > .arrival-dot { position: absolute; left: var(--dot-x, 0); top: 50%; width: 0; height: 0; z-index: 0; visibility: hidden; pointer-events: none; }
+  .buckets-stage .arrival-dot[data-shown] { visibility: visible; }
+  .arrival-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
+  .arrival-dot .dot-tail { display: block; }
+
   .buckets-stage .buckets-object { display: block; width: var(--pair-w); }
   .buckets-stage [data-pair] { display: block; width: 100%; height: auto; overflow: visible; }
 
