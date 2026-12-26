@@ -47,7 +47,7 @@ Every color on the site is a named role, defined once in a single tokens file. S
 | `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
 | `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit (the files' top lines, the lineage map's rings around the places holding the name, the name in the machine's window before it is masked, and the machine's lamps as they take it in), and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
 | `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
-| `signal` | `#F5C518` | The construction sign's stripes, and nothing else. |
+| `signal` | `#F5C518` | The construction sign's stripes and board, and nothing else. |
 | `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
 | `chrome` | `#EEEBE4` | The calendar app's frame: its header and sidebar. |
 | `surface` | `#FFFFFF` | The calendar app's panels: the calendar card and the sidebar's month view; text on the event chip and on filled buttons. |
@@ -103,7 +103,7 @@ The app shows no controls that do nothing: there are no look-alike "today", arro
 
 The red dot (`../journey/journey-design.md § The red dot`), the event stop's notification, the visitor's answer carried from the chat to the buckets, and the alert the lineage stop hands to the machine, is a light, not a drawn object, and looks the same every time: a small `accent` dot with a soft `accent` glow around it, and a short `accent` tail fading out behind it while it moves. It is the only thing on the site that glows, so the glow reads as a signal in transit rather than as decoration, and it sits alone on the plain light background, apart from any field of glowing shapes. It is built from styled page elements rather than an SVG drawing, since a glow and a fading tail are what it is.
 
-Every other object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles.
+Every other object is drawn as an inline SVG whose fills and strokes use the color roles. Inline SVG scales sharply on every screen, can be animated part by part, keeps its text readable by crawlers and screen readers, and switches palette through the color roles. The one part built otherwise is the contact stop's sign's board, a styled panel in the color roles: it carries the stop's title, line and links as real page text and links (`../journey/contact/contact-design.md § The sign`).
 
 ## Decisions & Alternatives
 

@@ -13,7 +13,7 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 ## Cartoon objects
 
-- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the red dot (the event stop's notification, the answer carried from the chat to the buckets, and the lineage stop's alert) as an inline SVG whose fills and strokes use color roles.
+- [x] **VISUAL-DRAW-001**: The site shall draw every cartoon object other than the red dot (the event stop's notification, the answer carried from the chat to the buckets, and the lineage stop's alert) as an inline SVG whose fills and strokes use color roles, except the contact stop's sign's board, which holds the stop's words and links and is a styled panel in color roles.
 - [x] **VISUAL-DRAW-002**: Cartoon objects other than the red dot (the event stop's notification, the answer carried from the chat to the buckets, and the lineage stop's alert) shall use flat fills only, with no gradients, patterns, filters or drop shadows.
 - [x] **VISUAL-DRAW-003**: While the page is in full-motion mode, the site shall draw the wire as a single line in the `ink` role that connects each stop's main object to the next stop's main object, from the laptop stop to the contact stop.
 - [x] **VISUAL-DRAW-004**: The site shall draw the wire 6 pixels wide.

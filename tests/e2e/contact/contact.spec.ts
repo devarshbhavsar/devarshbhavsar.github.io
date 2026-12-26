@@ -5,7 +5,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 /*
  * Contact stop markers:
  *   [data-sign]                   the construction sign (the main object)
- *   [data-sign-board]             its board; [data-stripes] the striped band; [data-legs] the legs
+ *   [data-rail]                   the two striped rails (top, then bottom); [data-sign-board] the board, with [data-bolt]s
  *   [data-sign-words]             the words on the board; [data-contact-links] a[data-link="linkedin|email"]
  *   section[data-flash]           while the stripes flash (full motion)
  */
@@ -28,25 +28,67 @@ async function reduced(page: Page, size = WIDE) {
 
 test.describe('the sign', () => {
   // @spec JOURNEY-CONTACT-DRAW-001
-  test('a surface board with an ink outline, signal and ink stripes across its top, on two ink legs', async ({ page }) => {
-    await reduced(page);
-    const board = contact(page).locator('[data-sign-board]');
-    const s = await board.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) }));
-    expect(s.bg).toBe(await tokenRgb(page, 'surface'));
-    expect(s.border).toBe(await tokenRgb(page, 'ink'));
-    expect(s.radius).toBeGreaterThan(0);
-    const stripes = await contact(page).locator('[data-stripes]').evaluate((el) => getComputedStyle(el).backgroundImage);
-    for (const role of ['signal', 'ink']) expect(stripes).toContain(await tokenRgb(page, role));
-    const b = await box(board), st = await box(contact(page).locator('[data-stripes]'));
-    await expectNear(st.y, b.y, 4, 'stripes across the top');
-    const legs = await box(contact(page).locator('[data-legs]'));
-    expect(legs.y).toBeGreaterThanOrEqual(b.y + b.height - 2);
-    expect(await contact(page).locator('[data-legs] path').evaluate((el) => getComputedStyle(el).stroke)).toBe(await tokenRgb(page, 'ink'));
+  test('two striped rails, a bolted signal board in front overlapping both, the rails reaching past it', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await reduced(page, size);
+      const board = contact(page).locator('[data-sign-board]');
+      const s = await board.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) }));
+      expect(s.bg).toBe(await tokenRgb(page, 'signal'));
+      expect(s.border).toBe(await tokenRgb(page, 'ink'));
+      expect(s.radius).toBeGreaterThan(0);
+      const bolts = contact(page).locator('[data-sign-board] [data-bolt]');
+      expect(await bolts.count()).toBe(4);
+      for (const c of await bolts.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))) expect(c).toBe(await tokenRgb(page, 'shade'));
+      const rails = contact(page).locator('[data-rail]');
+      expect(await rails.count()).toBe(2);
+      const b = await box(board), wire = cy(await box(contact(page).locator('[data-wire]')));
+      const [top, bottom] = [await box(rails.nth(0)), await box(rails.nth(1))];
+      expect(top.y + top.height).toBeLessThan(wire);
+      expect(bottom.y).toBeGreaterThan(wire);
+      for (const r of [top, bottom]) {
+        expect(r.x, 'reaches past the board on the left').toBeLessThan(b.x - 8);
+        expect(r.x + r.width, 'and on the right').toBeGreaterThan(b.x + b.width + 8);
+      }
+      expect(top.y + top.height).toBeGreaterThan(b.y);
+      expect(bottom.y).toBeLessThan(b.y + b.height);
+      for (const r of await rails.evaluateAll((els) => els.map((e) => ({
+        bg: getComputedStyle(e.querySelector('[data-stripes] rect')!).fill,
+        stripes: [...e.querySelectorAll('[data-stripes] path')].map((p) => getComputedStyle(p).fill),
+        border: getComputedStyle(e).borderTopColor,
+      })))) {
+        expect(r.bg).toBe(await tokenRgb(page, 'signal'));
+        expect(r.stripes.length).toBeGreaterThan(0);
+        for (const f of r.stripes) expect(f).toBe(await tokenRgb(page, 'ink'));
+        expect(r.border).toBe(await tokenRgb(page, 'ink'));
+      }
+      // The board is in front: rails and board share one stacking context, the board stacked higher.
+      const z = await contact(page).locator('[data-sign]').evaluate((sign) => {
+        const zi = (e: Element) => Number(getComputedStyle(e).zIndex);
+        return { board: zi(sign.querySelector('[data-sign-board]')!), rails: [...sign.querySelectorAll('[data-rail]')].map(zi), parents: [...sign.querySelectorAll('[data-rail], [data-sign-board]')].every((e) => e.parentElement === sign) };
+      });
+      expect(z.parents).toBe(true);
+      for (const r of z.rails) expect(z.board, 'the board is in front of the rails').toBeGreaterThan(r);
+    }
+  });
+
+  // @spec JOURNEY-CONTACT-DRAW-009
+  test('the gap between the rails sits on the wire, and nothing stands below the sign', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await reduced(page, size);
+      const rails = contact(page).locator('[data-rail]');
+      const [top, bottom] = [await box(rails.nth(0)), await box(rails.nth(1))];
+      const wire = await box(contact(page).locator('[data-wire]'));
+      await expectNear((top.y + top.height + bottom.y) / 2, cy(wire), 2, 'gap on the wire');
+      expect(bottom.y - (top.y + top.height)).toBeGreaterThan(wire.height);
+      expect(await contact(page).locator('[data-legs]').count()).toBe(0);
+      const sign = await box(contact(page).locator('[data-sign]'));
+      expect(sign.y + sign.height).toBeLessThanOrEqual(bottom.y + bottom.height + 1);
+    }
   });
 
   // @spec JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005
   test('centered, the board on the wire, at its share of the screen', async ({ page }) => {
-    for (const [size, lo, hi] of [[WIDE, 0.34, 0.46], [TALL, 0.74, 0.86]] as const) {
+    for (const [size, lo, hi] of [[WIDE, 0.30, 0.42], [TALL, 0.64, 0.76]] as const) {
       await reduced(page, size);
       const sign = await box(contact(page).locator('[data-sign]'));
       const b = await box(contact(page).locator('[data-sign-board]'));
@@ -55,6 +97,17 @@ test.describe('the sign', () => {
       await expectNear(cy(b), cy(wire), 2, 'the board on the wire');
       expect(b.width / size.width).toBeGreaterThanOrEqual(lo);
       expect(b.width / size.width).toBeLessThanOrEqual(hi);
+    }
+  });
+
+  // @spec JOURNEY-CONTACT-DRAW-010
+  test('the whole sign and its border fit inside the screen, from 320 to 1920 pixels wide', async ({ page }) => {
+    for (const width of [320, 390, 768, 1280, 1920]) {
+      await reduced(page, { width, height: 800 });
+      const c = await box(contact(page).locator('[data-popup-control]'));
+      // The border pulses out to 10 pixels past the control, 1 pixel wide at its widest.
+      expect(c.x - 11, `left at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(c.x + c.width + 11, `right at ${width}`).toBeLessThanOrEqual(width);
     }
   });
 
@@ -81,7 +134,7 @@ test.describe('the sign', () => {
 
 test.describe('words and links', () => {
   // @spec JOURNEY-CONTACT-TEXT-001
-  test('the title, the line and the two links, centered on the board below the stripes', async ({ page }) => {
+  test('the title, the line and the two links, centered on the board', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await reduced(page, size);
       const words = contact(page).locator('[data-sign-words]');
@@ -89,10 +142,10 @@ test.describe('words and links', () => {
       await expect(words.locator('p').first()).toHaveText(content.stops.contact.line);
       await expect(words.locator('a[data-link="linkedin"]')).toHaveAttribute('href', content.links.linkedin.href);
       await expect(words.locator('a[data-link="email"]')).toHaveAttribute('href', content.links.email.href);
-      const b = await box(contact(page).locator('[data-sign-board]')), st = await box(contact(page).locator('[data-stripes]'));
+      const b = await box(contact(page).locator('[data-sign-board]'));
       const h = await box(words.locator('h2')), p = await box(words.locator('p').first());
       const li = await box(words.locator('a[data-link="linkedin"]')), em = await box(words.locator('a[data-link="email"]'));
-      expect(h.y).toBeGreaterThanOrEqual(st.y + st.height);
+      expect(h.y).toBeGreaterThanOrEqual(b.y);
       expect(p.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
       expect(li.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
       await expectNear(li.y, em.y, 2, 'side by side');
@@ -119,7 +172,7 @@ test.describe('words and links', () => {
     await link.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
     await link.click();
     await expect(contact(page).locator('[data-popup]')).toBeHidden();
-    // The board's middle, and a leg's area, open the popup.
+    // The board, away from the links, opens the popup.
     const b = await box(contact(page).locator('[data-sign-board]'));
     await page.mouse.click(b.x + 20, b.y + b.height / 2);
     await expect(contact(page).locator('[data-popup]')).toBeVisible();
@@ -147,15 +200,18 @@ test.describe('the flash', () => {
 
 test.describe('popup and modes', () => {
   // @spec JOURNEY-CONTACT-POPUP-002
-  test('one highlight border around the whole sign, board and legs', async ({ page }) => {
+  test('one highlight border around the whole sign, rails and board', async ({ page }) => {
     await reduced(page);
     const control = contact(page).locator('[data-popup-control]');
     expect(await control.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(await tokenRgb(page, 'highlight'));
-    const c = await box(control), b = await box(contact(page).locator('[data-sign-board]')), legs = await box(contact(page).locator('[data-legs]'));
-    expect(c.x).toBeLessThanOrEqual(b.x);
-    expect(c.y).toBeLessThanOrEqual(b.y);
-    expect(c.x + c.width).toBeGreaterThanOrEqual(b.x + b.width);
-    expect(c.y + c.height).toBeGreaterThanOrEqual(legs.y + legs.height);
+    const c = await box(control);
+    for (const l of [contact(page).locator('[data-sign-board]'), contact(page).locator('[data-rail]').nth(0), contact(page).locator('[data-rail]').nth(1)]) {
+      const b = await box(l);
+      expect(c.x).toBeLessThanOrEqual(b.x);
+      expect(c.y).toBeLessThanOrEqual(b.y);
+      expect(c.x + c.width).toBeGreaterThanOrEqual(b.x + b.width);
+      expect(c.y + c.height).toBeGreaterThanOrEqual(b.y + b.height);
+    }
   });
 
   // @spec JOURNEY-CONTACT-MODE-001

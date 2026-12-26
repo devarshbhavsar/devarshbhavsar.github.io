@@ -1,14 +1,21 @@
 ---
-// Stop 9, the end: one construction sign on the wire, with the Assistant's title, its line and the
+// Stop 9, the end: a roadwork barricade on the wire, two striped rails and a yellow board bolted on, with the Assistant's title, its line and the
 // links to reach Devarsh written on it.
 // Design: docs/intent/journey/contact/contact-design.md
-// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-MODE-001
+// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
 
 const text = content.stops.contact;
 const popupId = 'popup-contact';
+// A rail's stripes, in pixels: broad diagonal ink bands over the yellow, drawn past any rail's
+// length and clipped to it, so their slant stays the same whatever the rail's size.
+const STRIPE = 18;
+const stripes = Array.from({ length: 64 }, (_, i) => {
+  const x = -120 + i * STRIPE * 2;
+  return `M${x},0 h${STRIPE} l-100,120 h-${STRIPE} Z`;
+});
 ---
 <StopSection id="contact" labelledby="stop-contact-label">
   <div class="stage contact-stage">
@@ -16,8 +23,14 @@ const popupId = 'popup-contact';
     <div class="contact-sign" data-main-object data-sign>
       <!-- The popup control covers the whole sign beneath its words; the links sit on top of it. -->
       <button type="button" class="contact-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}></button>
+      <!-- The barricade's two striped rails, one above the wire and one below, the board bolted on in front. -->
+      {['top', 'bottom'].map((r) => (
+        <span class={`cs-rail cs-rail-${r}`} data-rail aria-hidden="true">
+          <svg class="cs-stripes" data-stripes><rect class="cs-stripe-bg" width="100%" height="100%" />{stripes.map((d) => <path class="cs-stripe" d={d} />)}</svg>
+        </span>
+      ))}
       <div class="cs-board" data-sign-board>
-        <div class="cs-stripes" data-stripes aria-hidden="true"></div>
+        {['tl', 'tr', 'bl', 'br'].map((c) => <span class={`cs-bolt cs-bolt-${c}`} data-bolt aria-hidden="true"></span>)}
         <div class="cs-words" data-sign-words>
           <h2 id="stop-contact-label">{text.label}</h2>
           <p>{text.line}</p>
@@ -27,51 +40,59 @@ const popupId = 'popup-contact';
           </p>
         </div>
       </div>
-      <svg class="cs-legs" data-legs viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M14,0 L4,38 M86,0 L96,38" />
-      </svg>
     </div>
     <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
   </div>
 </StopSection>
 
 <style is:global>
-  .stage.contact-stage { display: block; padding: 0; --board-w: min(40vw, 34rem); }
-  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --board-w: 80vw; } }
-  /* The wire comes in from the left edge and ends behind the board. */
+  /* --board-w: the board's width; --reach: how far the rails reach past it on each side; --over: how far
+     they stand past its top and bottom. */
+  .stage.contact-stage { display: block; padding: 0; --board-w: min(36vw, 32rem); --reach: calc(var(--board-w) * 0.25); }
+  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --board-w: 68vw; --reach: calc(var(--board-w) * 0.1); } }
+  .contact-stage { --over: clamp(0.6rem, calc(var(--board-w) * 0.05), 1.5rem); }
+  /* The wire comes in from the left edge, through the gap between the rails, and ends behind the board. */
   .contact-stage .contact-wire { right: auto; width: 50%; }
 
   .stage.contact-stage > .contact-sign {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: var(--board-w); margin: 0;
   }
-  /* The control lies under the words and covers the board and the legs; its border rings the sign. */
+  /* The control lies under everything and covers the rails and the board; its border rings the sign. */
   .contact-sign > .contact-control {
-    position: absolute; inset: -0.5rem; bottom: calc(-0.5rem - var(--legs-h)); z-index: 0;
-    padding: 0; border-radius: 1.25rem;
+    position: absolute; z-index: 0; padding: 0; border-radius: 1.25rem;
+    inset: calc(-0.5rem - var(--over)) calc(-0.5rem - var(--reach));
   }
-  .contact-sign { --legs-h: calc(var(--board-w) * 0.16); }
-  .cs-board {
-    position: relative; z-index: 1; pointer-events: none;
-    background: var(--surface); border: 3px solid var(--ink); border-radius: 0.75rem; overflow: hidden;
+  /* Each rail spans the board and reaches past it; together they leave a gap on the wire's line. */
+  .cs-rail {
+    position: absolute; z-index: 1; pointer-events: none;
+    left: calc(-1 * var(--reach)); right: calc(-1 * var(--reach)); height: calc(42% + var(--over));
+    border: 3px solid var(--ink); border-radius: 0.35rem; box-sizing: border-box; overflow: hidden;
   }
-  .cs-stripes {
-    height: clamp(1.25rem, calc(var(--board-w) * 0.07), 2.25rem); border-bottom: 3px solid var(--ink);
-    background: repeating-linear-gradient(-55deg, var(--signal) 0 0.9rem, var(--ink) 0.9rem 1.5rem);
-    transition: filter 0.2s;
-  }
+  .stage.contact-stage .cs-rail > svg.cs-stripes { display: block; width: 100%; height: 100%; transition: filter 0.2s; }
+  .cs-stripe-bg { fill: var(--signal); }
+  .cs-stripe { fill: var(--ink); }
+  .cs-rail-top { top: calc(-1 * var(--over)); }
+  .cs-rail-bottom { bottom: calc(-1 * var(--over)); }
   section[data-flash] .cs-stripes { filter: brightness(1.35); }
-  .cs-words { padding: 1rem 1.25rem 1.25rem; text-align: center; }
-  .cs-words h2 { margin: 0 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
-  .cs-words p { margin: 0; color: var(--ink-muted); font-size: 1rem; }
+
+  .cs-board {
+    position: relative; z-index: 2; pointer-events: none;
+    background: var(--signal); border: 3px solid var(--ink); border-radius: 1rem;
+  }
+  .cs-bolt {
+    position: absolute; width: 0.8rem; height: 0.8rem; border-radius: 50%;
+    background: var(--shade); border: 2px solid var(--ink); box-sizing: border-box;
+  }
+  .cs-bolt-tl { left: 0.6rem; top: 0.6rem; }
+  .cs-bolt-tr { right: 0.6rem; top: 0.6rem; }
+  .cs-bolt-bl { left: 0.6rem; bottom: 0.6rem; }
+  .cs-bolt-br { right: 0.6rem; bottom: 0.6rem; }
+  .cs-words { padding: 1.4rem 1.75rem 1.5rem; text-align: center; }
+  .cs-words h2 { margin: 0 0 0.35rem; font-size: 2rem; font-weight: 800; line-height: 1.15; color: var(--ink); text-transform: uppercase; letter-spacing: 0.02em; }
+  .cs-words p { margin: 0; color: var(--ink); font-size: 1rem; }
   .cs-words .contact-links { display: flex; justify-content: center; gap: 1.5rem; margin-top: 0.85rem; }
   /* The links sit on top of the control, outside it. */
-  .cs-words .contact-links a { position: relative; z-index: 2; pointer-events: auto; color: var(--ink); font-weight: 600; }
-  @media (max-aspect-ratio: 999/1000) { .cs-words h2 { font-size: 1.375rem; } }
-  /* More specific than the site-wide main-object rule, which sizes drawings by their own shape. */
-  .stage.contact-stage .contact-sign > svg.cs-legs {
-    position: absolute; left: 0; top: 100%; width: 100%; height: var(--legs-h); z-index: 0;
-    overflow: visible; pointer-events: none;
-  }
-  .cs-legs path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .cs-words .contact-links a { position: relative; z-index: 3; pointer-events: auto; color: var(--ink); font-weight: 700; }
+  @media (max-aspect-ratio: 999/1000) { .cs-words h2 { font-size: 1.5rem; } .cs-words { padding: 1.2rem 1.25rem 1.25rem; } }
 </style>
