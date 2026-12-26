@@ -7,7 +7,7 @@ prefix: JOURNEY-CONTACT
 
 ## Context and Design Philosophy
 
-The contact stop is stop 9, the end of the journey (`../journey-design.md § Stops`). It shows Devarsh's personal LLM project, the Assistant, which is still being built, and it is where the visitor reaches Devarsh. The whole stop is one construction sign standing on the wire: the project's title, a line saying what it is, and the links to reach Devarsh are written on the sign itself. The journey ends at a building site, the edge of what Devarsh is building now, with the way to get in touch right there on the barrier.
+The contact stop is stop 9, the end of the journey (`../journey-design.md § Stops`). It shows Devarsh's personal LLM project, the Local Coding Assistant, which is still being built, and it is where the visitor reaches Devarsh. The whole stop is one construction sign standing on the wire: the project's title, a line saying what it is, and the links to reach Devarsh are written on the sign itself. The journey ends at a building site, the edge of what Devarsh is building now, with the way to get in touch right there on the barrier.
 
 The sign is the stop's main object. The contact stop is a hold stop with no gate (`../flow/flow-design.md § Hold points and gates`): the page ends here, the scroll-to-continue pill does not appear, and the stop plays its own small animation once the visitor reaches it.
 
@@ -22,7 +22,7 @@ A roadwork barricade in the cartoon style (`../../visual-design/visual-design-de
 
 The whole sign is one drawing; its words are page text laid over the board.
 
-**What it says.** On the board, centered, from the site's content file: the title, **The Assistant**, in heavy capitals; below it in a smaller size, **A personal LLM project, under construction**; and below that the two links to reach Devarsh, **LinkedIn** and **Email**, side by side. The words are in `ink` on the yellow, set in the site's typeface and sized with the sign so they always fit on the board, and the links are ordinary links.
+**What it says.** On the board, centered, from the site's content file: the title, **Local Coding Assistant**, in heavy capitals; below it in a smaller size, **A personal LLM project, under construction**; and below that the two links to reach Devarsh, **LinkedIn** and **Email**, side by side. The words are in `ink` on the yellow, set in the site's typeface and sized with the sign so they always fit on the board, and the links are ordinary links.
 
 **Size and place.** The sign is centered on the screen, the gap between its rails on the wire's line, about 34% of the screen's width on wide screens and 88% on tall ones, so the whole sign and its border fit inside the screen. The wire comes in from the screen's left edge, through the gap between the rails and behind the left post, and ends behind the board; nothing of the wire shows right of the board.
 
@@ -36,7 +36,7 @@ When the stop is reached, about 0.3 seconds later, so the glide onto it has sett
 
 ## The popup control
 
-The sign is the stop's main object and popup control: activating it anywhere but on its links opens the Assistant's popup. One thick `highlight` border runs around the whole sign, posts, rails, board and cones, pulsing like every popup control's, shown whenever the stop shows. The links sit on the sign but are not part of the control, so activating a link follows the link and does not open the popup.
+The sign is the stop's main object and popup control: activating it anywhere but on its links opens the Local Coding Assistant's popup. One thick `highlight` border runs around the whole sign, posts, rails, board and cones, pulsing like every popup control's, shown whenever the stop shows. The links sit on the sign but are not part of the control, so activating a link follows the link and does not open the popup.
 
 ## Modes
 

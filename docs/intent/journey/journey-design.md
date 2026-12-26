@@ -19,7 +19,7 @@ Three lenses from the HLD shape every child:
 
 ## Stops
 
-In journey order. The first stop is the landing page, about Devarsh. Each stop after it is one of Devarsh's major projects, in the order Devarsh built them. Every role in Devarsh's career has at least one, and a role may have more than one. The last stop shows Devarsh's personal LLM project, the Assistant, and is where the visitor reaches Devarsh.
+In journey order. The first stop is the landing page, about Devarsh. Each stop after it is one of Devarsh's major projects, in the order Devarsh built them. Every role in Devarsh's career has at least one, and a role may have more than one. The last stop shows Devarsh's personal LLM project, the Local Coding Assistant, and is where the visitor reaches Devarsh.
 
 A single line, the wire, runs through the whole journey and connects every stop's main object. The visitor's data travels along it.
 
@@ -37,7 +37,7 @@ The sideways movement belongs to full motion. In reduced motion and without Java
 | 6 | Lineage | Capital One Software Engineer: data lineage | A lineage map of the journey so far slides in along the wire: each place the visitor's data has been is a node on it. The red dot rides in from the buckets and goes into the map's first node, and red rings appear around every node holding the visitor's name, tracing where the name has travelled; as the visitor moves on, the red highlights gather into one red dot on the wire just past the buckets, and the map slides on like every stop (see *The red dot* below). |
 | 7 | Machine | Capital One Senior Software Engineer: sensitive-data remediation | The red dot travels the wire into a processing machine, which takes it in, scans the visitor's data and masks their name. |
 | 8 | Airport | Capital One Senior Software Engineer: the Lounges team's check-in app system | A boarding pass issued to the visitor, with their name printed in its masked form (an alternating `XxXx…` pattern). |
-| 9 | Contact | Personal project: the Assistant, an LLM project in progress | A construction sign standing on the wire, with the project's title, a line saying it is under construction, and the links to reach Devarsh on LinkedIn or by email written on it. The red dot rides in and goes in behind the sign, the end of the journey. |
+| 9 | Contact | Personal project: the Local Coding Assistant, an LLM project in progress | A construction sign standing on the wire, with the project's title, a line saying it is under construction, and the links to reach Devarsh on LinkedIn or by email written on it. The red dot rides in and goes in behind the sign, the end of the journey. |
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ flowchart LR
   bk --> lin["6 Lineage<br/>where the name travelled"]
   lin --> mac["7 Machine<br/>scanned, name masked"]
   mac --> ap["8 Airport<br/>boarding pass"]
-  ap --> con["9 Contact<br/>the Assistant, under construction<br/>LinkedIn + email"]
+  ap --> con["9 Contact<br/>the Local Coding Assistant, under construction<br/>LinkedIn + email"]
 ```
 
 ## The devices
@@ -110,7 +110,7 @@ How the visitor moves from stop to stop, how a stop learns it is active, and how
 |---|---|---|
 | Stops run in career order, earliest role first. | Strongest work first, to put the biggest numbers in front of recruiters sooner. | The journey's thread is one piece of visitor data growing up through more capable systems, from a calendar click to an LLM project. That only reads in career order, and it shows Devarsh's growth from intern to senior engineer along the way. |
 | The visitor's own click and name are the data that travels. | Abstract data (particles, generic records) flowing through each stop. | Watching their own name get copied, scanned and masked makes each piece of work concrete to the visitor in a way abstract data does not, and it ties the stops into one thread. |
-| The contact stop is a construction sign carrying the Assistant's title, line and the contact links. | A half-built neural network with the sign in front of it; a server with a construction sign. | A construction sign is recognized instantly as "being built" by any visitor, and writing the project and the links on it makes the journey's end one clear thing to read and act on. The line on the sign says the Assistant is an LLM project, which a picture of a model would only hint at. |
+| The contact stop is a construction sign carrying the Local Coding Assistant's title, line and the contact links. | A half-built neural network with the sign in front of it; a server with a construction sign. | A construction sign is recognized instantly as "being built" by any visitor, and writing the project and the links on it makes the journey's end one clear thing to read and act on. The line on the sign says the Local Coding Assistant is an LLM project, which a picture of a model would only hint at. |
 | The devices at stops 2 and 4 follow the screen's shape: laptops on wide screens, phones on tall ones; two separate devices. | Always a laptop at stop 2 and a phone at stop 4; one device for both stops, with the dot leaving and returning to it. | A visitor sees the calendar turn out to be on the kind of device in their hands, which makes the zoom-out a recognizable reveal on every screen. Two devices keep one main object per role and let the wire read as moving forward from one object to the next. |
 | After the calendar, the journey runs left to right, driven by scrolling down, on every screen shape; reduced motion and no-script stay an ordinary top-to-bottom page. | Running top to bottom, each stop rising from below; a page that itself scrolls sideways; sideways only on wide screens, with phones top to bottom. | Moving sideways along the wire reads as travelling from one system to the next, where moving down reads as scrolling a long page. Scrolling down stays the input because mouse wheels, trackpads and phones all scroll down naturally, while sideways page scrolling is awkward with a wheel. One direction on every screen shape keeps one layout per stop to build and check. The reduced-motion and no-script page stays top to bottom because an ordinary page is what those modes promise: find in page, links and screen readers work without special handling. |
 | Each stop's text sits below its main object. | To its right; above it. | The wire leaves each main object to the right, so text there would sit on the wire; below keeps the wire clear and reads after the picture. |

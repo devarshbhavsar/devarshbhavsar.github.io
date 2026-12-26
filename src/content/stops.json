@@ -102,10 +102,10 @@
       }
     },
     "contact": {
-      "label": "The Assistant",
+      "label": "Local Coding Assistant",
       "line": "A personal LLM project, under construction",
-      "role": "The Assistant · personal LLM project",
-      "details": "Placeholder details: the Assistant, a personal LLM project, is under construction."
+      "role": "Local Coding Assistant · personal LLM project",
+      "details": "Placeholder details: the Local Coding Assistant, a personal LLM project, is under construction."
     }
   }
 }
