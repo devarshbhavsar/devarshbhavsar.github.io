@@ -17,6 +17,7 @@ const ROLES: Record<string, string> = {
   accent: '#E5322D',
   highlight: '#1F6FEB',
   signal: '#F5C518',
+  cone: '#EE7D22',
   chrome: '#EEEBE4',
   surface: '#FFFFFF',
   rule: '#E2DED6',
@@ -87,6 +88,11 @@ describe('color roles', () => {
     for (const role of ['teal', 'teal-tint']) {
       for (const file of usersOf(role)) expect(file, role).toMatch(/^src\/journey\/stops\/(calendar|chat)\//);
     }
+  });
+
+  // @spec VISUAL-COLOR-007
+  it('uses the cone orange only at the contact stop', () => {
+    for (const file of usersOf('cone')) expect(file).toMatch(/^src\/journey\/stops\/contact\//);
   });
 
   // @spec VISUAL-COLOR-005

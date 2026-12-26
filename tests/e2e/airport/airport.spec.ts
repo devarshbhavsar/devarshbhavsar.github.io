@@ -271,7 +271,7 @@ test.describe('printing and check-in', () => {
         const x = core.left + core.width / 2;
 
         return { shown: getComputedStyle(dot).visibility === 'visible', x, visL: m ? x + parseFloat(m[4]) : -1e9, visR: m ? x - parseFloat(m[2]) : 1e9,
-          pass: el.querySelector('[data-pass]')!.getBoundingClientRect().right, node: document.querySelector('section[data-stop="contact"] [data-sign-board]')!.getBoundingClientRect().left,
+          pass: el.querySelector('[data-pass]')!.getBoundingClientRect().right, node: document.querySelector('section[data-stop="contact"] [data-post="left"]')!.getBoundingClientRect().left,
           mid: document.documentElement.clientWidth / 2 };
       });
       for (let f = 0.05; f <= 0.951; f += 0.05) {

@@ -5,7 +5,9 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 /*
  * Contact stop markers:
  *   [data-sign]                   the construction sign (the main object)
- *   [data-rail]                   the two striped rails (top, then bottom); [data-sign-board] the board, with [data-bolt]s
+ *   [data-sign-drawing]           the barricade's drawing: [data-post="left|right"], [data-foot], [data-rail] (top, then bottom,
+ *                                 each with [data-stripes] and [data-rail-outline]), [data-sign-board], [data-bolt],
+ *                                 [data-cone="standing|lying"] with [data-cone-body] and [data-cone-band]
  *   [data-sign-words]             the words on the board; [data-contact-links] a[data-link="linkedin|email"]
  *   section[data-flash]           while the stripes flash (full motion)
  */
@@ -28,75 +30,110 @@ async function reduced(page: Page, size = WIDE) {
 
 test.describe('the sign', () => {
   // @spec JOURNEY-CONTACT-DRAW-001
-  test('two striped rails, a bolted signal board in front overlapping both, the rails reaching past it', async ({ page }) => {
+  test('one drawing: two shade posts on dark feet, two striped rails across them, a bolted signal board in front', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await reduced(page, size);
-      const board = contact(page).locator('[data-sign-board]');
-      const s = await board.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) }));
-      expect(s.bg).toBe(await tokenRgb(page, 'signal'));
-      expect(s.border).toBe(await tokenRgb(page, 'ink'));
-      expect(s.radius).toBeGreaterThan(0);
-      const bolts = contact(page).locator('[data-sign-board] [data-bolt]');
-      expect(await bolts.count()).toBe(4);
-      for (const c of await bolts.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))) expect(c).toBe(await tokenRgb(page, 'shade'));
-      const rails = contact(page).locator('[data-rail]');
-      expect(await rails.count()).toBe(2);
-      const b = await box(board), wire = cy(await box(contact(page).locator('[data-wire]')));
-      const [top, bottom] = [await box(rails.nth(0)), await box(rails.nth(1))];
-      expect(top.y + top.height).toBeLessThan(wire);
-      expect(bottom.y).toBeGreaterThan(wire);
-      for (const r of [top, bottom]) {
-        expect(r.x, 'reaches past the board on the left').toBeLessThan(b.x - 8);
-        expect(r.x + r.width, 'and on the right').toBeGreaterThan(b.x + b.width + 8);
-      }
-      expect(top.y + top.height).toBeGreaterThan(b.y);
-      expect(bottom.y).toBeLessThan(b.y + b.height);
-      for (const r of await rails.evaluateAll((els) => els.map((e) => ({
-        bg: getComputedStyle(e.querySelector('[data-stripes] rect')!).fill,
-        stripes: [...e.querySelectorAll('[data-stripes] path')].map((p) => getComputedStyle(p).fill),
-        border: getComputedStyle(e).borderTopColor,
-      })))) {
-        expect(r.bg).toBe(await tokenRgb(page, 'signal'));
-        expect(r.stripes.length).toBeGreaterThan(0);
-        for (const f of r.stripes) expect(f).toBe(await tokenRgb(page, 'ink'));
-        expect(r.border).toBe(await tokenRgb(page, 'ink'));
-      }
-      // The board is in front: rails and board share one stacking context, the board stacked higher.
-      const z = await contact(page).locator('[data-sign]').evaluate((sign) => {
-        const zi = (e: Element) => Number(getComputedStyle(e).zIndex);
-        return { board: zi(sign.querySelector('[data-sign-board]')!), rails: [...sign.querySelectorAll('[data-rail]')].map(zi), parents: [...sign.querySelectorAll('[data-rail], [data-sign-board]')].every((e) => e.parentElement === sign) };
+      const art = contact(page).locator('[data-sign-drawing]');
+      await expect(art).toHaveCount(1);
+      const rgb = async (r: string) => tokenRgb(page, r);
+      const r = await art.evaluate((svg) => {
+        const st = (e: Element) => getComputedStyle(e);
+        const bb = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+        const order = (e: Element) => [...svg.querySelectorAll('*')].indexOf(e);
+        const posts = [...svg.querySelectorAll('[data-post]')], feet = [...svg.querySelectorAll('[data-foot]')];
+        const rails = [...svg.querySelectorAll('[data-rail]')], board = svg.querySelector('[data-sign-board]')!;
+        return {
+          posts: posts.map((p) => ({ fill: st(p).fill, stroke: st(p).stroke, box: bb(p), at: order(p) })),
+          feet: feet.map((f) => ({ fill: st(f).fill, box: bb(f) })),
+          rails: rails.map((rl) => ({ bg: st(rl.querySelector('[data-stripes] rect')!).fill, stripes: [...rl.querySelectorAll('[data-stripes] path')].map((p) => st(p).fill), outline: st(rl.querySelector('[data-rail-outline]')!).stroke, box: bb(rl.querySelector('[data-rail-outline]')!), at: order(rl) })),
+          board: { fill: st(board).fill, stroke: st(board).stroke, rx: Number(board.getAttribute('rx')), box: bb(board), at: order(board) },
+          bolts: [...svg.querySelectorAll('[data-bolt]')].map((e) => st(e).fill),
+        };
       });
-      expect(z.parents).toBe(true);
-      for (const r of z.rails) expect(z.board, 'the board is in front of the rails').toBeGreaterThan(r);
+      expect(r.posts.length).toBe(2);
+      expect(r.feet.length).toBe(2);
+      for (const p of r.posts) { expect(p.fill).toBe(await rgb('shade')); expect(p.stroke).toBe(await rgb('ink')); }
+      for (const [i, f] of r.feet.entries()) {
+        expect(f.fill).toBe(await rgb('dark'));
+        await expectNear(f.box.y, r.posts[i].box.y + r.posts[i].box.h, 8, 'a foot under each post');
+      }
+      const wire = cy(await box(contact(page).locator('[data-wire]')));
+      expect(r.rails.length).toBe(2);
+      expect(r.rails[0].box.y + r.rails[0].box.h).toBeLessThan(wire);
+      expect(r.rails[1].box.y).toBeGreaterThan(wire);
+      const [lp, rp] = [...r.posts].sort((a, b) => a.box.x - b.box.x).map((p) => p.box);
+      for (const rl of r.rails) {
+        expect(rl.bg).toBe(await rgb('signal'));
+        expect(rl.stripes.length).toBeGreaterThan(0);
+        for (const f of rl.stripes) expect(f).toBe(await rgb('ink'));
+        expect(rl.outline).toBe(await rgb('ink'));
+        expect(rl.box.x, 'past the left post').toBeLessThan(lp.x);
+        expect(rl.box.x + rl.box.w, 'past the right post').toBeGreaterThan(rp.x + rp.w);
+        for (const p of r.posts) expect(rl.at, 'rails in front of the posts').toBeGreaterThan(p.at);
+        expect(r.board.at, 'board in front of the rails').toBeGreaterThan(rl.at);
+      }
+      expect(r.board.fill).toBe(await rgb('signal'));
+      expect(r.board.stroke).toBe(await rgb('ink'));
+      expect(r.board.rx).toBeGreaterThan(0);
+      await expectNear(r.board.box.x + r.board.box.w / 2, (lp.x + rp.x + rp.w) / 2, 2, 'board centered between the posts');
+      expect(r.board.box.y).toBeLessThan(r.rails[0].box.y + r.rails[0].box.h);
+      expect(r.board.box.y + r.board.box.h).toBeGreaterThan(r.rails[1].box.y);
+      expect(r.bolts.length).toBe(4);
+      for (const f of r.bolts) expect(f).toBe(await rgb('shade'));
+    }
+  });
+
+  // @spec JOURNEY-CONTACT-DRAW-011
+  test('two cones in front of the lower right, one standing and one tipped over, cone orange with surface bands', async ({ page }) => {
+    await reduced(page);
+    const r = await contact(page).locator('[data-sign-drawing]').evaluate((svg) => {
+      const bb = (e: Element) => e.getBoundingClientRect();
+      const cones = [...svg.querySelectorAll('[data-cone]')];
+      const rail = bb(svg.querySelectorAll('[data-rail-outline]')[1]), board = svg.querySelector('[data-sign-board]')!;
+      const all = [...svg.querySelectorAll('*')];
+      return {
+        sign: bb(svg), rail: { bottom: rail.bottom },
+        cones: cones.map((c) => ({
+          kind: c.getAttribute('data-cone'),
+          body: getComputedStyle(c.querySelector('[data-cone-body]')!).fill,
+          outline: getComputedStyle(c.querySelector('[data-cone-outline]')!).stroke,
+          bands: [...c.querySelectorAll('[data-cone-band]')].map((b) => getComputedStyle(b).fill),
+          box: { x: bb(c).x, w: bb(c).width, bottom: bb(c).bottom }, front: all.indexOf(c) > all.indexOf(board),
+        })),
+      };
+    });
+    expect(r.cones.map((c) => c.kind).sort()).toEqual(['lying', 'standing']);
+    for (const c of r.cones) {
+      expect(c.body).toBe(await tokenRgb(page, 'cone'));
+      expect(c.outline).toBe(await tokenRgb(page, 'ink'));
+      expect(c.bands.length).toBe(2);
+      for (const b of c.bands) expect(b).toBe(await tokenRgb(page, 'surface'));
+      expect(c.box.x + c.box.w / 2, 'on the right').toBeGreaterThan(r.sign.x + r.sign.width / 2);
+      expect(c.box.bottom, 'below the lower rail').toBeGreaterThan(r.rail.bottom);
+      expect(c.front, 'in front').toBe(true);
     }
   });
 
   // @spec JOURNEY-CONTACT-DRAW-009
-  test('the gap between the rails sits on the wire, and nothing stands below the sign', async ({ page }) => {
+  test('the gap between the rails sits on the wire', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await reduced(page, size);
-      const rails = contact(page).locator('[data-rail]');
+      const rails = contact(page).locator('[data-rail-outline]');
       const [top, bottom] = [await box(rails.nth(0)), await box(rails.nth(1))];
       const wire = await box(contact(page).locator('[data-wire]'));
       await expectNear((top.y + top.height + bottom.y) / 2, cy(wire), 2, 'gap on the wire');
       expect(bottom.y - (top.y + top.height)).toBeGreaterThan(wire.height);
-      expect(await contact(page).locator('[data-legs]').count()).toBe(0);
-      const sign = await box(contact(page).locator('[data-sign]'));
-      expect(sign.y + sign.height).toBeLessThanOrEqual(bottom.y + bottom.height + 1);
     }
   });
 
   // @spec JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005
-  test('centered, the board on the wire, at its share of the screen', async ({ page }) => {
-    for (const [size, lo, hi] of [[WIDE, 0.30, 0.42], [TALL, 0.64, 0.76]] as const) {
+  test('centered, at its share of the screen', async ({ page }) => {
+    for (const [size, lo, hi] of [[WIDE, 0.28, 0.40], [TALL, 0.80, 0.92]] as const) {
       await reduced(page, size);
-      const sign = await box(contact(page).locator('[data-sign]'));
-      const b = await box(contact(page).locator('[data-sign-board]'));
-      const wire = await box(contact(page).locator('[data-wire]'));
+      const sign = await box(contact(page).locator('[data-sign-drawing]'));
       await expectNear(cx(sign), size.width / 2, 2, 'centered');
-      await expectNear(cy(b), cy(wire), 2, 'the board on the wire');
-      expect(b.width / size.width).toBeGreaterThanOrEqual(lo);
-      expect(b.width / size.width).toBeLessThanOrEqual(hi);
+      expect(sign.width / size.width).toBeGreaterThanOrEqual(lo);
+      expect(sign.width / size.width).toBeLessThanOrEqual(hi);
     }
   });
 
@@ -200,12 +237,12 @@ test.describe('the flash', () => {
 
 test.describe('popup and modes', () => {
   // @spec JOURNEY-CONTACT-POPUP-002
-  test('one highlight border around the whole sign, rails and board', async ({ page }) => {
+  test('one highlight border around the whole sign, posts, rails, board and cones', async ({ page }) => {
     await reduced(page);
     const control = contact(page).locator('[data-popup-control]');
     expect(await control.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(await tokenRgb(page, 'highlight'));
     const c = await box(control);
-    for (const l of [contact(page).locator('[data-sign-board]'), contact(page).locator('[data-rail]').nth(0), contact(page).locator('[data-rail]').nth(1)]) {
+    for (const l of [contact(page).locator('[data-sign-drawing]')]) {
       const b = await box(l);
       expect(c.x).toBeLessThanOrEqual(b.x);
       expect(c.y).toBeLessThanOrEqual(b.y);

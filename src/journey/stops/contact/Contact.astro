@@ -1,44 +1,83 @@
 ---
-// Stop 9, the end: a roadwork barricade on the wire, two striped rails and a yellow board bolted on, with the Assistant's title, its line and the
-// links to reach Devarsh written on it.
+// Stop 9, the end: a roadwork barricade on the wire, two gray posts, two striped rails and a yellow
+// board bolted on, with traffic cones at its base; the Assistant's title, its line and the links to
+// reach Devarsh are written on the board.
 // Design: docs/intent/journey/contact/contact-design.md
-// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-MODE-001
+// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-DRAW-011, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
 
 const text = content.stops.contact;
 const popupId = 'popup-contact';
-// A rail's stripes, in pixels: broad diagonal ink bands over the yellow, drawn past any rail's
-// length and clipped to it, so their slant stays the same whatever the rail's size.
-const STRIPE = 18;
-const stripes = Array.from({ length: 64 }, (_, i) => {
-  const x = -120 + i * STRIPE * 2;
-  return `M${x},0 h${STRIPE} l-100,120 h-${STRIPE} Z`;
-});
+
+// The drawing, in its own units. The gap between the rails is centered on y = GAP_Y, which the stage
+// sets on the wire's line.
+const VB = { x: 0, y: 64, w: 640, h: 440 };
+const POSTS = [{ side: 'left', x: 86 }, { side: 'right', x: 506 }];
+const POST = { w: 48, y: 70, h: 396 };
+const FOOT = { w: 80, y: 462, h: 26 };
+const RAILS = [{ side: 'top', y: 110 }, { side: 'bottom', y: 292 }];
+const RAIL = { x: 12, w: 616, h: 118 };
+const GAP_Y = (110 + RAIL.h + 292) / 2;
+const BOARD = { x: 122, y: GAP_Y - 109, w: 396, h: 218, r: 24 };
+const BOLTS = [[152, BOARD.y + 30], [488, BOARD.y + 30], [152, BOARD.y + BOARD.h - 30], [488, BOARD.y + BOARD.h - 30]];
+// A rail's broad diagonal ink bands, drawn past its ends and clipped to it.
+const stripes = (y: number) => Array.from({ length: 15 }, (_, i) => `M${-40 + i * 52},${y} h26 l-60,${RAIL.h} h-26 Z`);
+// A cone standing on the ground, in its own frame: tip at y = -82, base at y = 82.
+const coneHalf = (y: number) => 9 + (y + 82) * (31 / 164);
+const band = (y0: number, y1: number) => `M${-coneHalf(y0)},${y0} L${coneHalf(y0)},${y0} L${coneHalf(y1)},${y1} L${-coneHalf(y1)},${y1} Z`;
+const CONE = { body: `M-9,-82 Q0,-90 9,-82 L40,82 L-40,82 Z`, bands: [band(-46, -22), band(14, 40)], foot: { x: -52, y: 80, w: 104, h: 16 } };
+const CONES = [
+  { kind: 'lying', at: 'translate(392 452) rotate(-118) scale(0.8)' },
+  { kind: 'standing', at: 'translate(500 420) scale(0.8)' },
+];
+const pct = (v: number, from: number, size: number) => `${((v - from) / size) * 100}%`;
 ---
 <StopSection id="contact" labelledby="stop-contact-label">
-  <div class="stage contact-stage">
+  <div class="stage contact-stage" style={`--sign-k: ${VB.h / VB.w}; --gap-at: ${(GAP_Y - VB.y) / VB.h}`}>
     <svg class="wire contact-wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <div class="contact-sign" data-main-object data-sign>
-      <!-- The popup control covers the whole sign beneath its words; the links sit on top of it. -->
+      <!-- The popup control lies under the drawing and the words; the links sit on top of it. -->
       <button type="button" class="contact-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}></button>
-      <!-- The barricade's two striped rails, one above the wire and one below, the board bolted on in front. -->
-      {['top', 'bottom'].map((r) => (
-        <span class={`cs-rail cs-rail-${r}`} data-rail aria-hidden="true">
-          <svg class="cs-stripes" data-stripes><rect class="cs-stripe-bg" width="100%" height="100%" />{stripes.map((d) => <path class="cs-stripe" d={d} />)}</svg>
-        </span>
-      ))}
-      <div class="cs-board" data-sign-board>
-        {['tl', 'tr', 'bl', 'br'].map((c) => <span class={`cs-bolt cs-bolt-${c}`} data-bolt aria-hidden="true"></span>)}
-        <div class="cs-words" data-sign-words>
-          <h2 id="stop-contact-label">{text.label}</h2>
-          <p>{text.line}</p>
-          <p class="contact-links" data-contact-links>
-            <a href={content.links.linkedin.href} data-link="linkedin">{content.links.linkedin.label}</a>
-            <a href={content.links.email.href} data-link="email">{content.links.email.label}</a>
-          </p>
-        </div>
+      <svg class="cs-drawing" data-sign-drawing viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} aria-hidden="true">
+        <defs>
+          {RAILS.map((r) => <clipPath id={`cs-rail-${r.side}`}><rect x={RAIL.x} y={r.y} width={RAIL.w} height={RAIL.h} rx="6" /></clipPath>)}
+        </defs>
+        {POSTS.map((p) => (
+          <>
+            <rect class="cs-post" data-post={p.side} x={p.x} y={POST.y} width={POST.w} height={POST.h} rx="4" />
+            <rect class="cs-foot" data-foot x={p.x + POST.w / 2 - FOOT.w / 2} y={FOOT.y} width={FOOT.w} height={FOOT.h} rx="4" />
+          </>
+        ))}
+        {RAILS.map((r) => (
+          <g data-rail={r.side}>
+            <g data-stripes clip-path={`url(#cs-rail-${r.side})`}>
+              <rect class="cs-stripe-bg" x={RAIL.x} y={r.y} width={RAIL.w} height={RAIL.h} />
+              {stripes(r.y).map((d) => <path class="cs-stripe" d={d} />)}
+            </g>
+            <rect class="cs-line" data-rail-outline x={RAIL.x} y={r.y} width={RAIL.w} height={RAIL.h} rx="6" />
+          </g>
+        ))}
+        <rect class="cs-board" data-sign-board x={BOARD.x} y={BOARD.y} width={BOARD.w} height={BOARD.h} rx={BOARD.r} />
+        {BOLTS.map(([x, y]) => <circle class="cs-bolt" data-bolt cx={x} cy={y} r="9" />)}
+        {CONES.map((c) => (
+          <g data-cone={c.kind} transform={c.at}>
+            <path class="cs-cone" data-cone-body d={CONE.body} />
+            {CONE.bands.map((d) => <path class="cs-cone-band" data-cone-band d={d} />)}
+            <path class="cs-cone-outline" data-cone-outline d={CONE.body} />
+            <rect class="cs-cone-foot" x={CONE.foot.x} y={CONE.foot.y} width={CONE.foot.w} height={CONE.foot.h} rx="4" />
+          </g>
+        ))}
+      </svg>
+      <div class="cs-words" data-sign-words
+           style={`left: ${pct(BOARD.x, VB.x, VB.w)}; top: ${pct(BOARD.y, VB.y, VB.h)}; width: ${(BOARD.w / VB.w) * 100}%; height: ${(BOARD.h / VB.h) * 100}%`}>
+        <h2 id="stop-contact-label">{text.label}</h2>
+        <p>{text.line}</p>
+        <p class="contact-links" data-contact-links>
+          <a href={content.links.linkedin.href} data-link="linkedin">{content.links.linkedin.label}</a>
+          <a href={content.links.email.href} data-link="email">{content.links.email.label}</a>
+        </p>
       </div>
     </div>
     <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
@@ -46,53 +85,44 @@ const stripes = Array.from({ length: 64 }, (_, i) => {
 </StopSection>
 
 <style is:global>
-  /* --board-w: the board's width; --reach: how far the rails reach past it on each side; --over: how far
-     they stand past its top and bottom. */
-  .stage.contact-stage { display: block; padding: 0; --board-w: min(36vw, 32rem); --reach: calc(var(--board-w) * 0.25); }
-  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --board-w: 68vw; --reach: calc(var(--board-w) * 0.1); } }
-  .contact-stage { --over: clamp(0.6rem, calc(var(--board-w) * 0.05), 1.5rem); }
-  /* The wire comes in from the left edge, through the gap between the rails, and ends behind the board. */
+  .stage.contact-stage { display: block; padding: 0; --sign-w: min(34vw, 30rem); }
+  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --sign-w: 88vw; } }
+  /* The wire comes in from the left edge, through the gap between the rails and behind the left
+     post, and ends behind the board. */
   .contact-stage .contact-wire { right: auto; width: 50%; }
 
+  /* The sign stands with the gap between its rails on the wire's line. */
   .stage.contact-stage > .contact-sign {
-    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: var(--board-w); margin: 0;
+    position: absolute; z-index: 1; left: 50%; top: calc(50% - var(--sign-w) * var(--sign-k) * var(--gap-at));
+    transform: translateX(-50%); width: var(--sign-w); margin: 0; container-type: inline-size;
   }
-  /* The control lies under everything and covers the rails and the board; its border rings the sign. */
-  .contact-sign > .contact-control {
-    position: absolute; z-index: 0; padding: 0; border-radius: 1.25rem;
-    inset: calc(-0.5rem - var(--over)) calc(-0.5rem - var(--reach));
+  .contact-sign > .contact-control { position: absolute; z-index: 0; inset: -0.25rem; padding: 0; border-radius: 1.25rem; }
+  .stage.contact-stage .contact-sign > svg.cs-drawing {
+    position: relative; z-index: 1; display: block; width: 100%; height: auto; pointer-events: none; overflow: visible;
   }
-  /* Each rail spans the board and reaches past it; together they leave a gap on the wire's line. */
-  .cs-rail {
-    position: absolute; z-index: 1; pointer-events: none;
-    left: calc(-1 * var(--reach)); right: calc(-1 * var(--reach)); height: calc(42% + var(--over));
-    border: 3px solid var(--ink); border-radius: 0.35rem; box-sizing: border-box; overflow: hidden;
-  }
-  .stage.contact-stage .cs-rail > svg.cs-stripes { display: block; width: 100%; height: 100%; transition: filter 0.2s; }
+  .cs-post { fill: var(--shade); stroke: var(--ink); stroke-width: 5; }
+  .cs-foot { fill: var(--dark); stroke: var(--ink); stroke-width: 4; }
   .cs-stripe-bg { fill: var(--signal); }
   .cs-stripe { fill: var(--ink); }
-  .cs-rail-top { top: calc(-1 * var(--over)); }
-  .cs-rail-bottom { bottom: calc(-1 * var(--over)); }
-  section[data-flash] .cs-stripes { filter: brightness(1.35); }
+  .cs-line { fill: none; stroke: var(--ink); stroke-width: 5; }
+  .cs-board { fill: var(--signal); stroke: var(--ink); stroke-width: 6; }
+  .cs-bolt { fill: var(--shade); stroke: var(--ink); stroke-width: 3; }
+  .cs-cone { fill: var(--cone); }
+  .cs-cone-band { fill: var(--surface); }
+  .cs-cone-outline { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+  .cs-cone-foot { fill: var(--cone); stroke: var(--ink); stroke-width: 4; }
+  [data-stripes] { transition: filter 0.2s; }
+  section[data-flash] [data-stripes] { filter: brightness(1.35); }
 
-  .cs-board {
-    position: relative; z-index: 2; pointer-events: none;
-    background: var(--signal); border: 3px solid var(--ink); border-radius: 1rem;
+  /* The words, laid over the board and sized with the sign so they always fit on it. */
+  .cs-words {
+    position: absolute; z-index: 2; pointer-events: none; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 6cqw; text-align: center; color: var(--ink);
   }
-  .cs-bolt {
-    position: absolute; width: 0.8rem; height: 0.8rem; border-radius: 50%;
-    background: var(--shade); border: 2px solid var(--ink); box-sizing: border-box;
-  }
-  .cs-bolt-tl { left: 0.6rem; top: 0.6rem; }
-  .cs-bolt-tr { right: 0.6rem; top: 0.6rem; }
-  .cs-bolt-bl { left: 0.6rem; bottom: 0.6rem; }
-  .cs-bolt-br { right: 0.6rem; bottom: 0.6rem; }
-  .cs-words { padding: 1.4rem 1.75rem 1.5rem; text-align: center; }
-  .cs-words h2 { margin: 0 0 0.35rem; font-size: 2rem; font-weight: 800; line-height: 1.15; color: var(--ink); text-transform: uppercase; letter-spacing: 0.02em; }
-  .cs-words p { margin: 0; color: var(--ink); font-size: 1rem; }
-  .cs-words .contact-links { display: flex; justify-content: center; gap: 1.5rem; margin-top: 0.85rem; }
+  .cs-words h2 { margin: 0 0 1cqw; font-size: 5.6cqw; font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); }
+  .cs-words p { margin: 0; font-size: max(0.7rem, 3.1cqw); line-height: 1.3; color: var(--ink); }
+  .cs-words .contact-links { display: flex; justify-content: center; gap: 4.5cqw; margin-top: 2.2cqw; font-size: max(0.75rem, 3.4cqw); }
   /* The links sit on top of the control, outside it. */
   .cs-words .contact-links a { position: relative; z-index: 3; pointer-events: auto; color: var(--ink); font-weight: 700; }
-  @media (max-aspect-ratio: 999/1000) { .cs-words h2 { font-size: 1.5rem; } .cs-words { padding: 1.2rem 1.25rem 1.25rem; } }
 </style>

@@ -42,7 +42,7 @@ The red dot carries the visitor's masked data on from the machine (`../journey-d
 
 ## The dot rides on
 
-Once the pass is issued, as the view pans on to the contact stop, the dot comes out of the pass's right side, where the wire leaves it, eases to the middle of the screen by the time that pan is half done, holds it, and goes in behind the contact stop's sign as the sign's board passes it (`../contact/contact-design.md § The dot arrives`). Nothing of it shows over the pass or the board. It follows the pan both ways: scrolling back toward the pass returns it into the pass. The airport stop draws this ride, since the contact stop is a hold stop with no scrolled picture.
+Once the pass is issued, as the view pans on to the contact stop, the dot comes out of the pass's right side, where the wire leaves it, eases to the middle of the screen by the time that pan is half done, holds it, and goes in behind the contact stop's sign as the sign's left post passes it (`../contact/contact-design.md § The dot arrives`). Nothing of it shows over the pass or the post. It follows the pan both ways: scrolling back toward the pass returns it into the pass. The airport stop draws this ride, since the contact stop is a hold stop with no scrolled picture.
 
 ## Printing and check-in
 

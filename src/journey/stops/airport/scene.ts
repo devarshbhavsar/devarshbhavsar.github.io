@@ -172,8 +172,8 @@ export const scene: StopScene = {
     pass = el.querySelector<HTMLElement>('[data-pass]');
     outlet = document.querySelector('section[data-stop="machine"] [data-outlet]');
     contact = document.querySelector<HTMLElement>('section[data-stop="contact"]');
-    // The contact stop's sign, which the wire runs in behind.
-    board = contact?.querySelector('[data-sign-board]') ?? null;
+    // The contact stop's sign's left post, the first thing the wire runs in behind.
+    board = contact?.querySelector('[data-post="left"]') ?? null;
   },
   render() {
     arrive();

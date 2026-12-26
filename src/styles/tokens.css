@@ -6,7 +6,7 @@
  * `::backdrop` is listed so the dimmed page behind a popup sees the roles too.
  * Where the strong roles may appear (accent, highlight, signal) is held by tests
  * over every source file.
- * @spec VISUAL-COLOR-001, VISUAL-COLOR-002, VISUAL-COLOR-003, VISUAL-COLOR-005, VISUAL-COLOR-006
+ * @spec VISUAL-COLOR-001, VISUAL-COLOR-002, VISUAL-COLOR-003, VISUAL-COLOR-005, VISUAL-COLOR-006, VISUAL-COLOR-007
  */
 :root,
 ::backdrop {
@@ -21,6 +21,8 @@
   --accent: #E5322D;
   --highlight: #1F6FEB;
   --signal: #F5C518;
+  /* The traffic cones at the contact stop's construction sign. */
+  --cone: #EE7D22;
   --backdrop: rgb(43 43 43 / 0.5);
   /* The calendar app's frame, panels, gridlines and item colors. */
   --chrome: #EEEBE4;
