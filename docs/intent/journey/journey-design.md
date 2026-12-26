@@ -37,7 +37,7 @@ The sideways movement belongs to full motion. In reduced motion and without Java
 | 6 | Lineage | Capital One Software Engineer: data lineage | A lineage map of the journey so far slides in along the wire: each place the visitor's data has been is a node on it. The red dot rides in from the buckets and goes into the map's first node, and red rings appear around every node holding the visitor's name, tracing where the name has travelled; as the visitor moves on, the red highlights gather into one red dot on the wire just past the buckets, and the map slides on like every stop (see *The red dot* below). |
 | 7 | Machine | Capital One Senior Software Engineer: sensitive-data remediation | The red dot travels the wire into a processing machine, which takes it in, scans the visitor's data and masks their name. |
 | 8 | Airport | Capital One Senior Software Engineer: the Lounges team's check-in app system | A boarding pass issued to the visitor, with their name printed in its masked form (an alternating `XxXx…` pattern). |
-| 9 | Contact | Personal project: the Local Coding Assistant, an LLM project in progress | A construction sign standing on the wire, with the project's title, a line saying it is under construction, and the links to reach Devarsh on LinkedIn or by email written on it. The red dot rides in and goes in behind the sign, the end of the journey. |
+| 9 | Contact | Personal project: the Local Coding Assistant, an LLM project in progress | A construction sign standing on the wire, a small "UNDER construction" sign hung on it, with the project's title, a line inviting questions, and the links to reach Devarsh on LinkedIn or by email written on it. It opens no popup. The red dot rides in and goes in behind the sign, the end of the journey. |
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ The red dot is the journey's one moving signal. At stop 3 it is a notification: 
 
 ## Each stop's main object
 
-Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the lineage map, the machine, the boarding pass, the construction sign). A few words of short text sit below it, centered under it; at the contact stop the words and the links are written on the sign itself. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the project it represents and the role it was built in. The chat stop is the one exception: the chat device's screen is the chat itself, so its popup control is a small ⓘ badge in the chat window on the device's screen rather than the whole device. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
+Every stop after the landing page is built around one main object on the wire (the first device, the red dot, the chat device, the buckets, the lineage map, the machine, the boarding pass, the construction sign). A few words of short text sit below it, centered under it; at the contact stop the words and the links are written on the sign itself. The main object is also the stop's **popup control**: activating it opens a popup with the full story of the project it represents and the role it was built in. Two stops differ. The chat device's screen is the chat itself, so the chat stop's popup control is a small ⓘ badge in the chat window on the device's screen rather than the whole device. The contact stop has no popup: everything it has to say is on its sign, and the sign's links are its only controls. How popups behave is owned by the **flow** node; how main objects, floating text and popups look is owned by the visual design.
 
 ## The visitor's data
 
@@ -82,7 +82,7 @@ Each stop is a self-contained unit. Every stop:
 1. **Has a scene**: its animation or interaction, built as its own module.
 2. **Reads its words and numbers from content data**, never from text written into the scene. What the data holds is owned by the Content design.
 3. **Has a plain-text version** in the built HTML carrying every fact the scene shows.
-4. **Keeps visible text short**: a few words floating beside its main object, with the full story in the popup its main object opens.
+4. **Keeps visible text short**: a few words floating beside its main object, with the full story in the popup its main object opens (the contact stop, whose sign carries all it says, has none).
 5. **Uses the visitor interface** for any visitor data it shows or changes.
 6. **Fits the flow's movement model.** Most stops play as the visitor scrolls. The calendar, chat and contact stops are hold points where the journey waits for the visitor; the calendar and chat stops require an interaction before the journey continues. The flow node defines both kinds and what a stop exposes for each. A stop with a gate is also told when the visitor tries to scroll past it before completing it, so it can say what is needed.
 

@@ -7,7 +7,9 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-sign]                   the construction sign (the main object)
  *   [data-sign-drawing]           the barricade's drawing: [data-post="left|right"], [data-foot], [data-rail] (top, then bottom,
  *                                 each with [data-stripes] and [data-rail-outline]), [data-sign-board], [data-bolt],
- *                                 [data-cone="standing|lying"] with [data-cone-body] and [data-cone-band]
+ *                                 [data-cone="standing|lying"] with [data-cone-body] and [data-cone-band],
+ *                                 [data-small-sign] with [data-small-plate], [data-small-bolt], [data-small-stripes] (top, bottom),
+ *                                 [data-tool="hammer|wrench"] and [data-small-word="under|construction"]
  *   [data-sign-words]             the words on the board; [data-contact-links] a[data-link="linkedin|email"]
  *   section[data-flash]           while the stripes flash (full motion)
  */
@@ -114,6 +116,60 @@ test.describe('the sign', () => {
     }
   });
 
+  // @spec JOURNEY-CONTACT-DRAW-012
+  test('a small slanted UNDER construction sign hangs on the upper right', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await reduced(page, size);
+      const r = await contact(page).locator('[data-sign-drawing]').evaluate((svg) => {
+        const st = (e: Element) => getComputedStyle(e);
+        const bb = (e: Element) => e.getBoundingClientRect();
+        const small = svg.querySelector<SVGGElement>('[data-small-sign]')!;
+        const m = small.transform.baseVal.consolidate()!.matrix;
+        const plate = small.querySelector('[data-small-plate]')!;
+        const words = [...small.querySelectorAll('[data-small-word]')];
+        const tools = [...small.querySelectorAll('[data-tool]')];
+        const toolsRight = Math.max(...tools.map((t) => bb(t).right));
+        const posts = [...svg.querySelectorAll('[data-post]')].map(bb).sort((a, b) => a.x - b.x);
+        const all = [...svg.querySelectorAll('*')];
+        return {
+          angle: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+          plate: { fill: st(plate).fill, stroke: st(plate).stroke, box: bb(plate) },
+          bolts: [...small.querySelectorAll('[data-small-bolt]')].map((b) => ({ fill: st(b).fill, y: bb(b).y + bb(b).height / 2 })),
+          stripes: [...small.querySelectorAll('[data-small-stripes]')].map((g) => ({
+            y: bb(g).y, bg: st(g.querySelector('rect')!).fill, ink: [...g.querySelectorAll('path')].map((p) => st(p).fill) })),
+          tools: tools.map((t) => ({ kind: t.getAttribute('data-tool'), paint: [...t.querySelectorAll('*')].map((e) => [st(e).fill, st(e).stroke]).flat() })),
+          words: words.map((w) => ({ text: w.textContent, fill: st(w).fill, size: parseFloat(st(w).fontSize), weight: Number(st(w).fontWeight), x: bb(w).x, right: bb(w).right })),
+          toolsRight, rightPost: posts[1], board: bb(svg.querySelector('[data-sign-board]')!),
+          rail: bb(svg.querySelector('[data-rail="top"] [data-rail-outline]')!), front: all.indexOf(small) > all.indexOf(svg.querySelector('[data-rail="top"]')!),
+        };
+      });
+      const ink = await tokenRgb(page, 'ink'), signal = await tokenRgb(page, 'signal');
+      expect(Math.abs(r.angle), 'tilted').toBeGreaterThanOrEqual(4);
+      expect(Math.abs(r.angle)).toBeLessThanOrEqual(15);
+      expect(r.plate.fill).toBe(signal);
+      expect(r.plate.stroke).toBe(ink);
+      expect(r.bolts.length).toBe(2);
+      for (const b of r.bolts) {
+        expect(b.fill).toBe(await tokenRgb(page, 'shade'));
+        expect(b.y, 'near the top').toBeLessThan(r.plate.box.y + r.plate.box.height / 2);
+      }
+      expect(r.stripes.length, 'a band top and bottom').toBe(2);
+      for (const g of r.stripes) { expect(g.bg).toBe(signal); expect(g.ink.length).toBeGreaterThan(0); for (const f of g.ink) expect(f).toBe(ink); }
+      expect(r.tools.map((t) => t.kind).sort()).toEqual(['hammer', 'wrench']);
+      for (const t of r.tools) for (const c of t.paint) expect(['none', ink, 'rgba(0, 0, 0, 0)'], t.kind!).toContain(c);
+      const [under, constr] = r.words;
+      expect(under.text).toBe('UNDER');
+      expect(constr.text).toBe('construction');
+      for (const w of r.words) { expect(w.fill).toBe(ink); expect(w.x, 'right of the tools').toBeGreaterThan(r.toolsRight); expect(w.right).toBeLessThanOrEqual(r.plate.box.right); }
+      expect(under.weight).toBeGreaterThanOrEqual(700);
+      expect(under.size).toBeGreaterThan(constr.size);
+      expect(r.plate.box.right, 'past the right post').toBeGreaterThan(r.rightPost.right);
+      expect(r.plate.box.y + r.plate.box.height / 2, 'above the board').toBeLessThan(r.board.y);
+      expect(r.plate.box.bottom, 'over the upper rail').toBeGreaterThan(r.rail.y);
+      expect(r.front, 'in front of the upper rail').toBe(true);
+    }
+  });
+
   // @spec JOURNEY-CONTACT-DRAW-009
   test('the gap between the rails sits on the wire', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
@@ -138,13 +194,16 @@ test.describe('the sign', () => {
   });
 
   // @spec JOURNEY-CONTACT-DRAW-010
-  test('the whole sign and its border fit inside the screen, from 320 to 1920 pixels wide', async ({ page }) => {
+  test('the whole sign fits inside the screen, from 320 to 1920 pixels wide', async ({ page }) => {
     for (const width of [320, 390, 768, 1280, 1920]) {
       await reduced(page, { width, height: 800 });
-      const c = await box(contact(page).locator('[data-popup-control]'));
-      // The border pulses out to 10 pixels past the control, 1 pixel wide at its widest.
-      expect(c.x - 11, `left at ${width}`).toBeGreaterThanOrEqual(0);
-      expect(c.x + c.width + 11, `right at ${width}`).toBeLessThanOrEqual(width);
+      // Every drawn part, the small sign's tilted corners included; stripes are clipped to their rail or band, which is measured instead.
+      const c = await contact(page).locator('[data-sign-drawing]').evaluate((svg) => {
+        const parts = [...svg.querySelectorAll('rect, path, circle, text')].filter((e) => !e.closest('[clip-path], clipPath')).map((e) => e.getBoundingClientRect());
+        return { left: Math.min(...parts.map((p) => p.left)), right: Math.max(...parts.map((p) => p.right)) };
+      });
+      expect(c.left, `left at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(c.right, `right at ${width}`).toBeLessThanOrEqual(width);
     }
   });
 
@@ -163,7 +222,7 @@ test.describe('the sign', () => {
   test('nothing on the stage but the wire and the sign, and no text outside the sign', async ({ page }) => {
     await reduced(page);
     const stray = await contact(page).locator('.stage').evaluate((stage) =>
-      [...stage.children].filter((c) => !c.matches('[data-wire], [data-sign], [data-popup]')).map((c) => c.className));
+      [...stage.children].filter((c) => !c.matches('[data-wire], [data-sign]')).map((c) => c.className));
     expect(stray).toEqual([]);
     expect(await contact(page).locator('[data-floating-text], [data-token], [data-neuron]').count()).toBe(0);
   });
@@ -198,21 +257,29 @@ test.describe('words and links', () => {
     }
   });
 
-  // @spec JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-POPUP-001
-  test('a link follows itself without opening the popup; the sign elsewhere opens it', async ({ page }) => {
-    await reduced(page);
-    expect(await contact(page).locator('[data-popup-control] a').count()).toBe(0);
-    const link = contact(page).locator('a[data-link="linkedin"]');
-    // The link is the element hit at its own middle, on top of the control.
-    const hit = await link.evaluate((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; });
-    expect(hit, 'the link is on top').toBe(true);
-    await link.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
-    await link.click();
-    await expect(contact(page).locator('[data-popup]')).toBeHidden();
-    // The board, away from the links, opens the popup.
-    const b = await box(contact(page).locator('[data-sign-board]'));
-    await page.mouse.click(b.x + 20, b.y + b.height / 2);
-    await expect(contact(page).locator('[data-popup]')).toBeVisible();
+  // @spec JOURNEY-CONTACT-TEXT-003
+  test('no popup and no popup control: the links are the only controls, and the sign does nothing', async ({ page }) => {
+    for (const size of [WIDE, TALL]) {
+      await reduced(page, size);
+      expect(await contact(page).locator('[data-popup], [data-popup-control], [popovertarget], button').count()).toBe(0);
+      const controls = await contact(page).evaluate((el) =>
+        [...el.querySelectorAll('a, button, input, select, textarea, [tabindex]')].map((e) => e.getAttribute('data-link')));
+      expect(controls.sort()).toEqual(['email', 'linkedin']);
+      // The links are on top, and are hit at their own middles.
+      for (const l of ['linkedin', 'email']) {
+        const hit = await contact(page).locator(`a[data-link="${l}"]`).evaluate((a) => {
+          const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a;
+        });
+        expect(hit, `${l} on top`).toBe(true);
+      }
+      // A click on the board away from the links opens nothing and moves nothing.
+      const y0 = await page.evaluate(() => window.scrollY);
+      const b = await box(contact(page).locator('[data-sign-board]'));
+      await page.mouse.click(b.x + 20, b.y + b.height / 2);
+      expect(await page.locator(':popover-open').count()).toBe(0);
+      expect(await page.evaluate(() => window.scrollY)).toBe(y0);
+      expect(await contact(page).locator('[data-sign]').evaluate((el) => getComputedStyle(el).cursor)).not.toBe('pointer');
+    }
   });
 });
 
@@ -235,22 +302,7 @@ test.describe('the flash', () => {
   });
 });
 
-test.describe('popup and modes', () => {
-  // @spec JOURNEY-CONTACT-POPUP-002
-  test('one highlight border around the whole sign, posts, rails, board and cones', async ({ page }) => {
-    await reduced(page);
-    const control = contact(page).locator('[data-popup-control]');
-    expect(await control.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(await tokenRgb(page, 'highlight'));
-    const c = await box(control);
-    for (const l of [contact(page).locator('[data-sign-drawing]')]) {
-      const b = await box(l);
-      expect(c.x).toBeLessThanOrEqual(b.x);
-      expect(c.y).toBeLessThanOrEqual(b.y);
-      expect(c.x + c.width).toBeGreaterThanOrEqual(b.x + b.width);
-      expect(c.y + c.height).toBeGreaterThanOrEqual(b.y + b.height);
-    }
-  });
-
+test.describe('modes', () => {
   // @spec JOURNEY-CONTACT-MODE-001
   test('reduced motion shows the sign with its words and links, and no flash', async ({ page }) => {
     await reduced(page);

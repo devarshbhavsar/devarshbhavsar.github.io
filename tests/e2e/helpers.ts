@@ -37,7 +37,10 @@ export const STOPS = ['calendar', 'laptop', 'event', 'chat', 'buckets', 'lineage
 export type StopId = (typeof STOPS)[number];
 export const SCRUBBED: StopId[] = ['laptop', 'event', 'buckets', 'lineage', 'machine', 'airport'];
 /** Every stop with a popup: all but the calendar. */
-export const WITH_POPUP: StopId[] = ['laptop', 'event', 'chat', 'buckets', 'lineage', 'machine', 'airport', 'contact'];
+/** The stops with a main object on the wire: every stop after the calendar stop. */
+export const WITH_OBJECT: StopId[] = ['laptop', 'event', 'chat', 'buckets', 'lineage', 'machine', 'airport', 'contact'];
+/** The stops with a popup: every stop from the laptop stop to the airport stop. */
+export const WITH_POPUP: StopId[] = WITH_OBJECT.filter((s) => s !== 'contact');
 
 /** Each scrubbed stop's finished picture as a progress value, where it is not the end (1). */
 export const FINISHED: Partial<Record<StopId, number>> = { event: 0.375, lineage: 0 };

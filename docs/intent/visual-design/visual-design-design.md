@@ -47,7 +47,7 @@ Every color on the site is a named role, defined once in a single tokens file. S
 | `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
 | `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit (the files' top lines, the lineage map's rings around the places holding the name, the name in the machine's window before it is masked, and the machine's lamps as they take it in), and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
 | `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
-| `signal` | `#F5C518` | The construction sign's stripes and board, and nothing else. |
+| `signal` | `#F5C518` | The construction sign's stripes, board and small "UNDER construction" sign, and nothing else. |
 | `cone` | `#EE7D22` | The traffic cones at the construction sign, and nothing else. |
 | `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
 | `chrome` | `#EEEBE4` | The calendar app's frame: its header and sidebar. |

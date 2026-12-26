@@ -105,7 +105,7 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, li
 - [x] **JOURNEY-FLOW-MODE-005**: While the page is in reduced-motion mode, the site shall not animate any stop's scene from the scroll position.
 - [x] **JOURNEY-FLOW-MODE-006**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall present every stop in journey order with its finished picture and all of its text.
 - [x] **JOURNEY-FLOW-MODE-007**: While the page is in the no-script presentation (JavaScript is not running, or the loader has given way to the no-script presentation), the page shall show the visitor as Guest wherever a stop shows the visitor's name or masked name.
-- [x] **JOURNEY-FLOW-MODE-008**: The built HTML shall contain every stop's text, including the text of every stop's popup.
+- [x] **JOURNEY-FLOW-MODE-008**: The built HTML shall contain every stop's text, including the text of every popup.
 
 ## Resizing
 
@@ -113,9 +113,9 @@ Design: `flow-design.md`. Stop names (calendar, laptop, event, chat, buckets, li
 
 ## Popups
 
-"Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (`../journey-design.md § Each stop's main object`). Every stop after the calendar stop has one.
+"Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (`../journey-design.md § Each stop's main object`). Every stop from the laptop stop to the airport stop has one; the calendar and contact stops have none.
 
-- [x] **JOURNEY-FLOW-POPUP-001**: The site shall make the popup control of each stop after the calendar stop a button that the Tab key can reach and that screen readers name by the role its popup describes.
+- [x] **JOURNEY-FLOW-POPUP-001**: The site shall make the popup control of each stop from the laptop stop to the airport stop a button that the Tab key can reach and that screen readers name by the role its popup describes.
 - [x] **JOURNEY-FLOW-POPUP-002**: The site shall open a stop's popup only when the visitor activates that stop's popup control.
 - [x] **JOURNEY-FLOW-POPUP-003**: While a popup is open, the site shall prevent the page behind it from scrolling, while letting the popup's own content scroll when it is taller than the screen.
 - [x] **JOURNEY-FLOW-POPUP-004**: When the visitor opens or closes a popup, the site shall leave the scroll position and every stop's progress value unchanged.

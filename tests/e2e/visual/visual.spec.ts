@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, expectNear, WITH_POPUP, type StopId } from '../helpers';
+import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, expectNear, WITH_POPUP, WITH_OBJECT, type StopId } from '../helpers';
 
 const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
 const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
@@ -25,7 +25,7 @@ test.describe('cartoon objects', () => {
   test('every main object is an inline SVG coloured only by color roles', async ({ page }) => {
     await openJourney(page);
     // The event stop's red dot is a light, not a drawn object (VISUAL-DRAW-001).
-    for (const id of WITH_POPUP.filter((s) => s !== 'event')) {
+    for (const id of WITH_OBJECT.filter((s) => s !== 'event')) {
       const svg = stop(page, id).locator('[data-main-object] svg, svg[data-main-object]').first();
       await expect(svg, id).toHaveCount(1);
       const paints = await svg.evaluate((el) =>
@@ -56,7 +56,7 @@ test.describe('cartoon objects', () => {
   test('in full motion the wire runs in ink through every stop from the laptop to the contact stop', async ({ page }) => {
     await openJourney(page);
     const ink = await tokenRgb(page, 'ink');
-    for (const id of WITH_POPUP) {
+    for (const id of WITH_OBJECT) {
       // One wire, or at the buckets stop two pieces: in to the first bucket and out of the second.
       const wire = stop(page, id).locator('[data-wire]');
       expect(await wire.count(), id).toBe(id === 'buckets' ? 2 : 1);
@@ -70,7 +70,7 @@ test.describe('cartoon objects', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openJourney(page);
     const ink = await tokenRgb(page, 'ink');
-    for (const id of WITH_POPUP) {
+    for (const id of WITH_OBJECT) {
       const r = await stop(page, id).evaluate((el) => {
         const box = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
         // The wire's pieces together (the buckets stop's wire is broken by its pair of buckets).
@@ -94,7 +94,7 @@ test.describe('cartoon objects', () => {
   // @spec VISUAL-DRAW-004
   test('the wire is 6 pixels wide', async ({ page }) => {
     await passBothGates(page);
-    for (const id of WITH_POPUP) {
+    for (const id of WITH_OBJECT) {
       await goTo(page, id);
       const widths = await stop(page, id).locator('[data-wire]').evaluateAll((svgs) => svgs.map((svg) => {
         const line = svg.querySelector('line, path')!;
@@ -159,7 +159,7 @@ test.describe('floating text', () => {
     for (const width of [320, 390, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await openJourney(page);
-      for (const id of WITH_POPUP.filter((s) => s !== 'contact')) {
+      for (const id of WITH_OBJECT.filter((s) => s !== 'contact')) {
         const text = await stop(page, id).locator('[data-floating-text]').boundingBox();
         const object = await stop(page, id).locator('[data-main-object]').boundingBox();
         expect(text && object, `${id} at ${width}`).toBeTruthy();

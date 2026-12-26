@@ -11,7 +11,7 @@ Flow is how a visitor moves through the journey. Through most of it the scroll p
 
 Two of those hold points, the calendar and the chat, require the visitor to act before the journey continues. Asking for a click at the very first screen, and again for a name, makes the visitor a participant from the start, and a visitor who has acted twice is more likely to keep engaging all the way down. This is a deliberate exception to the HLD tenet *The journey enhances; it never gates*, agreed with Devarsh (see Decisions & Alternatives). Every fact remains in the built HTML, so crawlers and readers without JavaScript still get all of it.
 
-Flow owns movement, the sideways camera, hold points, the three presentation modes, and how the popup every stop opens behaves. It does not own what any scene draws or what any text says.
+Flow owns movement, the sideways camera, hold points, the three presentation modes, and how the popup each stop from the laptop to the airport opens behaves. It does not own what any scene draws or what any text says.
 
 ## Stop kinds
 
@@ -115,7 +115,7 @@ Flow picks one of three modes when the page loads, and keeps it until the page i
 | **Reduced motion** | JavaScript runs and the visitor's device asks for reduced motion. | Ordinary page scrolling, with no scroll-driven animation and no catch points. Completing a gate moves the visitor to the next stop without a smooth scroll. | Each stop shows its finished picture (see *Stop kinds*). | Required gates apply, exactly as in full motion. |
 | **No script** | JavaScript does not run (including most crawlers), or the loader has given way to it (see *Loading*). | An ordinary document. | Each stop shows its finished picture. | None: there is nothing to click, so every stop and its text are present in order, with the visitor shown as Guest. |
 
-In every mode, all of a stop's text, including its popup, is present in the built HTML. The modes differ only in what is visible and how the visitor moves, never in which facts the page contains.
+In every mode, all of a stop's text, including its popup if it has one, is present in the built HTML. The modes differ only in what is visible and how the visitor moves, never in which facts the page contains.
 
 ## Resizing
 
@@ -123,7 +123,7 @@ When the window is resized or a phone is rotated, flow recomputes each scrubbed 
 
 ## Popups
 
-Each stop's visible text is a few words floating beside its main object, as the HLD's *short text on the surface* tenet requires. The full story of the role a stop represents sits in a popup, opened only when the visitor deliberately activates the stop's popup control: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (see the journey overview). The popup control is a real button: reachable with the Tab key and named for screen readers by the role it opens.
+Each stop's visible text is a few words floating beside its main object, as the HLD's *short text on the surface* tenet requires. The full story of the role a stop represents sits in a popup, opened only when the visitor deliberately activates the stop's popup control: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (see the journey overview). The calendar stop and the contact stop have no popup. The popup control is a real button: reachable with the Tab key and named for screen readers by the role it opens.
 
 While a popup is open:
 

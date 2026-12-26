@@ -11,9 +11,9 @@ async function goTo(page: Page, id: StopId) {
 
 test.describe('popups', () => {
   // @spec JOURNEY-FLOW-POPUP-001
-  test('each stop after the calendar has a popup control: a Tab-reachable button named for its role', async ({ page }) => {
+  test('each stop from the laptop to the airport has a popup control: a Tab-reachable button named for its role', async ({ page }) => {
     await passBothGates(page);
-    expect(await stop(page, 'calendar').locator('[data-popup-control]').count()).toBe(0);
+    for (const id of ['calendar', 'contact'] as StopId[]) expect(await stop(page, id).locator('[data-popup-control]').count(), id).toBe(0);
     for (const id of WITH_POPUP) {
       const button = control(page, id);
       await expect(button, id).toHaveCount(1);
@@ -123,10 +123,10 @@ test.describe('popups', () => {
   // @spec JOURNEY-FLOW-POPUP-007
   test('closing a popup returns focus to the control that opened it', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, 'contact');
-    await control(page, 'contact').click();
+    await goTo(page, 'airport');
+    await control(page, 'airport').click();
     await page.keyboard.press('Escape');
-    expect(await control(page, 'contact').evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await control(page, 'airport').evaluate((el) => el === document.activeElement)).toBe(true);
   });
 
   // @spec JOURNEY-FLOW-POPUP-008
@@ -134,7 +134,7 @@ test.describe('popups', () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto('/');
-    for (const id of ['laptop', 'chat', 'contact'] as StopId[]) {
+    for (const id of ['laptop', 'chat', 'airport'] as StopId[]) {
       await expect(popup(page, id), id).toBeHidden();
       await control(page, id).click();
       await expect(popup(page, id), id).toBeVisible();
