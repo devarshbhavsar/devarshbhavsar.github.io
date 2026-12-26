@@ -12,13 +12,14 @@ Design: `machine-design.md`. "The machine" is the machine stop's drawn processin
 
 ## The dot arrives
 
-- [x] **JOURNEY-MACHINE-ARRIVE-001**: While the page is in full-motion mode, the scan has not started and the pan is under way, the machine stop shall show the red dot on the wire's line at the point that fraction of the way from the gathering point to the intake that the pan has gone.
+- [x] **JOURNEY-MACHINE-ARRIVE-001**: While the page is in full-motion mode, the scan has not started and the pan is under way but has gone less than 0.5, the machine stop shall show the red dot on the wire's line between where the gathering point stood when the pan began and the screen's horizontal middle, further from the gathering point, relative to the wire, the further the pan has gone.
+- [x] **JOURNEY-MACHINE-ARRIVE-004**: While the page is in full-motion mode, the scan has not started and the pan has gone at least 0.5, the machine stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels, so that the machine, arriving, takes it in at its intake.
 - [x] **JOURNEY-MACHINE-ARRIVE-002**: The machine stop shall never show any part of the red dot over the machine.
 - [x] **JOURNEY-MACHINE-ARRIVE-003**: Once the scan has started, the machine stop shall show no dot for the life of the page.
 
 ## The scan
 
-- [x] **JOURNEY-MACHINE-SCAN-001**: When the stage is first in place in full-motion mode, the machine stop shall start the scan.
+- [x] **JOURNEY-MACHINE-SCAN-001**: When, for the first time in a page load while the page is in full-motion mode, either the dot's core has wholly passed behind the machine's intake or the stage is in place, the machine stop shall start the scan.
 - [x] **JOURNEY-MACHINE-SCAN-002**: While the page is in full-motion mode and the scan has not started, the machine stop shall show the window empty.
 - [x] **JOURNEY-MACHINE-SCAN-003**: While the scan's beam crosses the window, the machine stop shall show the visitor's masked name, from the visitor interface, behind the beam and the visitor's name, from the visitor interface, in `accent` ahead of it.
 - [x] **JOURNEY-MACHINE-SCAN-004**: The machine stop shall move the beam across the window from left to right over between 1.3 and 1.9 seconds.

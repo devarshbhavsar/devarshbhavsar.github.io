@@ -12,14 +12,14 @@ export const NODES = 4;
 export const nodeX = (i: number) => i * SPACING;
 /** The nodes holding the visitor's name: the chat and the two buckets. */
 export const LIT = [1, 2, 3];
-/** The gathering point: half a node spacing past the last node. */
-export const GATHER_X = nodeX(NODES - 1) + SPACING / 2;
+/** The gathering point: just past the last node's ring. */
+export const GATHER_X = nodeX(NODES - 1) + RING_R + 16;
+/** Room kept around a dot resting at the gathering point. */
+const DOT_ROOM = 36;
 /** The row of nodes, from the first circle's left edge to the last one's right edge. */
 export const ROW = { left: -R, right: nodeX(NODES - 1) + R };
-/** The drawing's box: the row with the rings' room around it, centered on the wire's line. The
- *  gathering point lies just outside it, to its right. */
-const MID = (ROW.left + ROW.right) / 2;
-const HALF_W = (ROW.right - ROW.left) / 2 + (RING_R - R) + 6;
-export const BOX = { x: MID - HALF_W, y: -64, w: 2 * HALF_W, h: 128 };
-/** How far the view is zoomed into the gathering point before the reveal and after the hand-off. */
-export const ZOOM_IN = 16;
+/** The drawing's box, centered on the wire's line: the row with the rings' room around it, reaching
+ *  right far enough to hold a dot resting at the gathering point. */
+const LEFT = ROW.left - (RING_R - R) - 6;
+const RIGHT = GATHER_X + DOT_ROOM + 6;
+export const BOX = { x: LEFT, y: -64, w: RIGHT - LEFT, h: 128 };

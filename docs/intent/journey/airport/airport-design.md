@@ -38,7 +38,7 @@ The match is coarse by nature: a whole time zone shares one airport, so every vi
 
 ## Printing and check-in
 
-When the airport stop's stage first reaches its place, the pass is issued:
+As the pan onto the airport stop settles, when it is first nine tenths done, the pass is issued, so the printing starts while the glide eases into place rather than after it has crept its last pixels:
 
 1. The printed values type out one field after another, each a character at a time, about 35 milliseconds per character, the passenger's masked name first.
 2. A check-in beam, a thin `ink` line, passes once down the stub's barcode over about 0.5 seconds: the pass is scanned at the lounge.
@@ -62,6 +62,7 @@ Below the pass, centered under it, from the site's content file: a title, **Loun
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
+| When the printing starts | When the pan onto the stop is first nine tenths done. | When the stage is exactly in place. | The glide slows into its catch point, so waiting for the last pixel leaves the visitor looking at a blank pass after the motion has visibly ended; starting as the glide settles matches the lineage stop's split and keeps arriving and the stop's own animation one motion. |
 | What the fields say | The masked name, the journey date, a real route from the visitor's own airport to `JFK`, and flight and seat values drawn from the journey itself (stop 9, seat 1A). | Route codes made from the journey (`CAL` for the calendar to `DEV` for Devarsh); a fixed route; a real flight number too. | Real airport codes make the pass read at a glance as a boarding pass; made-up codes read as typos to a visitor who doesn't know the journey. Leaving from the visitor's own airport makes it their pass. The flight number stays the journey's own, so the pass names no real airline's flight. |
 | How the visitor's airport is found | From the device's time zone, through a table kept with the stop. | Asking for the browser's location; looking the visitor's IP address up with an online service; the browser's language setting. | The time zone is available without a permission prompt and without anything leaving the browser. Asking for location would put a permission prompt in front of a portfolio; an IP lookup sends the visitor's address to a third party and most free services limit their use; the language setting names a country at best. A whole time zone sharing one airport is precise enough for a picture. |
 | How the pass is built | Page elements styled in the cartoon style. | An SVG drawing with text inside it. | Most of the pass is text, and the masked name and date are visitor data every mode carries as readable text; page text wraps, scales and is read by crawlers and find in page. |

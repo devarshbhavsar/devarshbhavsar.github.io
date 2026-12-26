@@ -9,9 +9,9 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-node-label]                  a node's label (data-index)
  *   [data-chevron]                     an edge's chevron on the wire
  *   [data-ring]                        the accent ring around a lit node
- *   [data-zoom]                        the map's zoom (its transform)
+ *   [data-zoom]                        the map's wrapper (never transformed)
  *   [data-gather]                      the gathering point; [data-gather-dot] the red dot there
- *   section[data-reveal]               waiting | pulling | lighting | done (full motion)
+ *   section[data-reveal]               waiting | splitting | done (full motion)
  *   .lineage-stage[data-in-view]       the map is in view (full motion)
  */
 
@@ -31,7 +31,7 @@ async function reduced(page: Page, size = WIDE) {
   await settle(page);
 }
 
-/** Full motion, past both gates, at the lineage stop's start with the reveal played. */
+/** Full motion, past both gates, at the lineage stop's start with the split played. */
 async function arrive(page: Page, size = WIDE) {
   await page.setViewportSize(size);
   await passBothGates(page);
@@ -119,43 +119,79 @@ test.describe('the map', () => {
   });
 
   // @spec JOURNEY-LINEAGE-MAP-005, JOURNEY-LINEAGE-MAP-006
-  test('the row of nodes spans its share of the screen, centered', async ({ page }) => {
-    for (const [size, lo, hi] of [[WIDE, 0.62, 0.74], [TALL, 0.68, 0.8]] as const) {
+  test('the row of nodes spans its share of the screen, its border centered', async ({ page }) => {
+    for (const [size, lo, hi] of [[WIDE, 0.4, 0.68], [TALL, 0.5, 0.7]] as const) {
       await reduced(page, size);
       const a = await box(lineage(page).locator('[data-node][data-index="0"] [data-node-circle]'));
       const b = await box(lineage(page).locator('[data-node][data-index="3"] [data-node-circle]'));
       const w = b.x + b.width - a.x;
       expect(w / size.width, `row at ${size.width}`).toBeGreaterThanOrEqual(lo);
       expect(w / size.width, `row at ${size.width}`).toBeLessThanOrEqual(hi);
-      await expectNear((a.x + b.x + b.width) / 2, size.width / 2, 2, 'centered');
+      const border = await box(lineage(page).locator('[data-popup-control]'));
+      await expectNear(cx(border), size.width / 2, 2, 'border centered');
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-007, JOURNEY-LINEAGE-MAP-008
+  test('the border and a dot at the gathering point stay clear of the pill; the point is past the last ring, inside the border', async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const size of [WIDE, TALL, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 430, height: 932 }]) {
+      await page.setViewportSize(size);
+      await passBothGates(page);
+      await panInto(page, 'lineage', 0.6);
+      await panInto(page, 'lineage', 1);
+      await expect(lineage(page)).toHaveAttribute('data-reveal', 'done', { timeout: 5000 });
+      await at(page, 0.9);
+      const m = await page.evaluate(() => {
+        const s = document.querySelector('section[data-stop="lineage"]')!;
+        const r = (e: Element) => e.getBoundingClientRect();
+        const control = s.querySelector('[data-popup-control]')!;
+        const cs = getComputedStyle(control);
+        const ring = parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+        const last = r(s.querySelectorAll('[data-node]')[3].querySelector('[data-node-circle]')!);
+        const ringR = (r(s.querySelectorAll('[data-ring]')[2]).width || 0) / 2;
+        const g = r(s.querySelector('[data-gather]')!);
+        return { pill: r(document.querySelector('[data-pill-face]')!).left, border: r(control).right + ring, borderIn: r(control).right,
+          dot: r(s.querySelector('[data-gather-dot] .dot-core')!).right, gx: g.left + g.width / 2, lastX: last.left + last.width / 2, lastR: last.width / 2 };
+      });
+      expect(m.border, `border clear of the pill at ${size.width}`).toBeLessThan(m.pill);
+      expect(m.dot, `dot clear of the pill at ${size.width}`).toBeLessThan(m.pill);
+      expect(m.gx - m.lastX, 'past the last ring').toBeGreaterThan(m.lastR * (34 / 26));
+      expect(m.dot, 'inside the border').toBeLessThanOrEqual(m.borderIn);
     }
   });
 });
 
-test.describe('the reveal', () => {
-  // @spec JOURNEY-LINEAGE-REVEAL-001, JOURNEY-LINEAGE-POPUP-003, JOURNEY-LINEAGE-TEXT-002
-  test('before the reveal the view is zoomed into the wire: no node, no border, no text', async ({ page }) => {
+test.describe('arriving', () => {
+  // @spec JOURNEY-LINEAGE-ARRIVE-007, JOURNEY-LINEAGE-ARRIVE-008, JOURNEY-LINEAGE-POPUP-003, JOURNEY-LINEAGE-TEXT-002
+  test('the map slides in whole with its stage, with no rings, no border and no text before the split', async ({ page }) => {
     await passBothGates(page);
-    await panInto(page, 'lineage', 0.7);
-    await expect(lineage(page)).toHaveAttribute('data-reveal', 'waiting');
-    const s = await lineage(page).evaluate((el) => {
-      const zoom = el.querySelector<HTMLElement>('[data-zoom]')!;
-      const control = el.querySelector('[data-popup-control]')!;
-      return {
-        opacity: Number(getComputedStyle(zoom).opacity),
-        transform: getComputedStyle(zoom).transform,
-        outline: getComputedStyle(control).outlineColor,
-        text: getComputedStyle(el.querySelector('[data-floating-text]')!).visibility,
-      };
-    });
-    expect(s.opacity, 'no node visible').toBe(0);
-    expect(s.transform).not.toBe('none');
-    expect(s.outline).toBe('rgba(0, 0, 0, 0)');
-    expect(s.text).toBe('hidden');
+    for (const pan of [0.2, 0.4, 0.6]) {
+      await panInto(page, 'lineage', pan);
+      await expect(lineage(page)).toHaveAttribute('data-reveal', 'waiting');
+      const s = await lineage(page).evaluate((el) => {
+        const zoom = el.querySelector<HTMLElement>('[data-zoom]')!;
+        const stage = el.querySelector('.lineage-stage')!.getBoundingClientRect();
+        const map = el.querySelector('[data-map]')!.getBoundingClientRect();
+        return {
+          opacity: Number(getComputedStyle(zoom).opacity), transform: getComputedStyle(zoom).transform,
+          offset: map.left + map.width / 2 - (stage.left + stage.width / 2),
+          rings: [...el.querySelectorAll('[data-ring]')].map((r) => r.getBoundingClientRect().width),
+          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).outlineColor,
+          text: getComputedStyle(el.querySelector('[data-floating-text]')!).visibility,
+        };
+      });
+      expect(s.opacity, `whole at ${pan}`).toBe(1);
+      expect(s.transform, `unzoomed at ${pan}`).toBe('none');
+      expect(Math.abs(s.offset), `moving with the stage at ${pan}`).toBeLessThan(40);
+      for (const w of s.rings) expect(w, `no ring at ${pan}`).toBeLessThan(1);
+      expect(s.outline).toBe('rgba(0, 0, 0, 0)');
+      expect(s.text).toBe('hidden');
+    }
   });
 
   // @spec JOURNEY-LINEAGE-POPUP-002, JOURNEY-LINEAGE-POPUP-003
-  test('the border shows only once every ring has lit', async ({ page }) => {
+  test('the border shows only once every ring has reached its node', async ({ page }) => {
     await passBothGates(page);
     await panInto(page, 'lineage', 0.6);
     type F = { reveal: string; outline: string; scale: number };
@@ -164,59 +200,129 @@ test.describe('the reveal', () => {
       const last = ring[ring.length - 1];
       return { reveal: section.dataset.reveal, outline: getComputedStyle(section.querySelector('[data-popup-control]')).outlineColor,
         scale: new DOMMatrix(getComputedStyle(last).transform).a };
-    `, 2600, () => panInto(page, 'lineage', 1));
+    `, 2000, () => panInto(page, 'lineage', 1));
     const clear = 'rgba(0, 0, 0, 0)';
     for (const f of frames.filter((f) => f.reveal !== 'done')) expect(f.outline, `${f.reveal} at ${Math.round(f.t)} ms`).toBe(clear);
     const done = frames.filter((f) => f.reveal === 'done');
-    expect(done.length, 'the reveal finished').toBeGreaterThan(0);
-    expect(done.at(-1)!.scale, 'last ring lit').toBeGreaterThan(0.95);
+    expect(done.length, 'the split finished').toBeGreaterThan(0);
+    expect(done.at(-1)!.scale, 'last ring full size').toBeGreaterThan(0.95);
     expect(done.at(-1)!.outline).not.toBe(clear);
   });
 
-  // @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-003
-  test('the view pulls back over about 1.2 s, then the rings light left to right', async ({ page }) => {
+  // @spec JOURNEY-LINEAGE-REVEAL-003, JOURNEY-LINEAGE-ARRIVE-005
+  test('as the calendar node passes the dot, the dot splits into the rings, which slide out to their nodes together', async ({ page }) => {
     await passBothGates(page);
-    const top = await stopTop(page, 'lineage');
-    type F = { reveal: string; scales: number[] };
+    await panInto(page, 'lineage', 0.4);
+    type F = { reveal: string; dot: boolean; dotX: number; cal: number; mid: number; pan: number; rings: { x: number; y: number; w: number }[]; nodes: number[]; wireY: number };
     const frames = await recordFrames<F>(page, 'lineage', `
-      const rings = [...section.querySelectorAll('[data-ring]')];
-      return { reveal: section.dataset.reveal, scales: rings.map((r) => { const m = getComputedStyle(r).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }) };
-    `, 3200, () => page.evaluate((y) => window.scrollTo(0, y), top));
-    const first = (pred: (f: F & { t: number }) => boolean) => frames.find(pred)?.t ?? NaN;
-    const pullStart = first((f) => f.reveal === 'pulling');
-    const pullEnd = first((f) => f.reveal === 'lighting');
-    expect(pullEnd - pullStart, 'pull-back').toBeGreaterThanOrEqual(1000);
-    expect(pullEnd - pullStart, 'pull-back').toBeLessThanOrEqual(1500);
-    const lit = [0, 1, 2].map((k) => first((f) => f.reveal !== 'pulling' && f.scales[k] > 0.5));
-    for (let k = 1; k < 3; k++) {
-      expect(lit[k] - lit[k - 1], `ring ${k} after ring ${k - 1}`).toBeGreaterThanOrEqual(150);
-      expect(lit[k] - lit[k - 1], `ring ${k} after ring ${k - 1}`).toBeLessThanOrEqual(350);
+      const r = (e) => e.getBoundingClientRect();
+      const rings = [...section.querySelectorAll('[data-ring]')].map((e) => { const b = r(e); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width }; });
+      const nodes = [...section.querySelectorAll('[data-node][data-lit] [data-node-circle]')].map((e) => { const b = r(e); return b.left + b.width / 2; });
+      const dot = section.querySelector('[data-arrival-dot]');
+      const core = r(dot.querySelector('.dot-core'));
+      const w = r(section.querySelector('[data-wire]'));
+      return { reveal: section.dataset.reveal, dot: getComputedStyle(dot).visibility === 'visible' && Number(getComputedStyle(dot).opacity) > 0.01,
+        dotX: core.left + core.width / 2, rings, nodes, wireY: w.top + w.height / 2, mid: document.documentElement.clientWidth / 2,
+        cal: (() => { const c = r(section.querySelector('[data-node][data-index="0"] [data-node-circle]')); return c.left + c.width / 2; })(),
+        pan: Math.min(1, Math.max(0, 1 - section.getBoundingClientRect().left / document.documentElement.clientWidth)) };
+    `, 2200, async () => { await page.waitForTimeout(80); await panInto(page, 'lineage', 1); });
+    const splitIdx = frames.findIndex((f) => f.reveal === 'splitting');
+    expect(splitIdx, 'the split happened').toBeGreaterThan(0);
+    const split = frames[splitIdx];
+    const before = frames[splitIdx - 1];
+    const done = frames.find((f) => f.reveal === 'done')!;
+    // It starts as the pan settles, at the dot's place and size; the dot is gone in that frame.
+    expect(split.cal, 'the calendar node has passed the dot').toBeLessThanOrEqual(split.mid + 0.5);
+    expect(before.cal, 'not before').toBeGreaterThan(before.mid);
+    expect(before.dot, 'the dot rode in until then').toBe(true);
+    expect(split.dot, 'the dot gives way to the rings').toBe(false);
+    const dotW = await lineage(page).locator('[data-arrival-dot] .dot-core').evaluate((e) => e.getBoundingClientRect().width);
+    for (const [k, ring] of split.rings.entries()) {
+      await expectNear(ring.x, split.mid, 4, `ring ${k} starts at the dot`);
+      await expectNear(ring.y, split.wireY, 2, `ring ${k} on the wire`);
+      expect(ring.w, `ring ${k} starts at the dot's size`).toBeLessThanOrEqual(dotW * 1.3);
+    }
+    expect(done.t - split.t).toBeGreaterThanOrEqual(500);
+    expect(done.t - split.t).toBeLessThanOrEqual(950);
+    const end = frames.at(-1)!;
+    for (const [k, ring] of end.rings.entries()) await expectNear(ring.x, end.nodes[k], 2, `ring ${k} at its node`);
+    expect(Math.min(...end.rings.map((r) => r.w)), 'full size').toBeGreaterThan(dotW * 1.5);
+    const moving = frames.filter((f) => f.t >= split.t && f.t <= done.t);
+    for (let i = 1; i < moving.length; i++) {
+      for (let k = 0; k < 3; k++) {
+        const d0 = Math.abs(moving[i - 1].rings[k].x - moving[i - 1].nodes[k]), d1 = Math.abs(moving[i].rings[k].x - moving[i].nodes[k]);
+        expect(d1, `ring ${k} only nears its node`).toBeLessThanOrEqual(d0 + 1);
+      }
     }
   });
 
-  // @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-005
-  test('the reveal starts three quarters into the pan, and the map is half shown by the pull-back’s midpoint', async ({ page }) => {
-    await passBothGates(page);
-    await panInto(page, 'lineage', 0.6);
-    await expect(lineage(page)).toHaveAttribute('data-reveal', 'waiting');
-    type F = { reveal: string; opacity: number };
-    const frames = await recordFrames<F>(page, 'lineage', `
-      return { reveal: section.dataset.reveal, opacity: Number(getComputedStyle(section.querySelector('[data-zoom]')).opacity) };
-    `, 1800, () => panInto(page, 'lineage', 0.8));
-    const start = frames.find((f) => f.reveal === 'pulling');
-    expect(start, 'started at 80% of the pan').toBeTruthy();
-    const mid = frames.filter((f) => f.t >= start!.t + 600 && f.reveal === 'pulling');
-    for (const f of mid) expect(f.opacity, `at ${Math.round(f.t - start!.t)} ms`).toBeGreaterThanOrEqual(0.5);
-  });
-
   // @spec JOURNEY-LINEAGE-REVEAL-004
-  test('the reveal plays once a page load', async ({ page }) => {
+  test('the split plays once a page load', async ({ page }) => {
     await arrive(page);
     await jumpTo(page, await stopTop(page, 'buckets'));
     await jumpTo(page, await stopTop(page, 'lineage'));
-    await page.waitForTimeout(200);
     await expect(lineage(page)).toHaveAttribute('data-reveal', 'done');
-    expect(await lineage(page).locator('[data-zoom]').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    const scales = await lineage(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => new DOMMatrix(getComputedStyle(e).transform).a));
+    for (const sc of scales) expect(sc).toBeGreaterThan(0.95);
+  });
+});
+
+test.describe('the dot arrives', () => {
+  const probe = `
+    const dot = section.querySelector('[data-arrival-dot]');
+    const core = dot.querySelector('.dot-core').getBoundingClientRect();
+    const out = document.querySelector('section[data-stop="buckets"] [data-wire="out"]').getBoundingClientRect().left;
+    const wire = section.querySelector('[data-wire]').getBoundingClientRect();
+    const clip = getComputedStyle(dot).clipPath;
+    const inset = clip.startsWith('inset(') ? clip.slice(6, -1).split(' ').map(parseFloat) : null;
+    return {
+      shown: getComputedStyle(dot).visibility === 'visible', opacity: Number(getComputedStyle(dot).opacity),
+      x: core.left + core.width / 2, y: core.top + core.height / 2, wireY: wire.top + wire.height / 2,
+      clipLeft: inset ? core.left + core.width / 2 + inset[3] : null,
+      out, mid: document.documentElement.clientWidth / 2,
+      pan: Math.min(1, Math.max(0, 1 - section.getBoundingClientRect().left / document.documentElement.clientWidth)),
+      reveal: section.dataset.reveal,
+    };`;
+  type F = { shown: boolean; opacity: number; x: number; y: number; wireY: number; clipLeft: number | null; out: number; mid: number; pan: number; reveal: string; t: number };
+
+  // @spec JOURNEY-LINEAGE-ARRIVE-001, JOURNEY-LINEAGE-ARRIVE-006, JOURNEY-LINEAGE-ARRIVE-003
+  test('as the view pans from the buckets, the dot eases out of the second bucket to the middle of the screen and holds it', async ({ page }) => {
+    await passBothGates(page);
+    const frames: F[] = [];
+    for (const f of [0.1, 0.2, 0.3, 0.4, 0.55, 0.7]) {
+      await panInto(page, 'lineage', f);
+      frames.push(...(await recordFrames<F>(page, 'lineage', probe, 60)));
+    }
+    const riding = frames.filter((f) => f.pan > 0.03 && f.pan < 0.75 && f.reveal === 'waiting').sort((a, b) => a.pan - b.pan);
+    expect(riding.length).toBeGreaterThan(0);
+    let last = -Infinity;
+    for (const f of riding) {
+      expect(f.shown, `shown at pan ${f.pan.toFixed(2)}`).toBe(true);
+      await expectNear(f.y, f.wireY, 2, 'on the wire');
+      if (f.pan >= 0.5) await expectNear(f.x, f.mid, 3, `at the middle at pan ${f.pan.toFixed(2)}`);
+      else {
+        // Between where the bucket's side stood when the pan began and the middle.
+        const start = f.out + f.pan * 2 * f.mid;
+        expect(f.x, `between the bucket and the middle at ${f.pan.toFixed(2)}`).toBeGreaterThanOrEqual(Math.min(start, f.mid) - 3);
+        expect(f.x).toBeLessThanOrEqual(Math.max(start, f.mid) + 3);
+        expect(f.x - f.out, 'moving on along the wire').toBeGreaterThanOrEqual(last - 1);
+        last = f.x - f.out;
+      }
+      expect(f.clipLeft, 'nothing left of the second bucket').not.toBeNull();
+      expect(f.clipLeft!).toBeGreaterThanOrEqual(f.out - 1);
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-ARRIVE-004
+  test('once the split starts the arrival dot is gone for good', async ({ page }) => {
+    await passBothGates(page);
+    await panInto(page, 'lineage', 0.6);
+    const frames = await recordFrames<F>(page, 'lineage', probe, 1600, async () => { await page.waitForTimeout(80); await panInto(page, 'lineage', 1); });
+    expect(frames.some((f) => f.reveal === 'waiting' && f.shown), 'it rode in').toBe(true);
+    for (const f of frames.filter((f) => f.reveal !== 'waiting')) expect(f.shown && f.opacity > 0.01, f.reveal).toBe(false);
+    // Back toward the buckets and in again: no arrival dot.
+    await panInto(page, 'lineage', 0.5);
+    expect((await recordFrames<F>(page, 'lineage', probe, 100)).every((f) => !f.shown)).toBe(true);
   });
 });
 

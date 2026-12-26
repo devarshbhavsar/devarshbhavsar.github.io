@@ -120,6 +120,9 @@ const side = `M${r},${CASE.y + CASE.r} L${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L
   /* The dot rides in from the lineage stop, outside this stage, so in full motion nothing clips
      it but the scene's own clip; the stop is drawn in front of the lineage stop. */
   html[data-mode='full'] .journey section[data-stop='machine'],
+  /* The dot rides in from the lineage stop, outside this stop's box, so in full motion nothing
+     clips it but its own clip, which keeps it off the machine. */
+  html[data-mode='full'] .journey section[data-stop='machine'],
   html[data-mode='full'] .stage.machine-stage { overflow: visible; }
   html[data-mode='full'] .journey section[data-stop='machine'] { z-index: 7; }
   html[data-mode='full'] .journey section[data-stop='lineage'] { z-index: 6; }

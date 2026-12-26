@@ -19,11 +19,11 @@ The machine carries no logo or words of its own; its floating text names what it
 
 ## The dot arrives
 
-The red dot the lineage stop gathered on the wire rides on into the machine during the pan from the lineage stop to this one. It starts where the lineage stop left it, at the gathering point, and moves along the wire as the view pans, reaching the intake as the machine stop's stage reaches its place. It is drawn as the journey's red dot always is (`../../visual-design/visual-design-design.md § The red dot`), never shown over the machine, and its tail grows and fades with the pan as at the buckets stop. It rides in once per page load: once the machine has taken the data in, the pan shows no dot in either direction.
+The red dot the lineage stop gathered on the wire rides on into the machine during the pan from the lineage stop to this one. It starts where the lineage stop left it, at the gathering point, and eases along the wire to the middle of the screen over the first half of the pan. There it holds while the view pans on and the wire slides past under it, as the dot does at the event stop, until the machine's intake arrives at the middle of the screen and takes it in. It is drawn as the journey's red dot always is (`../../visual-design/visual-design-design.md § The red dot`), never shown over the machine, and its tail grows and fades with the pan as at the buckets stop. It rides in once per page load: once the machine has taken the data in, the pan shows no dot in either direction.
 
 ## The scan
 
-When the machine stop's stage first reaches its place, with or without the dot's ride having been seen, the machine takes the data in:
+As the dot goes wholly into the intake, the machine takes the data in, so the scan follows straight on from the ride; if the dot's ride was not seen, it starts when the stage reaches its place:
 
 1. The intake lamps blink: the three lamps light `accent` one after another, left to right, about 0.12 seconds apart, and go out.
 2. The window shows the visitor's name in `accent`, the visitor's data as it arrived.
@@ -50,6 +50,6 @@ Below the machine, centered under it, from the site's content file: a title, **S
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
 | What the machine shows | The visitor's name in a window, masked letter by letter behind a scanning beam. | Files going in and coming out masked; a red dot going in and a grey one coming out. | Watching their own name turn into `XxXx` is the remediation made concrete, and it is the exact form the boarding pass and the contact stop show next. |
-| When the scan plays | Once, on its own clock, when the stage first reaches its place. | Following the scroll position across the stop's stretch. | A scroll-driven scan would play while the visitor glides on to the airport, so the resting picture would show the name unmasked. On its own clock it plays where the visitor is looking, as the buckets stop's arrival does. |
+| When the scan plays | Once, on its own clock, as the dot goes into the intake. | Following the scroll position across the stop's stretch. | A scroll-driven scan would play while the visitor glides on to the airport, so the resting picture would show the name unmasked. On its own clock it plays where the visitor is looking, as the buckets stop's arrival does. |
 | Who draws the dot on its ride in | The machine stop, from the lineage stop's gathering point to the intake. | The lineage stop, through the pan. | The stop the dot rides into owns its ride, as the buckets stop owns the ride from the chat; the lineage stop's dot ends where the pan begins. |
 | The window's text | Page text laid over the drawing. | Text inside the drawing. | The name in the window is visitor data every mode must carry as readable text; page text is read by crawlers, screen readers and find in page, and it updates through the visitor interface like every other name on the page. |

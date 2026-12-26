@@ -94,6 +94,7 @@ export const scene: StopScene = {
     el.dataset.print = 'waiting';
   },
   render() {
-    if (section && Math.abs(section.getBoundingClientRect().left) < 1) issue();
+    // The pan settling into place: the pass is issued, once.
+    if (section && 1 - section.getBoundingClientRect().left / document.documentElement.clientWidth >= 0.9) issue();
   },
 };

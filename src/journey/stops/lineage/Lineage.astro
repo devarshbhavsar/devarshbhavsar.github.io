@@ -23,6 +23,11 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
        style={`--row-k: ${BOX.w / (ROW.right - ROW.left)}; --box-k: ${BOX.h / BOX.w}; --gather-x: ${across(GATHER_X)}%`}>
     <svg class="wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <!-- The red dot the highlights gather into, at the gathering point. -->
+    <!-- The red dot riding in from the second bucket as the view pans here. -->
+    <div class="arrival-dot lineage-arrival-dot" data-arrival-dot aria-hidden="true">
+      <span class="dot-tail"></span>
+      <span class="arrival-light"><span class="dot-glow"></span><span class="dot-core"></span></span>
+    </div>
     <div class="gather-dot" data-gather-dot aria-hidden="true">
       <span class="arrival-light"><span class="dot-glow"></span><span class="dot-core"></span></span>
     </div>
@@ -70,15 +75,17 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
 <style is:global>
   /* The map's row of nodes is centered on the stage, on the wire's line; its drawing's box is
      a little wider, to take in the gathering point, and centered on the row. */
-  .stage.lineage-stage { display: block; padding: 0; --row-w: 68vw; }
-  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: 70vw; } }
+  /* About 60% of the screen, narrower on small screens so the border stays clear of the
+     scroll-to-continue pill: its words on wide screens, its chevron alone on tall ones. */
+  .stage.lineage-stage { display: block; padding: 0; --row-w: min(62vw, 87vw - 360px); }
+  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(64vw, 87vw - 130px); } }
   .lineage-stage { --map-w: calc(var(--row-w) * var(--row-k)); --map-h: calc(var(--map-w) * var(--box-k)); }
   .stage.lineage-stage > .lineage-control {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
     padding: 0; border-radius: 1.25rem; line-height: 0;
   }
   .lineage-stage .lineage-object { display: block; width: var(--map-w); }
-  .lineage-stage .lineage-zoom { position: relative; display: block; transform-origin: var(--gather-x) 50%; }
+  .lineage-stage .lineage-zoom { position: relative; display: block; }
   .lineage-stage [data-map] { display: block; width: 100%; height: auto; overflow: visible; }
 
   .ln-node { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
@@ -101,6 +108,18 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
     visibility: hidden; pointer-events: none;
   }
   .lineage-stage .gather-dot[data-shown] { visibility: visible; }
+  /* The arrival dot (relative to the stage); during the pan it is left of the stage, outside it. */
+  .stage.lineage-stage > .lineage-arrival-dot {
+    position: absolute; left: var(--dot-x, 0); top: 50%; width: 0; height: 0; z-index: 2;
+    visibility: hidden; pointer-events: none;
+  }
+  .lineage-stage .lineage-arrival-dot[data-shown] { visibility: visible; }
+  .lineage-arrival-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
+  .lineage-arrival-dot .dot-tail { display: block; }
+  /* The arrival dot rides in from the buckets, outside this stop's box, so in full motion nothing
+     clips it but its own clip. */
+  html[data-mode='full'] .journey section[data-stop='lineage'],
+  html[data-mode='full'] .stage.lineage-stage { overflow: visible; }
   .gather-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
 
   /* In full motion, while the map is not in view: no border, no text. */

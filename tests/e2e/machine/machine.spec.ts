@@ -78,10 +78,11 @@ test.describe('the machine', () => {
 });
 
 test.describe('the dot arrives', () => {
-  // @spec JOURNEY-MACHINE-ARRIVE-001, JOURNEY-MACHINE-ARRIVE-002
-  test('the dot rides from the gathering point to the intake as the view pans', async ({ page }) => {
+  // @spec JOURNEY-MACHINE-ARRIVE-001, JOURNEY-MACHINE-ARRIVE-002, JOURNEY-MACHINE-ARRIVE-004
+  test('the dot eases from the gathering point to the middle of the screen, holds it, and goes into the intake as it arrives', async ({ page }) => {
     await atLineage(page);
-    for (const f of [0.25, 0.5, 0.75]) {
+    let last = -Infinity;
+    for (const f of [0.1, 0.2, 0.3, 0.4, 0.6, 0.8]) {
       await panInto(page, 'machine', f);
       const dot = machine(page).locator('[data-arrival-dot]');
       await expect(dot, `shown at ${f}`).toHaveAttribute('data-shown', '');
@@ -96,10 +97,39 @@ test.describe('the dot arrives', () => {
         return { from: g.left + g.width / 2, to: intake.left, x: core.left + core.width / 2, y: core.top + core.height / 2, wireY: wire.top + wire.height / 2, visibleRight: core.left + core.width / 2 - right };
       });
       const pan = await machine(page).evaluate((el) => 1 - el.getBoundingClientRect().left / document.documentElement.clientWidth);
-      await expectNear(r.x, r.from + pan * (r.to - r.from), 3, `along the wire at ${f}`);
+      const mid = await page.evaluate(() => document.documentElement.clientWidth / 2);
+      if (pan >= 0.5) await expectNear(r.x, mid, 3, `at the middle at ${f}`);
+      else {
+        // Between where the gathering point stood when the pan began and the middle.
+        const start = r.from + pan * 2 * mid;
+        expect(r.x, `between the gathering point and the middle at ${f}`).toBeGreaterThanOrEqual(Math.min(start, mid) - 3);
+        expect(r.x).toBeLessThanOrEqual(Math.max(start, mid) + 3);
+        expect(r.x - r.from, 'moving on along the wire').toBeGreaterThanOrEqual(last - 1);
+        last = r.x - r.from;
+      }
       await expectNear(r.y, r.wireY, 2, 'on the wire');
       expect(r.visibleRight, 'never over the machine').toBeLessThanOrEqual(r.to + 0.5);
     }
+  });
+
+  // @spec JOURNEY-MACHINE-SCAN-001
+  test('the scan starts as the dot goes wholly into the intake, before the stage is in place', async ({ page }) => {
+    await atLineage(page);
+    let prevIntake = Infinity;
+    for (let f = 0.8; f <= 1.001; f += 0.02) {
+      await panInto(page, 'machine', f);
+      const s = await machine(page).evaluate((el) => ({
+        scan: (el as HTMLElement).dataset.scan, intake: el.querySelector('[data-intake]')!.getBoundingClientRect().left,
+        mid: document.documentElement.clientWidth / 2, left: el.getBoundingClientRect().left }));
+      if (s.scan !== 'waiting') {
+        expect(s.intake, 'the dot has gone in').toBeLessThanOrEqual(s.mid - 14 + 0.5);
+        expect(prevIntake, 'not later than it could').toBeGreaterThan(s.mid - 14 - 30);
+        expect(Math.abs(s.left), 'before the stage is in place').toBeGreaterThan(1);
+        return;
+      }
+      prevIntake = s.intake;
+    }
+    throw new Error('the scan never started');
   });
 
   // @spec JOURNEY-MACHINE-ARRIVE-003

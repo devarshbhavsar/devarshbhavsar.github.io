@@ -311,8 +311,8 @@ test.describe('the files', () => {
 });
 
 test.describe('the visitor’s data arrives', () => {
-  // @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003
-  test('the red dot rides the wire from the chat device into the first bucket as the view pans', async ({ page }) => {
+  // @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003, JOURNEY-BUCKETS-ARRIVE-007
+  test('the red dot eases out of the chat device to the middle of the screen, holds it, and goes into the first bucket as it arrives', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       const frames = await recordArrival(page, size, 2600);
       const before = frames.filter((f) => f.t < 250);
@@ -321,14 +321,23 @@ test.describe('the visitor’s data arrives', () => {
       expect(riding.length, `the dot rides the wire at ${size.width}`).toBeGreaterThan(10);
       for (const f of riding) {
         await expectNear(f.y, size.height / 2, 2, `on the wire’s line at pan ${f.pan.toFixed(2)}`);
-        const expected = f.chatR + f.pan * (f.wallL - f.chatR);
-        await expectNear(f.x, expected, 3, `along the wire in step with the pan at ${f.pan.toFixed(2)}, ${size.width}`);
+        const mid = size.width / 2;
+        if (f.pan >= 0.5) await expectNear(f.x, mid, 3, `at the middle at ${f.pan.toFixed(2)}, ${size.width}`);
+        else {
+          // Between where the device's side stood when the pan began and the middle.
+          const start = f.chatR + f.pan * size.width;
+          expect(f.x, `between the device and the middle at ${f.pan.toFixed(2)}`).toBeGreaterThanOrEqual(Math.min(start, mid) - 3);
+          expect(f.x).toBeLessThanOrEqual(Math.max(start, mid) + 3);
+        }
         expect(f.visL, `nothing of the dot over the chat device at ${f.pan.toFixed(2)}`).toBeGreaterThanOrEqual(f.chatR - 1);
         expect(f.visR, `nothing of the dot over the first bucket at ${f.pan.toFixed(2)}`).toBeLessThanOrEqual(f.wallL + 1);
       }
-      // It comes out of the device as the pan starts and goes into the bucket as it ends.
+      // Relative to the wire it only ever moves on, away from the device.
+      const early = riding.filter((f) => f.pan < 0.5).sort((a, b) => a.pan - b.pan);
+      for (let i = 1; i < early.length; i++) expect(early[i].x - early[i].chatR, 'moving on along the wire').toBeGreaterThanOrEqual(early[i - 1].x - early[i - 1].chatR - 1);
+      // It comes out of the device as the pan starts and holds the middle until the bucket takes it in.
       expect(Math.min(...riding.map((f) => f.pan)), 'from the start of the pan').toBeLessThan(0.2);
-      expect(Math.max(...riding.map((f) => f.pan)), 'to its end').toBeGreaterThan(0.8);
+      expect(Math.max(...riding.map((f) => f.pan)), 'into the second half').toBeGreaterThan(0.6);
     }
   });
 
@@ -339,7 +348,10 @@ test.describe('the visitor’s data arrives', () => {
     expect(before.length).toBeGreaterThan(10);
     for (const f of before) expect([...f.first, ...f.second].every((o) => o < 0.02), `empty at ${Math.round(f.t)} ms`).toBe(true);
     const arrival = frames.find((f) => f.arrived)!;
-    expect(arrival.pan, 'arrives as the pan ends').toBeGreaterThan(0.99);
+    // It arrives as the dot goes wholly behind the bucket, before the pan has crept its last pixels.
+    const lastSeen = [...frames].reverse().find((f) => !f.arrived && f.shown && f.visR > f.x - 14);
+    expect(arrival.pan, 'arrives before the pan ends').toBeLessThan(1);
+    if (lastSeen) expect(arrival.t, 'not before the dot has gone in').toBeGreaterThanOrEqual(lastSeen.t);
     // One after another, left to right, all standing within a second.
     const shows = [0, 1, 2].map((i) => frames.find((f) => f.first[i] > 0.5)!.t);
     expect(shows[0] <= shows[1] && shows[1] <= shows[2], 'left to right').toBe(true);

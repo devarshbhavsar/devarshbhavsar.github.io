@@ -62,10 +62,17 @@ function scan() {
   requestAnimationFrame(step);
 }
 
+/** How far into the pan the dot has eased out to the middle of the screen; smooth at both ends. */
+const OUT = 0.5;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** The red dot's core radius, in pixels. */
+const DOT_R = 14;
+
 /**
- * The red dot rides the wire from the lineage stop's gathering point to the intake, its place
- * following how far the view has panned from the lineage stop to this one.
- * @spec JOURNEY-MACHINE-ARRIVE-001, JOURNEY-MACHINE-ARRIVE-002, JOURNEY-MACHINE-ARRIVE-003
+ * The red dot eases from the lineage stop's gathering point to the middle of the screen over the
+ * first half of the pan, then holds the middle while the wire slides under it, until the machine
+ * arrives and takes it in at the intake.
+ * @spec JOURNEY-MACHINE-ARRIVE-001, JOURNEY-MACHINE-ARRIVE-002, JOURNEY-MACHINE-ARRIVE-003, JOURNEY-MACHINE-ARRIVE-004
  */
 function ride() {
   if (!section || !dot || !intake) return;
@@ -81,12 +88,16 @@ function ride() {
   }
   const from = gather.left + gather.width / 2;
   const to = intake.getBoundingClientRect().left;
-  const x = from + pan * (to - from);
+  // Eased on the screen from where the dot's start stood when the pan began to the middle.
+  const start = from + pan * vw;
+  const x = start + smooth(Math.min(1, pan / OUT)) * (vw / 2 - start);
   dot.dataset.shown = '';
   dot.style.setProperty('--dot-x', `${x - left}px`);
   dot.style.setProperty('--tail', (2 * Math.min(pan, 1 - pan)).toFixed(3));
   // Nothing of the dot, its glow or its tail shows over the machine.
   dot.style.clipPath = `inset(${-vh}px ${x - to}px ${-vh}px ${-vw}px)`;
+  // The dot wholly inside the intake: the machine has taken the data in.
+  if (to <= x - DOT_R) scan();
 }
 
 /**

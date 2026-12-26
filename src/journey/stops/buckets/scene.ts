@@ -165,10 +165,17 @@ function deviceSide(): DOMRect | null {
   return d ? (d.querySelector<HTMLElement>('.lid') ?? d).getBoundingClientRect() : null;
 }
 
+/** How far into the pan the dot has eased out to the middle of the screen; smooth at both ends. */
+const OUT = 0.5;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** The red dot's core radius, in pixels. */
+const DOT_R = 14;
+
 /**
- * The red dot rides the wire from the chat device's right side to the first bucket's left side, its
- * place along the wire following how far the view has panned from the chat stop to this one.
- * @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003, JOURNEY-BUCKETS-ARRIVE-004, JOURNEY-BUCKETS-ARRIVE-006
+ * The red dot eases out of the chat device's right side to the middle of the screen over the first
+ * half of the pan from the chat stop, then holds the middle while the wire slides under it, until
+ * the first bucket arrives and passes in front of it.
+ * @spec JOURNEY-BUCKETS-ARRIVE-001, JOURNEY-BUCKETS-ARRIVE-002, JOURNEY-BUCKETS-ARRIVE-003, JOURNEY-BUCKETS-ARRIVE-004, JOURNEY-BUCKETS-ARRIVE-006, JOURNEY-BUCKETS-ARRIVE-007
  */
 function ride() {
   if (!section || !dot || !wireIn) return;
@@ -186,13 +193,17 @@ function ride() {
   }
   const from = device.right;
   const to = wireIn.getBoundingClientRect().right;
-  const x = from + pan * (to - from);
+  // Eased on the screen from where the dot's start stood when the pan began to the middle.
+  const start = from + pan * vw;
+  const x = start + smooth(Math.min(1, pan / OUT)) * (vw / 2 - start);
   dot.dataset.shown = '';
   dot.style.setProperty('--dot-x', `${x - left}px`);
   dot.style.setProperty('--tail', (2 * Math.min(pan, 1 - pan)).toFixed(3));
   // Nothing of the dot, its glow or its tail shows over the chat device or the first bucket.
   // (Relative to the dot's own box, at x.)
   dot.style.clipPath = `inset(${-vh}px ${x - to}px ${-vh}px ${from - x}px)`;
+  // The dot wholly inside the first bucket: the data has arrived.
+  if (to <= x - DOT_R) arrive();
 }
 
 /**

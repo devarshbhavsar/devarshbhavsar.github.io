@@ -1,6 +1,6 @@
 # Airport stop — EARS Specs
 
-Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The stage is in place" means the airport stop's stage is within 1 pixel of its place. "The wire's line" is the horizontal line through the middle of the stage. "The time-zone table" is the table pairing time zones with airports described in `airport-design.md § Where the pass flies from`; "the device's time zone" is the time zone the browser reports for the visitor's device.
+Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The pan" is the view's sideways movement from the machine stop's stage to the airport stop's, and how far it has gone is the fraction of a screen width the airport stage has moved in from the right. "The wire's line" is the horizontal line through the middle of the stage. "The time-zone table" is the table pairing time zones with airports described in `airport-design.md § Where the pass flies from`; "the device's time zone" is the time zone the browser reports for the visitor's device.
 
 ## The pass
 
@@ -24,8 +24,8 @@ Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "th
 
 ## Printing and check-in
 
-- [x] **JOURNEY-AIRPORT-PRINT-001**: While the page is in full-motion mode and the stage has not yet been in place, the airport stop shall show the pass with no printed values and no stamp.
-- [x] **JOURNEY-AIRPORT-PRINT-002**: When the stage is first in place in full-motion mode, the airport stop shall type out the printed values one field after another, a character at a time, between 20 and 50 milliseconds per character, the Passenger value first.
+- [x] **JOURNEY-AIRPORT-PRINT-001**: While the page is in full-motion mode and the pan has never been 90% done, the airport stop shall show the pass with no printed values and no stamp.
+- [x] **JOURNEY-AIRPORT-PRINT-002**: When the pan is first at least 90% done in full-motion mode, the airport stop shall type out the printed values one field after another, a character at a time, between 20 and 50 milliseconds per character, the Passenger value first.
 - [x] **JOURNEY-AIRPORT-PRINT-003**: When the printing ends, the airport stop shall pass a beam down the barcode once, then show the lounge stamp.
 - [x] **JOURNEY-AIRPORT-PRINT-004**: Once the stamp has shown, the airport stop shall keep the pass fully printed and stamped for the life of the page.
 

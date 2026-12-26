@@ -172,9 +172,9 @@ test.describe('the route', () => {
 
 test.describe('printing and check-in', () => {
   // @spec JOURNEY-AIRPORT-PRINT-001
-  test('before the stage is in place, nothing printed and no stamp', async ({ page }) => {
+  test('before the pan is nine tenths done, nothing printed and no stamp', async ({ page }) => {
     await passBothGates(page);
-    await panInto(page, 'airport', 0.6);
+    await panInto(page, 'airport', 0.85);
     await expect(airport(page)).toHaveAttribute('data-print', 'waiting');
     for (const clip of await airport(page).locator('[data-print]').evaluateAll((els) => els.map((e) => getComputedStyle(e).clipPath))) {
       expect(clip).toMatch(/inset\(0(px)? 100% 0(px)? 0(px)?\)/);
@@ -207,6 +207,15 @@ test.describe('printing and check-in', () => {
     expect(perChar).toBeGreaterThanOrEqual(20);
     expect(perChar).toBeLessThanOrEqual(50);
     expect(stampT, 'the stamp after the scan').toBeGreaterThan(scanT);
+  });
+
+  // @spec JOURNEY-AIRPORT-PRINT-002
+  test('the printing starts as the pan settles, nine tenths in', async ({ page }) => {
+    await passBothGates(page);
+    await panInto(page, 'airport', 0.85);
+    await expect(airport(page)).toHaveAttribute('data-print', 'waiting');
+    await panInto(page, 'airport', 0.92);
+    await expect(airport(page)).not.toHaveAttribute('data-print', 'waiting');
   });
 
   // @spec JOURNEY-AIRPORT-PRINT-004
