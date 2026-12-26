@@ -5,10 +5,10 @@ Design: `contact-design.md`. "The model" is the contact stop's drawn transformer
 ## The transformer
 
 - [x] **JOURNEY-CONTACT-DRAW-001**: The contact stop shall draw the model as a row of slabs from left to right: an embedding slab, four built slabs filled in the `body` role, and two unfinished slabs drawn as dashed `ink` outlines with no fill.
-- [x] **JOURNEY-CONTACT-DRAW-002**: The contact stop shall draw the sign to the right of the unfinished slabs with stripes in the `signal` and `ink` roles and the words "Under construction" from the site's content file.
+- [x] **JOURNEY-CONTACT-DRAW-002**: The contact stop shall draw the sign in front of the unfinished slabs, overlapping them, with its board's middle below the wire's line and its legs reaching below the slabs' base, with stripes in the `signal` and `ink` roles and the words "Under construction" from the site's content file.
 - [x] **JOURNEY-CONTACT-DRAW-003**: The contact stop shall center the object horizontally on the screen and the slabs vertically on the wire's line, each within 2 pixels.
-- [x] **JOURNEY-CONTACT-DRAW-004**: While the screen is at least as wide as it is tall, the contact stop shall make the object between 50% and 62% of the screen's width.
-- [x] **JOURNEY-CONTACT-DRAW-005**: While the screen is taller than it is wide, the contact stop shall make the object between 80% and 92% of the screen's width.
+- [x] **JOURNEY-CONTACT-DRAW-004**: While the screen is at least as wide as it is tall, the contact stop shall make the object between 42% and 54% of the screen's width.
+- [x] **JOURNEY-CONTACT-DRAW-005**: While the screen is taller than it is wide, the contact stop shall make the object between 72% and 84% of the screen's width.
 - [x] **JOURNEY-CONTACT-DRAW-006**: The contact stop shall run the wire from the screen's left edge through the embedding slab and the built slabs, ending left of the first unfinished slab, with no wire to the right of that point.
 
 ## The tokens

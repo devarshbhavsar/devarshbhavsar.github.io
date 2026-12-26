@@ -20,7 +20,8 @@ export const COLUMN_X = (220 + SLAB.W + SLAB.DX + 316) / 2;
 export const PITCH = 24;
 /** Token `i` of `n`'s middle in the column, the column centered on the wire's line. */
 export const columnY = (i: number, n: number) => (i - (n - 1) / 2) * PITCH;
-/** The sign's board. */
-export const SIGN = { x: 424, y: -40, w: 96, h: 58 };
-/** The drawing's box: the slabs and the sign, centered on the wire's line. */
-export const BOX = { x: -6, y: -96, w: 532, h: 192 };
+/** The sign's board: standing in front of the unfinished slabs, nearer the viewer, so lower down,
+ *  its legs reaching below the slabs' base. */
+export const SIGN = { x: 314, y: 6, w: 96, h: 58, foot: 100 };
+/** The drawing's box: the slabs and the sign in front of them, centered on the wire's line. */
+export const BOX = { x: -6, y: -106, w: 424, h: 212 };

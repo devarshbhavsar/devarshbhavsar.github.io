@@ -6,11 +6,11 @@ test.describe('resizing', () => {
   test('resizing keeps the visitor at the same stop and progress', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await passBothGates(page);
-    const top = await stopTop(page, 'machine');
-    const stretch = (await stopMaxScroll(page, 'machine')) - top;
+    const top = await stopTop(page, 'lineage');
+    const stretch = (await stopMaxScroll(page, 'lineage')) - top;
     await page.evaluate((y) => window.scrollTo(0, y), top + stretch * 0.5);
     await settle(page);
-    const before = await progress(page, 'machine');
+    const before = await progress(page, 'lineage');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
@@ -23,8 +23,8 @@ test.describe('resizing', () => {
         .filter((s) => Number(s.dataset.top) <= mid && Number(s.dataset.top) + Number(s.dataset.length) >= mid)
         .at(-1)?.getAttribute('data-stop');
     });
-    expect(inView).toBe('machine');
-    await expectNear(await progress(page, 'machine'), before, 0.05, 'progress kept');
+    expect(inView).toBe('lineage');
+    await expectNear(await progress(page, 'lineage'), before, 0.05, 'progress kept');
   });
 });
 

@@ -10,7 +10,7 @@ import { BOX, GATHER_X, LIT, NODES, R, RING_R, ROW, SPACING, nodeX } from './geo
 
 const text = content.stops.lineage;
 const popupId = 'popup-lineage';
-const icons = ['calendar', 'laptop', 'alert', 'chat', 'bucket', 'bucket'] as const;
+const icons = ['calendar', 'chat', 'bucket', 'bucket'] as const;
 const nodes = Array.from({ length: NODES }, (_, i) => ({ i, x: nodeX(i), icon: icons[i], label: text.nodes[i], lit: LIT.includes(i) }));
 /** Where a point of the drawing sits across its box, as a percentage. */
 const across = (x: number) => ((x - BOX.x) / BOX.w) * 100;
@@ -41,11 +41,6 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
                   <path class="ln-band" d="M-11,-7 Q-11,-10 -8,-10 L8,-10 Q11,-10 11,-7 L11,-3 L-11,-3 Z" />
                   <path class="ln-thin" d="M-5,-13 V-8 M5,-13 V-8" />
                 </>)}
-                {n.icon === 'laptop' && (<>
-                  <rect class="ln-screen" x="-11" y="-11" width="22" height="15" rx="2" />
-                  <path class="ln-paper" d="M-15,7 L15,7 L13,11 L-13,11 Z" />
-                </>)}
-                {n.icon === 'alert' && <circle class="ln-alert" r="7" />}
                 {n.icon === 'chat' && <path class="ln-paper" d="M-12,-9 Q-12,-12 -9,-12 L9,-12 Q12,-12 12,-9 L12,3 Q12,6 9,6 L-2,6 L-8,11 L-7,6 L-9,6 Q-12,6 -12,3 Z" />}
                 {n.icon === 'bucket' && (<>
                   <path class="ln-pail" d={pail} />
@@ -89,10 +84,8 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   .ln-node { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
   .ln-chevron { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
   .ln-paper { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-  .ln-screen { fill: var(--screen); stroke: var(--ink); stroke-width: 2.5; }
   .ln-band { fill: var(--dark); }
   .ln-thin { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-  .ln-alert { fill: var(--accent); }
   .ln-pail { fill: var(--body); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
   .ln-rim { fill: var(--dark); stroke: var(--ink); stroke-width: 2.5; }
   .ln-ring { fill: none; stroke: var(--accent); stroke-width: 5; transform-box: fill-box; transform-origin: center; }

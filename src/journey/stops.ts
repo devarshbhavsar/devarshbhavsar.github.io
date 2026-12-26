@@ -49,12 +49,14 @@ export const stops: readonly StopDef[] = [
   // @spec JOURNEY-CHAT-ARRIVE-007
   // Starts on the event stop's last screen, so the view pans on along the wire into the chat.
   { id: 'chat', kind: 'hold', startsOnPrevious: true },
-  { id: 'buckets', kind: 'scrubbed', scrollLength: 2 },
+  // The buckets, machine and airport scenes play on their own clocks, not the scroll, so each
+  // takes a single screen: the view pans in and straight on, with no stretch standing still.
+  { id: 'buckets', kind: 'scrubbed', scrollLength: 1 },
   // @spec JOURNEY-LINEAGE-HAND-005
   // Its finished picture is the revealed map at its start; past it, the map hands off and zooms away.
   { id: 'lineage', kind: 'scrubbed', scrollLength: 2, finished: 0 },
-  { id: 'machine', kind: 'scrubbed', scrollLength: 2 },
-  { id: 'airport', kind: 'scrubbed', scrollLength: 2 },
+  { id: 'machine', kind: 'scrubbed', scrollLength: 1 },
+  { id: 'airport', kind: 'scrubbed', scrollLength: 1 },
   { id: 'contact', kind: 'hold' },
 ];
 

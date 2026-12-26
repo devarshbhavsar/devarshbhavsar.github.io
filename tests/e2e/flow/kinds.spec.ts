@@ -8,6 +8,8 @@ test.describe('stop kinds, full motion', () => {
     for (const id of SCRUBBED) {
       const top = await stopTop(page, id);
       const stretch = (await stopMaxScroll(page, id)) - top;
+      // A stop one screen long has no stretch of its own to follow.
+      if (stretch < 1) continue;
 
       await page.evaluate((y) => window.scrollTo(0, y), top);
       await settle(page);
@@ -26,16 +28,16 @@ test.describe('stop kinds, full motion', () => {
   // @spec JOURNEY-FLOW-KIND-002
   test('scrolling up within a scrubbed stop lowers its progress', async ({ page }) => {
     await passBothGates(page);
-    const top = await stopTop(page, 'buckets');
-    const stretch = (await stopMaxScroll(page, 'buckets')) - top;
+    const top = await stopTop(page, 'lineage');
+    const stretch = (await stopMaxScroll(page, 'lineage')) - top;
 
     await page.evaluate((y) => window.scrollTo(0, y), top + stretch * 0.8);
     await settle(page);
-    const before = await progress(page, 'buckets');
+    const before = await progress(page, 'lineage');
 
     await page.evaluate((y) => window.scrollTo(0, y), top + stretch * 0.3);
     await settle(page);
-    expect(await progress(page, 'buckets')).toBeLessThan(before);
+    expect(await progress(page, 'lineage')).toBeLessThan(before);
   });
 
   // @spec JOURNEY-FLOW-KIND-003

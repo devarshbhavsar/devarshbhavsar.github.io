@@ -70,8 +70,6 @@
       "details": "Placeholder details: data lineage. Devarsh will describe this work.",
       "nodes": [
         "Calendar",
-        "Laptop",
-        "Alert",
         "Chat",
         "Bucket",
         "Copy"

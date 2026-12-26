@@ -3,15 +3,15 @@
 // Design: docs/intent/journey/lineage/lineage-design.md § The map
 
 /** Distance between neighboring nodes' middles. */
-export const SPACING = 100;
+export const SPACING = 160;
 /** A node's circle. */
 export const R = 26;
 /** The ring around a node holding the name. */
 export const RING_R = R + 8;
-export const NODES = 6;
+export const NODES = 4;
 export const nodeX = (i: number) => i * SPACING;
 /** The nodes holding the visitor's name: the chat and the two buckets. */
-export const LIT = [3, 4, 5];
+export const LIT = [1, 2, 3];
 /** The gathering point: half a node spacing past the last node. */
 export const GATHER_X = nodeX(NODES - 1) + SPACING / 2;
 /** The row of nodes, from the first circle's left edge to the last one's right edge. */

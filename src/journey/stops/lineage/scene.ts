@@ -33,7 +33,10 @@ function setZoom(inward: number) {
   if (!zoomEl || !stage) return;
   zoomEl.style.transform = inward <= 0 ? '' : `scale(${Math.pow(ZOOM_IN, inward)})`;
   const t = clamp((inward - 0.15) / 0.4);
-  zoomEl.style.opacity = String(1 - t * t * (3 - 2 * t));
+  const opacity = 1 - t * t * (3 - 2 * t);
+  zoomEl.style.opacity = String(opacity);
+  // Fully faded, the scaled-up map is not painted at all.
+  zoomEl.style.visibility = opacity <= 0 ? 'hidden' : '';
   if (revealed && inward < 0.05) stage.dataset.inView = '';
   else delete stage.dataset.inView;
 }

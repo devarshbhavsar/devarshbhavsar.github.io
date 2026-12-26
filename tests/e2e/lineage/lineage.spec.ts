@@ -5,7 +5,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 /*
  * Lineage stop markers:
  *   [data-map]                         the map's drawing
- *   [data-node][data-index=0..5]       a node; [data-lit] on the chat and both bucket nodes
+ *   [data-node][data-index=0..3]       a node; [data-lit] on the chat and both bucket nodes
  *   [data-node-label]                  a node's label (data-index)
  *   [data-chevron]                     an edge's chevron on the wire
  *   [data-ring]                        the accent ring around a lit node
@@ -52,14 +52,14 @@ const wireY = async (page: Page) => cy(await box(lineage(page).locator('[data-wi
 
 test.describe('the map', () => {
   // @spec JOURNEY-LINEAGE-MAP-001
-  test('six icon nodes in journey order, each labelled from the content file', async ({ page }) => {
+  test('four icon nodes in journey order, each labelled from the content file', async ({ page }) => {
     await reduced(page);
     const nodes = lineage(page).locator('[data-node]');
-    await expect(nodes).toHaveCount(6);
+    await expect(nodes).toHaveCount(4);
     const labels = await lineage(page).locator('[data-node-label]').allInnerTexts();
     expect(labels.map((l) => l.trim())).toEqual(content.stops.lineage.nodes);
     const surface = await tokenRgb(page, 'surface'), ink = await tokenRgb(page, 'ink');
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       const circle = nodes.nth(i).locator('[data-node-circle]');
       const s = await circle.evaluate((el) => ({ fill: getComputedStyle(el).fill, stroke: getComputedStyle(el).stroke }));
       expect(s).toEqual({ fill: surface, stroke: ink });
@@ -90,9 +90,9 @@ test.describe('the map', () => {
   test('an ink chevron on the wire between each pair of neighbors', async ({ page }) => {
     await reduced(page);
     const chevrons = lineage(page).locator('[data-chevron]');
-    await expect(chevrons).toHaveCount(5);
+    await expect(chevrons).toHaveCount(3);
     const ink = await tokenRgb(page, 'ink');
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       expect(await chevrons.nth(i).evaluate((el) => getComputedStyle(el).stroke)).toBe(ink);
       const c = await box(chevrons.nth(i));
       const a = await box(lineage(page).locator(`[data-node][data-index="${i}"] [data-node-circle]`));
@@ -105,8 +105,8 @@ test.describe('the map', () => {
   test('accent rings and labels on the chat and both buckets only', async ({ page }) => {
     await reduced(page);
     const accent = await tokenRgb(page, 'accent');
-    for (let i = 0; i < 6; i++) {
-      const lit = i >= 3;
+    for (let i = 0; i < 4; i++) {
+      const lit = i >= 1;
       const node = lineage(page).locator(`[data-node][data-index="${i}"]`);
       await expect(node.locator('[data-ring]')).toHaveCount(lit ? 1 : 0);
       if (lit) {
@@ -123,7 +123,7 @@ test.describe('the map', () => {
     for (const [size, lo, hi] of [[WIDE, 0.62, 0.74], [TALL, 0.68, 0.8]] as const) {
       await reduced(page, size);
       const a = await box(lineage(page).locator('[data-node][data-index="0"] [data-node-circle]'));
-      const b = await box(lineage(page).locator('[data-node][data-index="5"] [data-node-circle]'));
+      const b = await box(lineage(page).locator('[data-node][data-index="3"] [data-node-circle]'));
       const w = b.x + b.width - a.x;
       expect(w / size.width, `row at ${size.width}`).toBeGreaterThanOrEqual(lo);
       expect(w / size.width, `row at ${size.width}`).toBeLessThanOrEqual(hi);
@@ -194,7 +194,7 @@ test.describe('the hand-off', () => {
     await expect(lineage(page).locator('[data-gather-dot]')).toBeHidden();
     for (let k = 0; k < 3; k++) {
       const ring = await box(lineage(page).locator('[data-ring]').nth(k));
-      const node = await box(lineage(page).locator(`[data-node][data-index="${3 + k}"] [data-node-circle]`));
+      const node = await box(lineage(page).locator(`[data-node][data-index="${1 + k}"] [data-node-circle]`));
       await expectNear(cx(ring), cx(node), 1.5, `ring ${k} on its node`);
     }
     const control = lineage(page).locator('[data-popup-control]');

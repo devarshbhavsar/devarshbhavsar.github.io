@@ -48,11 +48,22 @@ test.describe('the transformer', () => {
   });
 
   // @spec JOURNEY-CONTACT-DRAW-002
-  test('a striped sign right of the unfinished slabs, reading Under construction', async ({ page }) => {
+  test('a striped sign in front of the unfinished slabs, reading Under construction', async ({ page }) => {
     await reduced(page);
-    const sign = await box(contact(page).locator('[data-sign] .ct-board'));
-    const last = await box(slab(page, 'unfinished').last());
-    expect(sign.x).toBeGreaterThan(last.x + last.width);
+    const m = await contact(page).evaluate((el) => {
+      const r = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+      const slabs = [...el.querySelectorAll('[data-slab][data-kind="unfinished"]')].map((e) => e.getBoundingClientRect());
+      const legs = r('[data-sign] .ct-leg'), board = r('[data-sign] .ct-board'), wire = r('[data-wire]');
+      const front = r('[data-slab][data-kind="unfinished"] .ct-front');
+      // Drawn after the slabs, so in front of them.
+      const order = el.querySelector('[data-sign]')!.compareDocumentPosition(el.querySelectorAll('[data-slab]')[6]);
+      return { board, legsBottom: legs.bottom, wireY: wire.top + wire.height / 2, base: front.bottom,
+        left: Math.min(...slabs.map((s) => s.left)), right: Math.max(...slabs.map((s) => s.right)), after: (order & Node.DOCUMENT_POSITION_PRECEDING) !== 0 };
+    });
+    expect(m.after, 'drawn in front of the slabs').toBe(true);
+    expect(m.board.left < m.right && m.board.right > m.left, 'overlapping the unfinished slabs').toBe(true);
+    expect(m.board.top + m.board.height / 2, 'its board below the wire').toBeGreaterThan(m.wireY);
+    expect(m.legsBottom, 'its legs past the base').toBeGreaterThan(m.base);
     const text = (await contact(page).locator('[data-sign] text').allTextContents()).join(' ');
     expect(text.toLowerCase()).toBe(content.stops.contact.sign.toLowerCase());
     expect(await contact(page).locator('.ct-stripe-bg').evaluate((el) => getComputedStyle(el).fill)).toBe(await tokenRgb(page, 'signal'));
@@ -61,7 +72,7 @@ test.describe('the transformer', () => {
 
   // @spec JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005
   test('centered, the slabs on the wire, at its share of the screen', async ({ page }) => {
-    for (const [size, lo, hi] of [[WIDE, 0.5, 0.62], [TALL, 0.8, 0.92]] as const) {
+    for (const [size, lo, hi] of [[WIDE, 0.42, 0.54], [TALL, 0.72, 0.84]] as const) {
       await reduced(page, size);
       const m = await box(contact(page).locator('[data-model]'));
       await expectNear(cx(m), size.width / 2, 2, 'centered');

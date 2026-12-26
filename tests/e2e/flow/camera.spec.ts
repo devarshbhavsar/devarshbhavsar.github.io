@@ -14,7 +14,7 @@ async function catchY(page: Page, id: StopId) {
   return Math.ceil(top + (CATCH_AT[id] ?? 0) * (max - top));
 }
 /** Each stop's stretch as the stops declare it: scrubbed stops' scroll lengths, in screens. */
-const LENGTH: Record<StopId, number> = { calendar: 1, laptop: 2, event: 3, chat: 1, buckets: 2, lineage: 2, machine: 2, airport: 2, contact: 1 };
+const LENGTH: Record<StopId, number> = { calendar: 1, laptop: 2, event: 3, chat: 1, buckets: 1, lineage: 2, machine: 1, airport: 1, contact: 1 };
 /** Stops whose stretch begins on the previous stop's screen. */
 const ON_PREVIOUS: StopId[] = ['laptop', 'event', 'chat'];
 

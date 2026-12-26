@@ -21,9 +21,9 @@ The model lies on its side along the wire, so data flows through it left to righ
 
 The wire comes in from the left into the embedding slab and runs on through the built layers, joining each slab to the next on the wire's line; it ends where the tokens rest, before the first unfinished slab.
 
-**The sign.** To the right of the unfinished layers stands a small A-frame construction sign: a board with diagonal stripes in `signal` and `ink` along its top, the words **Under construction** on it in `ink`, and two legs. It is drawn in the same style and is part of the main object.
+**The sign.** In front of the unfinished layers, between them and the viewer, stands a small A-frame construction sign: a board with diagonal stripes in `signal` and `ink` along its top, the words **Under construction** on it in `ink`, and two legs. Being nearer the viewer it stands lower than the slabs, its board below the wire's line and its legs reaching past the slabs' base, and it covers the lower part of the unfinished layers, whose dashed tops show above it. It is drawn in the same style and is part of the main object.
 
-The transformer and sign together are about 56% of the screen's width on wide screens and 86% on tall ones, centered on the screen, with the slabs' middles on the wire's line. No wire leaves the object.
+The transformer and sign together are about 48% of the screen's width on wide screens and 78% on tall ones, centered on the screen, with the slabs' middles on the wire's line. No wire leaves the object.
 
 ## The tokens
 
@@ -54,4 +54,5 @@ Below the object, centered under it, from the site's content file: a title, **Th
 | Which way the model lies | On its side, layers left to right along the wire. | Upright, as the standard paper diagram draws it, with data rising from the bottom. | The whole journey flows left to right along the wire; an upright model would turn the data through a corner and make a tall object on a phone. Lying along the wire, the tokens visibly run into the model and stop at its unfinished end. |
 | How the name splits into tokens | Each word into pieces of up to three characters. | One token per character; one per word. | Pieces read as subword tokens, which is what a language model reads; single characters make a long, dull column, and whole words would not look like tokens. |
 | Where the tokens stop | In a column at the first unfinished layer. | Inside the last built layer; queued along the wire. | A column is how a model holds a sequence, and stopping at the unfinished layer says "this is as far as the Assistant goes today" without words. |
+| Where the sign stands | In front of the unfinished layers, nearer the viewer. | Beside the model, to the right of the unfinished layers. | Standing in front of the unfinished part, the sign reads as a barrier at a building site and ties "under construction" to exactly the layers that are unbuilt; beside the model it read as a separate object and widened the stop. |
 | Where the links are | In the floating text below the object. | Inside the sign; inside the popup only. | The links are the page's way onward and must be one click away in every mode; a link cannot sit inside the popup control's button. |

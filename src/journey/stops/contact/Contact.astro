@@ -42,9 +42,9 @@ const signWords = text.sign.toUpperCase().split(' ');
               {s.kind === 'unfinished' && <path class="ct-scaffold" d={`M${s.x},${-H / 2} L${s.x + W},${H / 2} M${s.x + W},${-H / 2} L${s.x},${H / 2} M${s.x},0 H${s.x + W}`} />}
             </g>
           ))}
-          <!-- The construction sign: an A-frame board with striped top and two legs. -->
+          <!-- The construction sign, standing in front of the unfinished slabs: an A-frame board with a striped top and two legs. -->
           <g data-sign>
-            <path class="ct-leg" d={`M${SIGN.x + 10},${SIGN.y + SIGN.h} L${SIGN.x + 2},${H / 2} M${SIGN.x + SIGN.w - 10},${SIGN.y + SIGN.h} L${SIGN.x + SIGN.w - 2},${H / 2}`} />
+            <path class="ct-leg" d={`M${SIGN.x + 10},${SIGN.y + SIGN.h} L${SIGN.x + 2},${SIGN.foot} M${SIGN.x + SIGN.w - 10},${SIGN.y + SIGN.h} L${SIGN.x + SIGN.w - 2},${SIGN.foot}`} />
             <rect class="ct-board" x={SIGN.x} y={SIGN.y} width={SIGN.w} height={SIGN.h} rx="4" />
             <g clip-path="url(#sign-band)" data-stripes>
               <rect class="ct-stripe-bg" x={SIGN.x} y={SIGN.y} width={SIGN.w} height="16" />
@@ -79,8 +79,8 @@ const signWords = text.sign.toUpperCase().split(' ');
 </StopSection>
 
 <style is:global>
-  .stage.contact-stage { display: block; padding: 0; --object-w: 56vw; }
-  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --object-w: 86vw; } }
+  .stage.contact-stage { display: block; padding: 0; --object-w: 48vw; }
+  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --object-w: 78vw; } }
   .contact-stage { --object-h: calc(var(--object-w) * var(--box-k)); --u: calc(var(--object-w) / 100); }
   /* The wire comes in from the left edge and ends where the tokens rest. */
   .contact-stage .contact-wire { right: auto; width: calc(50% - var(--object-w) / 2 + var(--object-w) * var(--wire-end-k)); }
