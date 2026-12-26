@@ -48,7 +48,7 @@ The masked name replaces each letter of Name with `X` or `x`, alternating and st
 | `Mary Ann` | `XxXx XxX` |
 | `J.R.` | `X.x.` |
 
-The machine stop shows this masking happening; the airport and contact stops show the result. All three read it from this interface.
+The machine stop shows this masking happening; the airport stop shows the result. Both read it from this interface.
 
 ## The interface
 

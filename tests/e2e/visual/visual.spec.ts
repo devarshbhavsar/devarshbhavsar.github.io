@@ -159,7 +159,7 @@ test.describe('floating text', () => {
     for (const width of [320, 390, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await openJourney(page);
-      for (const id of WITH_POPUP) {
+      for (const id of WITH_POPUP.filter((s) => s !== 'contact')) {
         const text = await stop(page, id).locator('[data-floating-text]').boundingBox();
         const object = await stop(page, id).locator('[data-main-object]').boundingBox();
         expect(text && object, `${id} at ${width}`).toBeTruthy();

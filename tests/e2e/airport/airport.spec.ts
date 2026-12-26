@@ -257,7 +257,7 @@ test.describe('printing and check-in', () => {
   });
 
   // @spec JOURNEY-AIRPORT-LEAVE-001, JOURNEY-AIRPORT-LEAVE-002, JOURNEY-AIRPORT-LEAVE-003, JOURNEY-AIRPORT-LEAVE-004
-  test('once issued, the dot rides on from the pass into the model’s middle input node, both ways', async ({ page }) => {
+  test('once issued, the dot rides on from the pass in behind the contact stop’s sign, both ways', async ({ page }) => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(size);
       await passBothGates(page);
@@ -269,9 +269,9 @@ test.describe('printing and check-in', () => {
         const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
         const m = /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px\)/.exec(getComputedStyle(dot).clipPath);
         const x = core.left + core.width / 2;
-        const ns = document.querySelectorAll('section[data-stop="contact"] [data-layer][data-kind="input"] [data-neuron]');
+
         return { shown: getComputedStyle(dot).visibility === 'visible', x, visL: m ? x + parseFloat(m[4]) : -1e9, visR: m ? x - parseFloat(m[2]) : 1e9,
-          pass: el.querySelector('[data-pass]')!.getBoundingClientRect().right, node: ns[Math.floor(ns.length / 2)].getBoundingClientRect().left,
+          pass: el.querySelector('[data-pass]')!.getBoundingClientRect().right, node: document.querySelector('section[data-stop="contact"] [data-sign-board]')!.getBoundingClientRect().left,
           mid: document.documentElement.clientWidth / 2 };
       });
       for (let f = 0.05; f <= 0.951; f += 0.05) {
@@ -282,10 +282,10 @@ test.describe('printing and check-in', () => {
         seen++;
         if (f >= 0.5) await expectNear(s.x, s.mid, 3, `at the middle at ${f.toFixed(2)}`);
         expect(s.visL, 'nothing over the pass').toBeGreaterThanOrEqual(s.pass - 1);
-        expect(s.visR, 'nothing over the input node').toBeLessThanOrEqual(s.node + 1);
+        expect(s.visR, 'nothing over the sign').toBeLessThanOrEqual(s.node + 1);
       }
       expect(seen, `it rode on at ${size.width}`).toBeGreaterThan(3);
-      expect(gone, `it went into the node at ${size.width}`).toBe(true);
+      expect(gone, `it went in behind the sign at ${size.width}`).toBe(true);
       // Back toward the pass: it shows again.
       await panInto(page, 'contact', 0.3);
       expect((await probe()).shown).toBe(true);

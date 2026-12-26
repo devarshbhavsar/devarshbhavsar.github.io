@@ -6,7 +6,7 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 - [x] **VISUAL-COLOR-001**: The site shall define every color role (`background`, `ink`, `ink-muted`, `body`, `detail`, `shade`, `dark`, `screen`, `accent`, `highlight`, `signal`, `backdrop`, `chrome`, `surface`, `rule`, `teal`, `teal-tint`, `violet`) once, in a single tokens file, with the light values given in the design.
 - [x] **VISUAL-COLOR-002**: Every stop, drawing and component shall take its colors only from the color roles, with no color value written anywhere outside the tokens file.
-- [x] **VISUAL-COLOR-003**: The site shall use the `accent` role only on the calendar stop's circles around today's date (in the grid and in the sidebar's month view), the red dot, the visitor's data in transit (the buckets stop's files, the lineage stop's rings, the machine stop's unmasked name and lamps, and the contact stop's tokens), and the chat stop's flash around its name field and "Continue as Guest" button.
+- [x] **VISUAL-COLOR-003**: The site shall use the `accent` role only on the calendar stop's circles around today's date (in the grid and in the sidebar's month view), the red dot, the visitor's data in transit (the buckets stop's files, the lineage stop's rings, and the machine stop's unmasked name and lamps), and the chat stop's flash around its name field and "Continue as Guest" button.
 - [x] **VISUAL-COLOR-004**: The site shall use the `highlight` role only on the border marking a popup control, the outline around the calendar stop's "learn more", and the keyboard focus ring of every focusable element other than the chat stop's name field.
 - [x] **VISUAL-COLOR-005**: The site shall use the `signal` role only on the construction sign.
 - [x] **VISUAL-COLOR-006**: The site shall use the `violet` role only in the calendar app, and the `teal` and `teal-tint` roles only in the calendar app and the chat stop's chat app.
@@ -27,7 +27,7 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 ## Floating text
 
-- [x] **VISUAL-TEXT-001**: The site shall place each stop's floating text below its main object without overlapping the main object, at every viewport width from 320 to 1920 pixels.
+- [x] **VISUAL-TEXT-001**: The site shall place each stop's floating text, at every stop but the contact stop, below its main object without overlapping the main object, at every viewport width from 320 to 1920 pixels.
 
 ## Popups
 

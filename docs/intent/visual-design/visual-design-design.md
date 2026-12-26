@@ -10,7 +10,7 @@ prefix: VISUAL
 The site has two looks that share one set of colors and one outline:
 
 - **The landing calendar** is a crisp digital calendar app, of the site's own design.
-- **Everything else** is a world of animated cartoon objects sitting on the wire: the two devices (laptops or phones, by screen shape; `../journey/journey-design.md § The devices`), the red notification dot, the S3 buckets, the processing machine, the boarding pass, the neural network and the construction sign. The chat device differs from the first device in color or model, so the two never read as the same object.
+- **Everything else** is a world of animated cartoon objects sitting on the wire: the two devices (laptops or phones, by screen shape; `../journey/journey-design.md § The devices`), the red notification dot, the S3 buckets, the processing machine, the boarding pass and the construction sign. The chat device differs from the first device in color or model, so the two never read as the same object.
 
 The cartoon style is a clean, children's-book drawing style: even dark outlines, flat muted fills, a three-quarter view, and just enough detail for an object to be unmistakable. Against those calm, mostly neutral objects, two strong colors carry meaning: a bright red marks the visitor's data travelling the journey, and a strong blue marks the objects the visitor can click.
 
@@ -45,7 +45,7 @@ Every color on the site is a named role, defined once in a single tokens file. S
 | `shade` | `#A3A8AC` | Faces turned away from the viewer. |
 | `dark` | `#4A4A4A` | Bezels and dark parts. |
 | `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
-| `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit (the files' top lines, the lineage map's rings around the places holding the name, the name in the machine's window before it is masked, the machine's lamps as they take it in, and the tokens at the contact stop), and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
+| `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit (the files' top lines, the lineage map's rings around the places holding the name, the name in the machine's window before it is masked, and the machine's lamps as they take it in), and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
 | `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
 | `signal` | `#F5C518` | The construction sign's stripes, and nothing else. |
 | `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
@@ -68,7 +68,7 @@ The calendar's "learn more" button, the journey's first action, carries a pulsin
 
 ## Floating text
 
-A stop's visible text is a few words placed near its main object, never covering it: the role and company, and at most one short line. It uses the sans typeface in `ink`, with secondary words in `ink-muted`.
+A stop's visible text is a few words placed near its main object, never covering it: the role and company, and at most one short line. The contact stop has none: its main object is a sign, and its words are written on it (`../journey/contact/contact-design.md § The sign`). Floating text uses the sans typeface in `ink`, with secondary words in `ink-muted`.
 
 ## Popups
 

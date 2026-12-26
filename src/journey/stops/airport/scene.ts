@@ -1,6 +1,6 @@
 // Airport stop scene: the red dot rides in from the machine and goes into the pass, which then prints
 // field by field, its barcode is scanned and the lounge stamp lands; as the visitor moves on, the dot
-// rides out of the pass on to the contact stop's model.
+// rides out of the pass on to the contact stop's sign.
 // Design: docs/intent/journey/airport/airport-design.md
 import type { StopScene } from '../../scene';
 import type { VisitorData } from '../../visitor/visitor';
@@ -20,7 +20,7 @@ let departure: HTMLElement | null = null;
 let pass: HTMLElement | null = null;
 let outlet: Element | null = null;
 let contact: HTMLElement | null = null;
-let input: Element | null = null;
+let board: Element | null = null;
 /** How far into a pan the dot has eased out to the middle of the screen; smooth at both ends. */
 const OUT = 0.5;
 const DOT_R = 14;
@@ -74,15 +74,15 @@ function arrive() {
 
 /**
  * Once the pass is issued, as the view pans on to the contact stop the dot comes out of the pass's
- * right side, eases to the middle of the screen, holds it, and goes in behind the model's middle
- * input node; it follows the pan both ways.
+ * right side, eases to the middle of the screen, holds it, and goes in behind the contact stop's
+ * sign; it follows the pan both ways.
  * @spec JOURNEY-AIRPORT-LEAVE-001, JOURNEY-AIRPORT-LEAVE-002, JOURNEY-AIRPORT-LEAVE-003, JOURNEY-AIRPORT-LEAVE-004
  */
 function leave() {
-  if (!section || !departure || !pass || !contact || !input) return;
+  if (!section || !departure || !pass || !contact || !board) return;
   const vw = document.documentElement.clientWidth;
   const pan = clamp(1 - contact.getBoundingClientRect().left / vw);
-  const to = input.getBoundingClientRect().left;
+  const to = board.getBoundingClientRect().left;
   if (!issued || pan <= 0 || pan >= 1 || to <= vw / 2 - DOT_R) {
     delete departure.dataset.shown;
     return;
@@ -172,9 +172,8 @@ export const scene: StopScene = {
     pass = el.querySelector<HTMLElement>('[data-pass]');
     outlet = document.querySelector('section[data-stop="machine"] [data-outlet]');
     contact = document.querySelector<HTMLElement>('section[data-stop="contact"]');
-    // The model's middle input node, where the wire goes in.
-    const inputs = contact?.querySelectorAll('[data-layer][data-kind="input"] [data-neuron]');
-    input = inputs ? inputs[Math.floor(inputs.length / 2)] ?? null : null;
+    // The contact stop's sign, which the wire runs in behind.
+    board = contact?.querySelector('[data-sign-board]') ?? null;
   },
   render() {
     arrive();
