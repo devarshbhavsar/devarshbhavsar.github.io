@@ -1,6 +1,126 @@
 ---
-// Stop: lineage. Placeholder until this stop is designed (docs/intent/journey/lineage/).
-import PlaceholderStop from '../../PlaceholderStop.astro';
+// Stop 6: the journey so far turns out to be a lineage map; the places holding the visitor's name
+// light up red, then the red gathers into one dot on the wire just past the buckets.
+// Design: docs/intent/journey/lineage/lineage-design.md
+// @spec JOURNEY-LINEAGE-MAP-001, JOURNEY-LINEAGE-MAP-002, JOURNEY-LINEAGE-MAP-003, JOURNEY-LINEAGE-MAP-004, JOURNEY-LINEAGE-MAP-005, JOURNEY-LINEAGE-MAP-006, JOURNEY-LINEAGE-POPUP-001, JOURNEY-LINEAGE-POPUP-002, JOURNEY-LINEAGE-POPUP-003, JOURNEY-LINEAGE-TEXT-001, JOURNEY-LINEAGE-TEXT-002, JOURNEY-LINEAGE-MODE-001
+import StopSection from '../../StopSection.astro';
+import Popup from '../../flow/Popup.astro';
+import content from '../../../content/stops.json';
+import { BOX, GATHER_X, LIT, NODES, R, RING_R, ROW, SPACING, nodeX } from './geometry';
+
+const text = content.stops.lineage;
+const popupId = 'popup-lineage';
+const icons = ['calendar', 'laptop', 'alert', 'chat', 'bucket', 'bucket'] as const;
+const nodes = Array.from({ length: NODES }, (_, i) => ({ i, x: nodeX(i), icon: icons[i], label: text.nodes[i], lit: LIT.includes(i) }));
+/** Where a point of the drawing sits across its box, as a percentage. */
+const across = (x: number) => ((x - BOX.x) / BOX.w) * 100;
+const down = (y: number) => ((y - BOX.y) / BOX.h) * 100;
+// A small pail, as the buckets stop draws them, for the bucket nodes' icon.
+const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
 ---
-<PlaceholderStop id="lineage" shows={['name']}>
-</PlaceholderStop>
+<StopSection id="lineage" labelledby="stop-lineage-label">
+  <div class="stage lineage-stage"
+       style={`--row-k: ${BOX.w / (ROW.right - ROW.left)}; --box-k: ${BOX.h / BOX.w}; --gather-x: ${across(GATHER_X)}%`}>
+    <svg class="wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <!-- The red dot the highlights gather into, at the gathering point. -->
+    <div class="gather-dot" data-gather-dot aria-hidden="true">
+      <span class="arrival-light"><span class="dot-glow"></span><span class="dot-core"></span></span>
+    </div>
+    <button type="button" class="lineage-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
+      <span class="lineage-object" data-main-object>
+        <span class="lineage-zoom" data-zoom>
+          <svg data-map viewBox={`${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`} aria-hidden="true">
+            {nodes.slice(1).map((n) => (
+              <path class="ln-chevron" data-chevron d={`M${n.x - SPACING / 2 - 5},-8 L${n.x - SPACING / 2 + 4},0 L${n.x - SPACING / 2 - 5},8`} />
+            ))}
+            {nodes.map((n) => (
+              <g data-node data-index={n.i} data-lit={n.lit ? '' : undefined} transform={`translate(${n.x} 0)`}>
+                <circle class="ln-node" data-node-circle r={R} />
+                {n.icon === 'calendar' && (<>
+                  <rect class="ln-paper" x="-11" y="-10" width="22" height="21" rx="3" />
+                  <path class="ln-band" d="M-11,-7 Q-11,-10 -8,-10 L8,-10 Q11,-10 11,-7 L11,-3 L-11,-3 Z" />
+                  <path class="ln-thin" d="M-5,-13 V-8 M5,-13 V-8" />
+                </>)}
+                {n.icon === 'laptop' && (<>
+                  <rect class="ln-screen" x="-11" y="-11" width="22" height="15" rx="2" />
+                  <path class="ln-paper" d="M-15,7 L15,7 L13,11 L-13,11 Z" />
+                </>)}
+                {n.icon === 'alert' && <circle class="ln-alert" r="7" />}
+                {n.icon === 'chat' && <path class="ln-paper" d="M-12,-9 Q-12,-12 -9,-12 L9,-12 Q12,-12 12,-9 L12,3 Q12,6 9,6 L-2,6 L-8,11 L-7,6 L-9,6 Q-12,6 -12,3 Z" />}
+                {n.icon === 'bucket' && (<>
+                  <path class="ln-pail" d={pail} />
+                  <ellipse class="ln-rim" cx="0" cy="-7" rx="11" ry="3" />
+                </>)}
+                {n.lit && <circle class="ln-ring" data-ring r={RING_R} />}
+              </g>
+            ))}
+            <!-- The gathering point, which the scene measures to place the red dot. -->
+            <circle data-gather cx={GATHER_X} cy="0" r="0.5" fill="none" />
+          </svg>
+          {nodes.map((n) => (
+            <span class:list={['ln-label', { 'ln-label-lit': n.lit }]} data-node-label data-index={n.i}
+                  style={`left: ${across(n.x)}%; top: ${down(RING_R + 4)}%`}>{n.label}</span>
+          ))}
+        </span>
+      </span>
+    </button>
+    <div class="lineage-text" data-floating-text>
+      <h2 id="stop-lineage-label">{text.label}</h2>
+      <p>{text.line}</p>
+    </div>
+    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+  </div>
+</StopSection>
+
+<style is:global>
+  /* The map's row of nodes is centered on the stage, on the wire's line; its drawing's box is
+     a little wider, to take in the gathering point, and centered on the row. */
+  .stage.lineage-stage { display: block; padding: 0; --row-w: 68vw; }
+  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: 70vw; } }
+  .lineage-stage { --map-w: calc(var(--row-w) * var(--row-k)); --map-h: calc(var(--map-w) * var(--box-k)); }
+  .stage.lineage-stage > .lineage-control {
+    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0; border-radius: 1.25rem; line-height: 0;
+  }
+  .lineage-stage .lineage-object { display: block; width: var(--map-w); }
+  .lineage-stage .lineage-zoom { position: relative; display: block; transform-origin: var(--gather-x) 50%; }
+  .lineage-stage [data-map] { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .ln-node { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
+  .ln-chevron { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ln-paper { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .ln-screen { fill: var(--screen); stroke: var(--ink); stroke-width: 2.5; }
+  .ln-band { fill: var(--dark); }
+  .ln-thin { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+  .ln-alert { fill: var(--accent); }
+  .ln-pail { fill: var(--body); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .ln-rim { fill: var(--dark); stroke: var(--ink); stroke-width: 2.5; }
+  .ln-ring { fill: none; stroke: var(--accent); stroke-width: 5; transform-box: fill-box; transform-origin: center; }
+  .ln-label {
+    position: absolute; transform: translateX(-50%); line-height: 1.2; white-space: nowrap;
+    font-size: clamp(0.7rem, 1.25vw, 1rem); color: var(--ink-muted);
+  }
+  .ln-label-lit { color: var(--accent); font-weight: 600; }
+
+  /* The red dot at the gathering point (relative to the stage), shown only by the scene. */
+  .stage.lineage-stage > .gather-dot {
+    position: absolute; left: var(--dot-x, 50%); top: 50%; width: 0; height: 0; z-index: 2;
+    visibility: hidden; pointer-events: none;
+  }
+  .lineage-stage .gather-dot[data-shown] { visibility: visible; }
+  .gather-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
+
+  /* In full motion, while the map is not in view: no border, no text. */
+  html[data-mode='full'] .lineage-stage:not([data-in-view]) .lineage-control { outline-color: transparent; }
+  html[data-mode='full'] .lineage-stage:not([data-in-view]) .lineage-text { visibility: hidden; opacity: 0; }
+  .lineage-stage .lineage-text { transition: opacity 0.4s ease-out, visibility 0.4s; }
+
+  /* The floating text sits below the map, centered under it. */
+  .stage.lineage-stage > .lineage-text {
+    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--map-h) / 2 + 1.25rem); transform: translateX(-50%);
+    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+  }
+  .lineage-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .lineage-text p { font-size: 1rem; }
+  @media (max-aspect-ratio: 999/1000) { .lineage-text h2 { font-size: 1.375rem; } }
+</style>

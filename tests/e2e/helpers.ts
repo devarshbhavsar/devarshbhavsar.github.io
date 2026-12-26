@@ -40,7 +40,7 @@ export const SCRUBBED: StopId[] = ['laptop', 'event', 'buckets', 'lineage', 'mac
 export const WITH_POPUP: StopId[] = ['laptop', 'event', 'chat', 'buckets', 'lineage', 'machine', 'airport', 'contact'];
 
 /** Each scrubbed stop's finished picture as a progress value, where it is not the end (1). */
-export const FINISHED: Partial<Record<StopId, number>> = { event: 0.375 };
+export const FINISHED: Partial<Record<StopId, number>> = { event: 0.375, lineage: 0 };
 export const finishedAt = (id: StopId) => FINISHED[id] ?? 1;
 
 export const stop = (page: Page, id: StopId): Locator => page.locator(`section[data-stop="${id}"]`);
@@ -162,6 +162,10 @@ export async function goToStop(page: Page, id: StopId) {
   const y = SCRUBBED.includes(id) ? Math.ceil(top + finishedAt(id) * ((await stopMaxScroll(page, id)) - top)) : top;
   await page.evaluate((to) => window.scrollTo(0, to), y);
   await settle(page);
+  // The lineage stop's finished picture is there once its reveal, which plays on arrival, is done.
+  if (id === 'lineage' && (await stop(page, id).getAttribute('data-reveal')) !== null) {
+    await expect(stop(page, id)).toHaveAttribute('data-reveal', 'done', { timeout: 4000 });
+  }
 }
 
 /** Run the page with the given scroll style instead of the one the site ships with. */
@@ -189,4 +193,59 @@ export async function wheelGesture(page: Page, steps: (number | { dx: number; dy
   }
   await Promise.all(sent);
   await client.detach();
+}
+
+/** A color role's computed value, as the browser writes colors. */
+export async function tokenRgb(page: Page, token: string) {
+  return page.evaluate((t) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(--${t})`;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, token);
+}
+
+/** Jump the page straight to a scroll position, with no glide, and let it settle. */
+export async function jumpTo(page: Page, y: number) {
+  await page.evaluate((to) => window.scrollTo(0, to), y);
+  await settle(page);
+}
+
+/** Jump to the scroll position `f` of the way through the pan into a stop from the one before it. */
+export async function panInto(page: Page, id: StopId, f: number) {
+  const prev = STOPS[STOPS.indexOf(id) - 1];
+  const from = await stopMaxScroll(page, prev);
+  const to = await stopTop(page, id);
+  await page.evaluate((y) => window.scrollTo(0, y), Math.round(from + f * (to - from)));
+  await page.waitForTimeout(120);
+}
+
+/**
+ * Record, on every frame for `ms`, what `probe` returns: a function body run in the page with
+ * `section` bound to the stop's section. Returns the frames, each with `t` in ms from the start.
+ */
+export async function recordFrames<T>(page: Page, id: StopId, probe: string, ms: number, before?: () => Promise<void>) {
+  await page.evaluate(([sid, body]) => {
+    const section = document.querySelector(`section[data-stop="${sid}"]`)!;
+    const fn = new Function('section', body) as (s: Element) => unknown;
+    const w = window as unknown as { __frames: unknown[]; __rec: boolean };
+    w.__frames = [];
+    w.__rec = true;
+    const t0 = performance.now();
+    const step = () => {
+      if (!w.__rec) return;
+      w.__frames.push({ t: performance.now() - t0, ...(fn(section) as object) });
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [id, probe] as const);
+  if (before) await before();
+  await page.waitForTimeout(ms);
+  return page.evaluate(() => {
+    const w = window as unknown as { __frames: unknown[]; __rec: boolean };
+    w.__rec = false;
+    return w.__frames;
+  }) as Promise<(T & { t: number })[]>;
 }

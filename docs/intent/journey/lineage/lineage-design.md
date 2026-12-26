@@ -1,0 +1,62 @@
+---
+parent: journey
+prefix: JOURNEY-LINEAGE
+---
+
+# Lineage stop
+
+## Context and Design Philosophy
+
+The lineage stop is stop 6 of the journey and represents the data-lineage work Devarsh did as a Capital One Software Engineer (`../journey-design.md § Stops`). Data lineage answers "where has this data been, and where is it now?". The stop answers that question about the visitor's own data: the view pulls back from the wire and the journey the visitor has just followed turns out to be a lineage map, one node for each place their data has been, and every node holding their name lights up red. Then the red highlights gather into one red dot on the wire just past the buckets, the alert the machine stop after this one picks up and fixes (`../journey-design.md § The red dot`).
+
+The lineage map is the stop's main object. It invents nothing: its nodes are the stops the visitor passed, in the order they passed them, joined by the wire they followed.
+
+The lineage stop is a scrubbed stop (`../flow/flow-design.md § Stop kinds`), and flow owns the scroll, the modes and popups. Its stretch begins one screen after the buckets stop's, so the view pans from the buckets to it along the wire, and it is caught at its start. Its finished picture is the revealed map, as it stands at its start (*The reveal*).
+
+## The map
+
+**The nodes.** Six nodes sit in a row on the wire, evenly spaced, in journey order: the calendar, the first device, the notification, the chat, the first bucket and the second bucket. Each is a circle in `surface` with an `ink` outline, with a small icon of the site's own drawing inside it (a calendar page, a laptop, a red dot, a speech bubble, a pail, a pail) and a one-word label below it in `ink-muted`, from the site's content file. The first device is always drawn as a laptop icon: at this size the icon names the place, not the visitor's screen.
+
+**The edges.** The wire runs through every node's middle, and between each pair of nodes a small `ink` chevron on the wire points right, the way a lineage map's edges point from source to destination.
+
+**Where the name is.** The visitor's name was given at the chat and copied into both buckets, so three nodes hold it: the chat and the two buckets. Each of them gets a thick `accent` ring around its circle and its label turns `accent`. The others stay plain.
+
+**Size and place.** The map's row is centered on the screen and on the wire's line, about 68% of the screen's width on wide screens and 70% on tall ones, so the scroll-to-continue chevron at the right edge stays clear of it.
+
+**The gathering point** is a point on the wire to the right of the last node, about half a node spacing past it: "just past the buckets".
+
+## The reveal
+
+The view starts zoomed far into the gathering point, where all that shows is the wire running across the screen, so the lineage stop's stage at first looks like the wire continuing from the buckets. When the stage first reaches its place on screen, the view pulls back over about 1.4 seconds, easing in and out, until the whole map shows. Then the three name-holding nodes light up one after another, left to right, about 0.25 seconds apart, each ring popping in with a slight overshoot. While the view is zoomed far in, the map is faded out, and it fades in as the view pulls back, so the pull-back reads as the camera rising from the wire rather than as giant outlines sweeping past. The reveal plays once per page load; after it, the map stays revealed. The map counts as **in view** once the reveal's pull-back has finished and while the hand-off's zoom has barely begun.
+
+## The hand-off
+
+As the visitor moves on from the stop, the map hands the alert over, following the stop's progress (0 at its start, 1 at its end):
+
+- from 0 to 0.5, the three rings shrink and slide along the wire to the gathering point, where they merge into one red dot;
+- from 0.3 to 1, the view zooms back into the gathering point, easing in, the map fading out as it grows, until only the wire and the dot show;
+- the dot shows from progress 0.5 until the next stop's stage starts moving in, when the machine stop takes it over (`../machine/machine-design.md § The dot arrives`).
+
+Scrolling back plays the hand-off backward: the dot splits back into the three rings and the map comes back into view. Before the reveal has played, the hand-off draws nothing.
+
+## The popup control
+
+The map is the stop's main object and popup control (`../flow/flow-design.md § Popups`): activating it opens the lineage popup. One thick `highlight` border runs around the map (`../../visual-design/visual-design-design.md § Clickable popup controls`), pulsing like every popup control's, shown while the map is in view (*The reveal*).
+
+## Floating text
+
+Below the map, centered under it, from the site's content file: a title, **Data Lineage**, and below it in a smaller size the role, **Capital One, Software Engineer**. The text shows while the map is in view.
+
+## Modes
+
+- **Reduced-motion mode** and the **no-script presentation** show the finished picture: the whole map, the three name-holding nodes lit, the steady border and the floating text, with no zoom and no dot.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|---|---|---|---|
+| How the map is drawn | The stop draws its own small map of the journey: six icon nodes on the wire. | Scaling the real stops down to show them all at once. | Scaling the real stages would put six full scenes, two devices and a running copy on screen at once, too small to read on a phone and costly to draw. Icons on the wire read at any size and still show the journey the visitor followed. |
+| Which nodes the map shows | The six places the visitor's data has been: calendar, first device, notification, chat, both buckets. | Only the stops after the name was given; adding nodes for systems the visitor never saw. | Every place the data went is lineage; the unlit nodes show that the map traces everything and only some of it holds the name. Nodes the visitor never saw would invent data, which the journey does not do. |
+| When the reveal plays | Once, on its own clock, when the stage first reaches its place. | Following the scroll position, like the hand-off. | The glide onto the stop slows into its catch point, so a scroll-driven pull-back would be squeezed into the last moment of the glide. Played on its own clock, it gets the time a reveal needs, as the buckets stop's arrival does. |
+| When the hand-off plays | Following the scroll position as the visitor moves on. | On its own clock after the reveal. | Gathering the highlights on its own would take the map away from a visitor still reading it. Tied to moving on, the map stays as long as the visitor rests on it, and scrolling back brings it back. |
+| The map's border and text | Shown while the map is in view. | Shown throughout, as on every other stop. | While the view is zoomed in, the map is larger than the screen and a border around it would be invisible or misplaced; the border marks the map once there is a map to click. |

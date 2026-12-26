@@ -1,0 +1,36 @@
+# Airport stop — EARS Specs
+
+Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The stage is in place" means the airport stop's stage is within 1 pixel of its place. "The wire's line" is the horizontal line through the middle of the stage.
+
+## The pass
+
+- [x] **JOURNEY-AIRPORT-PASS-001**: The airport stop shall draw the pass as a `surface` card with an `ink` outline, split by a dashed perforation into a main part and a stub, with a `dark` header band on the main part.
+- [x] **JOURNEY-AIRPORT-PASS-002**: The airport stop shall print on the pass the fields Passenger, From, To, Date, Flight and Seat, each a label over a value in the monospace typeface.
+- [x] **JOURNEY-AIRPORT-PASS-003**: The airport stop shall print as the Passenger value the visitor's masked name from the visitor interface.
+- [x] **JOURNEY-AIRPORT-PASS-004**: While the page is in full-motion or reduced-motion mode, the airport stop shall print as the Date value the journey date from the visitor interface, as the day of the month and the month's three-letter name in capitals.
+- [x] **JOURNEY-AIRPORT-PASS-010**: While the page is in the no-script presentation, the airport stop shall print `TODAY` as the Date value.
+- [x] **JOURNEY-AIRPORT-PASS-005**: The airport stop shall draw a barcode of vertical `ink` bars on the stub.
+- [x] **JOURNEY-AIRPORT-PASS-006**: The airport stop shall center the pass horizontally on the screen and vertically on the wire's line, each within 2 pixels.
+- [x] **JOURNEY-AIRPORT-PASS-007**: While the screen is at least as wide as it is tall, the airport stop shall make the pass between 40% and 52% of the screen's width.
+- [x] **JOURNEY-AIRPORT-PASS-008**: While the screen is taller than it is wide, the airport stop shall make the pass between 66% and 78% of the screen's width.
+- [x] **JOURNEY-AIRPORT-PASS-009**: The airport stop shall run the wire from the screen's left edge to the pass's left side and from its right side to the screen's right edge.
+
+## Printing and check-in
+
+- [x] **JOURNEY-AIRPORT-PRINT-001**: While the page is in full-motion mode and the stage has not yet been in place, the airport stop shall show the pass with no printed values and no stamp.
+- [x] **JOURNEY-AIRPORT-PRINT-002**: When the stage is first in place in full-motion mode, the airport stop shall type out the printed values one field after another, a character at a time, between 20 and 50 milliseconds per character, the Passenger value first.
+- [x] **JOURNEY-AIRPORT-PRINT-003**: When the printing ends, the airport stop shall pass a beam down the barcode once, then show the lounge stamp.
+- [x] **JOURNEY-AIRPORT-PRINT-004**: Once the stamp has shown, the airport stop shall keep the pass fully printed and stamped for the life of the page.
+
+## The popup control
+
+- [x] **JOURNEY-AIRPORT-POPUP-001**: The airport stop shall make the pass its popup control, so that activating it opens the airport stop's popup.
+- [x] **JOURNEY-AIRPORT-POPUP-002**: The airport stop shall show one `highlight` border around the pass, pulsing in full-motion mode and steady otherwise.
+
+## Floating text
+
+- [x] **JOURNEY-AIRPORT-TEXT-001**: The airport stop shall show, centered below the pass, a title and below it a smaller line, both from the site's content file.
+
+## Modes
+
+- [x] **JOURNEY-AIRPORT-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the airport stop shall show the pass fully printed with the lounge stamp and no beam.

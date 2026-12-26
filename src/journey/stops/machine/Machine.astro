@@ -1,6 +1,134 @@
 ---
-// Stop: machine. Placeholder until this stop is designed (docs/intent/journey/machine/).
-import PlaceholderStop from '../../PlaceholderStop.astro';
+// Stop 7: the red dot rides the wire into a processing machine, which shows the visitor's name in
+// its window and masks it letter by letter behind a scanning beam.
+// Design: docs/intent/journey/machine/machine-design.md
+// @spec JOURNEY-MACHINE-DRAW-001, JOURNEY-MACHINE-DRAW-002, JOURNEY-MACHINE-DRAW-003, JOURNEY-MACHINE-DRAW-004, JOURNEY-MACHINE-DRAW-005, JOURNEY-MACHINE-POPUP-001, JOURNEY-MACHINE-POPUP-002, JOURNEY-MACHINE-TEXT-001, JOURNEY-MACHINE-MODE-001
+import StopSection from '../../StopSection.astro';
+import Popup from '../../flow/Popup.astro';
+import content from '../../../content/stops.json';
+import { createVisitor } from '../../visitor/visitor';
+
+const text = content.stops.machine;
+const popupId = 'popup-machine';
+// The no-script visitor is Guest, from the visitor interface itself.
+const guest = createVisitor().read();
+
+// The machine in its own units: the wire's line is y = 0, through the window's middle.
+const BOX = { x: -46, y: -112, w: 390, h: 224 };
+const CASE = { x: 0, y: -88, w: 300, h: 176, r: 14 };
+const DEPTH = { x: 18, y: -14 };
+const WIN = { x: 56, y: -32, w: 188, h: 64 };
+const lamps = [110, 150, 190];
+const across = (x: number) => ((x - BOX.x) / BOX.w) * 100;
+const down = (y: number) => ((y - BOX.y) / BOX.h) * 100;
+const r = CASE.x + CASE.w, b = CASE.y + CASE.h;
+// The top face and the right side, turned away from the viewer.
+const top = `M${CASE.x + CASE.r},${CASE.y} L${CASE.x + CASE.r + DEPTH.x},${CASE.y + DEPTH.y} L${r + DEPTH.x - 4},${CASE.y + DEPTH.y} Q${r + DEPTH.x},${CASE.y + DEPTH.y} ${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L${r},${CASE.y + CASE.r} L${r - CASE.r},${CASE.y} Z`;
+const side = `M${r},${CASE.y + CASE.r} L${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L${r + DEPTH.x},${b + DEPTH.y - 4} L${r},${b - CASE.r} Z`;
 ---
-<PlaceholderStop id="machine" shows={['masked-name']}>
-</PlaceholderStop>
+<StopSection id="machine" labelledby="stop-machine-label">
+  <div class="stage machine-stage" style={`--box-k: ${BOX.h / BOX.w}`}>
+    <svg class="wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <!-- The red dot riding in from the lineage stop's gathering point to the intake. -->
+    <div class="arrival-dot machine-dot" data-arrival-dot aria-hidden="true">
+      <span class="dot-tail"></span>
+      <span class="arrival-light"><span class="dot-glow"></span><span class="dot-core"></span></span>
+    </div>
+    <button type="button" class="machine-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
+      <span class="machine-object" data-main-object>
+        <svg data-machine viewBox={`${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`} aria-hidden="true">
+          <!-- The outlet, behind the right side. -->
+          <rect class="mc-part" data-outlet x={r + DEPTH.x - 6} y="-11" width="24" height="22" rx="4" />
+          <path class="mc-shade" d={side} />
+          <path class="mc-shade" d={top} />
+          <rect class="mc-body" x={CASE.x} y={CASE.y} width={CASE.w} height={CASE.h} rx={CASE.r} />
+          <!-- The intake: a funnel on the left side, its mouth on the wire's line. -->
+          <path class="mc-part" data-intake d={`M-42,-28 L4,-14 L4,14 L-42,28 Q-46,0 -42,-28 Z`} />
+          <ellipse class="mc-mouth" cx="-42" cy="0" rx="5" ry="27" />
+          {lamps.map((x, i) => <circle class="mc-lamp" data-lamp data-index={i} cx={x} cy="-60" r="8" />)}
+          <rect class="mc-bezel" x={WIN.x - 8} y={WIN.y - 8} width={WIN.w + 16} height={WIN.h + 16} rx="10" />
+          <rect class="mc-window" x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} rx="5" />
+          {[0, 1, 2].map((i) => <rect class="mc-slot" x={110 + i * 30} y="58" width="20" height="6" rx="3" />)}
+        </svg>
+        <!-- The window's text: the name ahead of the beam, its masked form behind it. -->
+        <span class="mc-text" data-window
+              style={`left: ${across(WIN.x)}%; top: ${down(WIN.y)}%; width: ${(WIN.w / BOX.w) * 100}%; height: ${(WIN.h / BOX.h) * 100}%; --len: ${guest.name.length}`}>
+          <span class="mc-raw" data-raw><span data-visitor="name">{guest.name}</span></span>
+          <span class="mc-masked" data-masked><span data-visitor="masked-name">{guest.maskedName}</span></span>
+          <span class="mc-beam" data-beam></span>
+        </span>
+      </span>
+    </button>
+    <div class="machine-text" data-floating-text>
+      <h2 id="stop-machine-label">{text.label}</h2>
+      <p>{text.line}</p>
+    </div>
+    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+  </div>
+</StopSection>
+
+<style is:global>
+  .stage.machine-stage { display: block; padding: 0; --machine-w: 44vw; }
+  @media (max-aspect-ratio: 999/1000) { .stage.machine-stage { --machine-w: 72vw; } }
+  /* The drawing's box is wider than the machine by its intake and outlet, and centered on it. */
+  .machine-stage { --machine-h: calc(var(--machine-w) * var(--box-k)); }
+  .stage.machine-stage > .machine-control {
+    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0.5rem; border-radius: 1.25rem; line-height: 0;
+  }
+  .machine-stage .machine-object { position: relative; display: block; width: var(--machine-w); }
+  .machine-stage [data-machine] { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .mc-body { fill: var(--body); stroke: var(--ink); stroke-width: 4; }
+  .mc-shade { fill: var(--shade); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+  .mc-part { fill: var(--detail); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+  .mc-mouth { fill: var(--dark); stroke: var(--ink); stroke-width: 3; }
+  .mc-bezel { fill: var(--dark); stroke: var(--ink); stroke-width: 4; }
+  .mc-window { fill: var(--screen); stroke: var(--ink); stroke-width: 2.5; }
+  .mc-lamp { fill: var(--detail); stroke: var(--ink); stroke-width: 3; transition: fill 0.08s; }
+  .mc-lamp[data-on='accent'] { fill: var(--accent); }
+  .mc-lamp[data-on='ink'] { fill: var(--ink); }
+  .mc-slot { fill: var(--dark); }
+
+  /* The window's text, in the monospace typeface, sized so a 24-character name fits. */
+  .mc-text {
+    position: absolute; display: block; overflow: hidden; line-height: 1;
+    font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600;
+    font-size: min(calc(var(--machine-w) * 0.075), calc(var(--machine-w) * 0.8 / max(var(--len), 1)));
+  }
+  .mc-raw, .mc-masked { position: absolute; inset: 0; display: grid; place-items: center; white-space: pre; }
+  .mc-raw { color: var(--accent); clip-path: inset(0 0 0 100%); }
+  .mc-masked { color: var(--ink); }
+  .mc-beam {
+    position: absolute; top: 0; bottom: 0; left: var(--beam, 0%); width: 3px; margin-left: -1.5px;
+    background: var(--accent); display: none;
+  }
+  .mc-beam::after {
+    content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 1.6rem;
+    background: linear-gradient(to left, var(--accent), transparent); opacity: 0.25;
+  }
+  section[data-scan='waiting'] .mc-raw, section[data-scan='waiting'] .mc-masked,
+  section[data-scan='lamps'] .mc-raw, section[data-scan='lamps'] .mc-masked { opacity: 0; }
+  section[data-scan='scanning'] .mc-raw { clip-path: inset(0 0 0 var(--beam, 0%)); }
+  section[data-scan='scanning'] .mc-masked { clip-path: inset(0 calc(100% - var(--beam, 0%)) 0 0); }
+  section[data-scan='scanning'] .mc-beam[data-moving] { display: block; }
+
+  .stage.machine-stage > .machine-dot { position: absolute; left: var(--dot-x, 0); top: 50%; width: 0; height: 0; z-index: 0; visibility: hidden; pointer-events: none; }
+  .machine-stage .machine-dot[data-shown] { visibility: visible; }
+  .machine-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
+  .machine-dot .dot-tail { display: block; }
+  /* The dot rides in from the lineage stop, outside this stage, so in full motion nothing clips
+     it but the scene's own clip; the stop is drawn in front of the lineage stop. */
+  html[data-mode='full'] .journey section[data-stop='machine'],
+  html[data-mode='full'] .stage.machine-stage { overflow: visible; }
+  html[data-mode='full'] .journey section[data-stop='machine'] { z-index: 7; }
+  html[data-mode='full'] .journey section[data-stop='lineage'] { z-index: 6; }
+
+  .stage.machine-stage > .machine-text {
+    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--machine-h) / 2 + 2rem); transform: translateX(-50%);
+    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+  }
+  .machine-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .machine-text p { font-size: 1rem; }
+  @media (max-aspect-ratio: 999/1000) { .machine-text h2 { font-size: 1.375rem; } }
+</style>

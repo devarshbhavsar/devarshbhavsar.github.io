@@ -1,6 +1,122 @@
 ---
-// Stop: airport. Placeholder until this stop is designed (docs/intent/journey/airport/).
-import PlaceholderStop from '../../PlaceholderStop.astro';
+// Stop 8: a boarding pass issued to the visitor, their masked name printed on it, checked in at
+// the lounge.
+// Design: docs/intent/journey/airport/airport-design.md
+// @spec JOURNEY-AIRPORT-PASS-001, JOURNEY-AIRPORT-PASS-002, JOURNEY-AIRPORT-PASS-003, JOURNEY-AIRPORT-PASS-005, JOURNEY-AIRPORT-PASS-006, JOURNEY-AIRPORT-PASS-007, JOURNEY-AIRPORT-PASS-008, JOURNEY-AIRPORT-PASS-009, JOURNEY-AIRPORT-PASS-010, JOURNEY-AIRPORT-POPUP-001, JOURNEY-AIRPORT-POPUP-002, JOURNEY-AIRPORT-TEXT-001, JOURNEY-AIRPORT-MODE-001
+import StopSection from '../../StopSection.astro';
+import Popup from '../../flow/Popup.astro';
+import content from '../../../content/stops.json';
+import { createVisitor } from '../../visitor/visitor';
+
+const text = content.stops.airport;
+const pass = text.pass;
+const popupId = 'popup-airport';
+const guest = createVisitor().read();
+// The barcode: bar widths in a fixed, irregular pattern.
+const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1];
 ---
-<PlaceholderStop id="airport" shows={['masked-name']}>
-</PlaceholderStop>
+<StopSection id="airport" labelledby="stop-airport-label">
+  <div class="stage airport-stage">
+    <svg class="wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
+    <button type="button" class="airport-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
+      <span class="pass" data-main-object data-pass>
+        <span class="pass-main" data-pass-main>
+          <span class="pass-header">{pass.title}</span>
+          <span class="pass-fields">
+            <span class="pass-field pass-wide"><span class="pass-label">{pass.passenger}</span><span class="pass-value mono" data-print data-field="passenger"><span data-visitor="masked-name">{guest.maskedName}</span></span></span>
+            <span class="pass-field"><span class="pass-label">{pass.from}</span><span class="pass-value mono" data-print data-field="from">{pass.fromValue}</span></span>
+            <span class="pass-field"><span class="pass-label">{pass.to}</span><span class="pass-value mono" data-print data-field="to">{pass.toValue}</span></span>
+            <span class="pass-field"><span class="pass-label">{pass.date}</span><span class="pass-value mono" data-print data-field="date"><span data-journey-date>TODAY</span></span></span>
+            <span class="pass-field"><span class="pass-label">{pass.flight}</span><span class="pass-value mono" data-print data-field="flight">{pass.flightValue}</span></span>
+            <span class="pass-field"><span class="pass-label">{pass.seat}</span><span class="pass-value mono" data-print data-field="seat">{pass.seatValue}</span></span>
+          </span>
+          <!-- The lounge stamp. -->
+          <svg class="pass-stamp" data-stamp viewBox="-50 -50 100 100" aria-hidden="true">
+            <circle class="st-ring" r="44" />
+            <circle class="st-ring st-thin" r="36" />
+            <path id="stamp-arc" class="st-none" d="M-27,4 A27,27 0 0 1 27,4" />
+            <text class="st-word"><textPath href="#stamp-arc" startOffset="50%" text-anchor="middle">{pass.stamp.toUpperCase()}</textPath></text>
+            <path class="st-check" d="M-13,12 L-3,22 L15,2" />
+          </svg>
+        </span>
+        <span class="pass-stub" data-stub>
+          <span class="pass-field"><span class="pass-label">{pass.passenger}</span><span class="pass-value mono" data-print data-field="stub-passenger"><span data-visitor="masked-name">{guest.maskedName}</span></span></span>
+          <span class="pass-field"><span class="pass-label">{pass.seat}</span><span class="pass-value mono" data-print data-field="stub-seat">{pass.seatValue}</span></span>
+          <span class="pass-barcode" data-barcode>
+            {bars.map((w) => <span class="bar" data-bar style={`flex-grow: ${w}`}></span>)}
+            <span class="pass-scan" data-scan-beam></span>
+          </span>
+        </span>
+      </span>
+    </button>
+    <div class="airport-text" data-floating-text>
+      <h2 id="stop-airport-label">{text.label}</h2>
+      <p>{text.line}</p>
+    </div>
+    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+  </div>
+</StopSection>
+
+<style is:global>
+  .stage.airport-stage { display: block; padding: 0; --pass-w: 46vw; }
+  @media (max-aspect-ratio: 999/1000) { .stage.airport-stage { --pass-w: 72vw; } }
+  .airport-stage { --pass-h: calc(var(--pass-w) * 0.42); --u: calc(var(--pass-w) / 100); }
+  .stage.airport-stage > .airport-control {
+    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0.5rem; border-radius: 1.5rem; line-height: 1.15; text-align: left;
+  }
+
+  /* The pass: a card with a main part and a stub, split by a dashed perforation. */
+  .airport-stage .pass {
+    display: grid; grid-template-columns: 3fr 1fr; width: var(--pass-w); height: var(--pass-h);
+    box-sizing: border-box; background: var(--surface); border: 4px solid var(--ink); border-radius: calc(var(--u) * 3);
+    overflow: hidden; font-size: calc(var(--u) * 2.6);
+  }
+  .pass-main { position: relative; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .pass-header {
+    background: var(--dark); color: var(--surface); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: calc(var(--u) * 1.6) calc(var(--u) * 3); font-size: calc(var(--u) * 2.8);
+  }
+  .pass-fields {
+    display: grid; grid-template-columns: repeat(3, 1fr); align-content: center;
+    row-gap: calc(var(--u) * 2); column-gap: calc(var(--u) * 2); padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  }
+  .pass-wide { grid-column: 1 / -1; }
+  .pass-field { display: grid; gap: calc(var(--u) * 0.4); min-width: 0; }
+  .pass-label { color: var(--ink-muted); font-size: calc(var(--u) * 2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pass-value { color: var(--ink); font-weight: 600; font-size: calc(var(--u) * 3.2); white-space: pre; justify-self: start; }
+  .pass-wide .pass-value { font-size: calc(var(--u) * 3.8); }
+  .pass-stub {
+    display: grid; align-content: center; gap: calc(var(--u) * 1.8); min-width: 0;
+    padding: calc(var(--u) * 2.4); border-left: 3px dashed var(--ink);
+  }
+  .pass-stub .pass-value { font-size: calc(var(--u) * 2.4); }
+  .pass-barcode { position: relative; display: flex; gap: calc(var(--u) * 0.45); height: calc(var(--u) * 7); overflow: hidden; }
+  .pass-barcode .bar { flex-basis: 0; background: var(--ink); }
+  .pass-scan { position: absolute; left: -10%; right: -10%; top: var(--scan, 0%); height: 2px; background: var(--ink); display: none; }
+  section[data-print='scanning'] .pass-scan { display: block; }
+
+  .airport-stage .pass .pass-stamp {
+    position: absolute; right: calc(var(--u) * 3.5); bottom: calc(var(--u) * 1.4); width: calc(var(--u) * 12); height: auto;
+    transform: rotate(-12deg) scale(var(--stamp-s, 1)); opacity: 0.85; overflow: visible;
+  }
+  .st-ring { fill: none; stroke: var(--ink); stroke-width: 5; }
+  .st-thin { stroke-width: 2.5; }
+  .st-none { fill: none; }
+  .st-word { fill: var(--ink); font-family: 'Figtree', system-ui, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 2px; }
+  .st-check { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* In full motion, until the pass is issued: nothing printed, no stamp. While it prints, each
+     value shows as many characters as have been typed (the values are monospace). */
+  section[data-print='waiting'] .pass-value { clip-path: inset(0 100% 0 0); }
+  section[data-print='waiting'] .pass-stamp, section[data-print='printing'] .pass-stamp, section[data-print='scanning'] .pass-stamp { visibility: hidden; }
+  section[data-print='printing'] .pass-value { clip-path: inset(0 max(0px, calc(100% - var(--typed, 0) * 1ch)) 0 0); }
+
+  .stage.airport-stage > .airport-text {
+    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--pass-h) / 2 + 2rem); transform: translateX(-50%);
+    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+  }
+  .airport-text h2 { font-size: 1.75rem; line-height: 1.2; }
+  .airport-text p { font-size: 1rem; }
+  @media (max-aspect-ratio: 999/1000) { .airport-text h2 { font-size: 1.375rem; } }
+</style>

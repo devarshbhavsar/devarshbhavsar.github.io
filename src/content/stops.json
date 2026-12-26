@@ -64,28 +64,51 @@
       "details": "Placeholder details: S3 bulk-migration tool."
     },
     "lineage": {
-      "label": "Lineage",
-      "line": "Placeholder line for the lineage stop.",
+      "label": "Data Lineage",
+      "line": "Capital One, Software Engineer",
       "role": "Capital One · Software Engineer",
-      "details": "Placeholder details: data lineage."
+      "details": "Placeholder details: data lineage. Devarsh will describe this work.",
+      "nodes": [
+        "Calendar",
+        "Laptop",
+        "Alert",
+        "Chat",
+        "Bucket",
+        "Copy"
+      ]
     },
     "machine": {
-      "label": "Machine",
-      "line": "Placeholder line for the machine stop.",
+      "label": "Sensitive Data Remediation",
+      "line": "Capital One, Senior Software Engineer",
       "role": "Capital One · Senior Software Engineer",
       "details": "Placeholder details: sensitive-data remediation."
     },
     "airport": {
-      "label": "Airport",
-      "line": "Placeholder line for the airport stop.",
+      "label": "Lounge Check-In App",
+      "line": "Capital One, Senior Software Engineer",
       "role": "Capital One · Senior Software Engineer",
-      "details": "Placeholder details: Lounges check-in app system."
+      "details": "Placeholder details: the Lounges team's check-in app system.",
+      "pass": {
+        "title": "Boarding pass",
+        "passenger": "Passenger",
+        "from": "From",
+        "to": "To",
+        "date": "Date",
+        "flight": "Flight",
+        "seat": "Seat",
+        "fromValue": "CAL",
+        "toValue": "DEV",
+        "flightValue": "DB 9",
+        "seatValue": "1A",
+        "stamp": "Lounge"
+      }
     },
     "contact": {
-      "label": "Contact",
-      "line": "Placeholder: the Assistant is under construction.",
+      "label": "The Assistant",
+      "line": "A personal LLM project, under construction",
       "role": "The Assistant · personal LLM project",
-      "details": "Placeholder details: the Assistant is under construction."
+      "details": "Placeholder details: the Assistant, a personal LLM project, is under construction.",
+      "sign": "Under construction"
     }
   }
 }

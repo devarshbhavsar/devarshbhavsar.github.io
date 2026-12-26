@@ -113,12 +113,6 @@ html:has([data-popup]:popover-open) { overflow: hidden; }
 .phone [data-badge] { position: absolute; top: -0.75rem; right: -0.75rem; background: var(--background); }
 .chat { display: grid; gap: 0.5rem; max-width: 20rem; }
 
-/* Stops not yet designed center their stand-in object on the wire, across the middle of
- * the stage, with its text below. */
-.placeholder-stage { grid-template-rows: 1fr auto 1fr; align-content: stretch; row-gap: 1.25rem; }
-.placeholder-stage > .scene { display: contents; }
-.placeholder-stage > .scene > :first-child { grid-row: 2; }
-.placeholder-stage > .scene > [data-floating-text] { grid-row: 3; align-self: start; text-align: center; }
 
 /* A stop's section takes keyboard focus only when flow moves the visitor there (after the chat);
    it is not a control, so it shows no focus ring. */

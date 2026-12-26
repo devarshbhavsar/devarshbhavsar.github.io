@@ -70,7 +70,7 @@ describe('color roles', () => {
   // @spec VISUAL-COLOR-003
   it('uses the accent red only in the calendar, event, chat and data-carrying stops', () => {
     for (const file of usersOf('accent')) {
-      expect(file).toMatch(/^src\/journey\/stops\/(calendar|event|chat|buckets|machine|airport|contact)\//);
+      expect(file).toMatch(/^src\/journey\/stops\/(calendar|event|chat|buckets|lineage|machine|contact)\//);
     }
   });
 

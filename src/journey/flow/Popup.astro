@@ -2,7 +2,8 @@
 // A stop's popup, built on the browser's own popover so it opens from its
 // control and closes (close control, Escape, click outside) with or without JavaScript.
 // Design: flow-design.md § Popups; visual-design-design.md § Popups
-// @spec JOURNEY-FLOW-POPUP-006, JOURNEY-FLOW-POPUP-008
+// Every popup control is a real button naming its role, and opens its popup through popovertarget.
+// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002, JOURNEY-FLOW-POPUP-006, JOURNEY-FLOW-POPUP-008
 import content from '../../content/stops.json';
 
 interface Props { id: string; title: string }
