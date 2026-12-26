@@ -1,11 +1,13 @@
 // Lineage stop scene: when the stage first reaches its place, the view pulls back from the wire to
 // reveal the lineage map and the places holding the visitor's name light up; as the visitor moves
-// on, the red rings gather into one dot at the gathering point and the view zooms back in.
+// on, the red rings gather into one dot at the gathering point and the map slides off with its stage.
 // Design: docs/intent/journey/lineage/lineage-design.md
 import type { StopScene } from '../../scene';
 import { LIT, RING_R, nodeX, GATHER_X, ZOOM_IN } from './geometry';
 
 const PULL_BACK = 1200;
+/** The stop's progress at which the rings have gathered into the dot. */
+const GATHERED = 0.85;
 /** How far the pan into the stage has gone when the reveal starts: before the glide has slowed into place. */
 const REVEAL_AT = 0.75;
 const LIGHT_GAP = 250;
@@ -22,15 +24,18 @@ let zoomEl: HTMLElement | null = null;
 let rings: SVGCircleElement[] = [];
 let dot: HTMLElement | null = null;
 let gather: SVGCircleElement | null = null;
-/** The reveal has started (once per page load); `revealed` once it has finished. */
+/** The reveal has started (once per page load); `revealed` once its pull-back has finished; `lit` once
+ *  every ring has lit too. */
 let revealing = false;
 let revealed = false;
+let lit = false;
 let lastProgress = 0;
 
 /**
  * Zoom the view `inward` of the way into the gathering point (0: the whole map; 1: ZOOM_IN), evenly
  * in log space. The map fades out as it grows, so the zoom reads as moving toward the wire rather
- * than as giant outlines sweeping past; and the map counts as in view only while barely zoomed.
+ * than as giant outlines sweeping past; and the map counts as in view only once every ring has lit
+ * and while barely zoomed.
  */
 function setZoom(inward: number) {
   if (!zoomEl || !stage) return;
@@ -40,7 +45,7 @@ function setZoom(inward: number) {
   zoomEl.style.opacity = String(opacity);
   // Fully faded, the scaled-up map is not painted at all.
   zoomEl.style.visibility = opacity <= 0 ? 'hidden' : '';
-  if (revealed && inward < 0.05) stage.dataset.inView = '';
+  if (lit && inward < 0.05) stage.dataset.inView = '';
   else delete stage.dataset.inView;
 }
 
@@ -82,6 +87,7 @@ function reveal() {
       requestAnimationFrame(step);
       return;
     }
+    lit = true;
     section!.dataset.reveal = 'done';
     handOff(lastProgress);
   };
@@ -90,18 +96,18 @@ function reveal() {
 
 /**
  * The hand-off, following the stop's progress: the rings gather into one red dot at the gathering
- * point by 0.5; the view zooms back in from 0.3 to 1.
+ * point by GATHERED; the view stays on the whole map.
  * @spec JOURNEY-LINEAGE-HAND-001, JOURNEY-LINEAGE-HAND-002, JOURNEY-LINEAGE-HAND-003, JOURNEY-LINEAGE-HAND-004, JOURNEY-LINEAGE-HAND-005
  */
 function handOff(p: number) {
   if (!section || !stage || section.dataset.reveal !== 'done') return;
-  const g = easeInOut(clamp(p / 0.5));
+  const g = easeInOut(clamp(p / GATHERED));
   rings.forEach((_, k) => placeRing(k, g, 1));
-  const z = clamp((p - 0.3) / 0.7);
-  setZoom(z * z);
+  // The view stays on the whole map: the stage carries it off to the side.
+  setZoom(0);
   // The dot, at the gathering point, until this stage starts leaving to the left.
   const left = section.getBoundingClientRect().left;
-  if (!dot || !gather || p < 0.5 || left < -1) {
+  if (!dot || !gather || p < GATHERED || left < -1) {
     if (dot) delete dot.dataset.shown;
     return;
   }

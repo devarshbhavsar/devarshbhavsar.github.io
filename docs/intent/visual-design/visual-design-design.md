@@ -10,7 +10,7 @@ prefix: VISUAL
 The site has two looks that share one set of colors and one outline:
 
 - **The landing calendar** is a crisp digital calendar app, of the site's own design.
-- **Everything else** is a world of animated cartoon objects sitting on the wire: the two devices (laptops or phones, by screen shape; `../journey/journey-design.md § The devices`), the red notification dot, the S3 buckets, the processing machine, the boarding pass, the transformer and the construction sign. The chat device differs from the first device in color or model, so the two never read as the same object.
+- **Everything else** is a world of animated cartoon objects sitting on the wire: the two devices (laptops or phones, by screen shape; `../journey/journey-design.md § The devices`), the red notification dot, the S3 buckets, the processing machine, the boarding pass, the neural network and the construction sign. The chat device differs from the first device in color or model, so the two never read as the same object.
 
 The cartoon style is a clean, children's-book drawing style: even dark outlines, flat muted fills, a three-quarter view, and just enough detail for an object to be unmistakable. Against those calm, mostly neutral objects, two strong colors carry meaning: a bright red marks the visitor's data travelling the journey, and a strong blue marks the objects the visitor can click.
 

@@ -4,8 +4,9 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
  * Contact stop markers:
- *   [data-model]                  the transformer's drawing
- *   [data-slab][data-kind]        a slab: embedding | attention | feed-forward | unfinished
+ *   [data-model]                  the neural network's drawing
+ *   [data-layer][data-kind]       a layer: input | hidden | unfinished, holding [data-neuron] circles
+ *   [data-edge]                   a line joining two nodes; [data-dashed] on the unfinished ones
  *   [data-sign], [data-stripes]   the construction sign and its striped band
  *   [data-tokens] [data-token]    the tokens (data-index)
  *   [data-contact-links] a[data-link="linkedin|email"]
@@ -18,7 +19,7 @@ const contact = (page: Page) => stop(page, 'contact');
 const box = async (l: Locator) => (await l.boundingBox())!;
 const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
 const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
-const slab = (page: Page, kind: string) => contact(page).locator(`[data-slab][data-kind="${kind}"]`);
+const layer = (page: Page, kind: string) => contact(page).locator(`[data-layer][data-kind="${kind}"]`);
 
 async function reduced(page: Page, size = WIDE) {
   await page.setViewportSize(size);
@@ -29,41 +30,78 @@ async function reduced(page: Page, size = WIDE) {
   await settle(page);
 }
 
-test.describe('the transformer', () => {
+test.describe('the model', () => {
   // @spec JOURNEY-CONTACT-DRAW-001
-  test('an embedding slab, four built slabs and two dashed, unfilled ones, left to right', async ({ page }) => {
+  test('five layers of nodes left to right: input, two hidden, two dashed unfinished', async ({ page }) => {
     await reduced(page);
-    const kinds = await contact(page).locator('[data-slab]').evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
-    expect(kinds).toEqual(['embedding', 'attention', 'feed-forward', 'attention', 'feed-forward', 'unfinished', 'unfinished']);
-    const xs = await contact(page).locator('[data-slab]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
-    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
-    const body = await tokenRgb(page, 'body');
-    for (const kind of ['attention', 'feed-forward']) {
-      for (const f of await slab(page, kind).locator('.ct-front').evaluateAll((els) => els.map((e) => getComputedStyle(e).fill))) expect(f, kind).toBe(body);
-    }
-    for (const s of await slab(page, 'unfinished').locator('.ct-front').evaluateAll((els) => els.map((e) => ({ fill: getComputedStyle(e).fill, dash: getComputedStyle(e).strokeDasharray })))) {
-      expect(s.fill).toBe('none');
-      expect(s.dash).not.toBe('none');
+    const layers = await contact(page).locator('[data-layer]').evaluateAll((els) => els.map((e) => ({
+      kind: e.getAttribute('data-kind'), n: e.querySelectorAll('[data-neuron]').length, x: e.getBoundingClientRect().left })));
+    expect(layers.map((l) => [l.kind, l.n])).toEqual([['input', 5], ['hidden', 5], ['hidden', 5], ['unfinished', 5], ['unfinished', 3]]);
+    expect(layers.map((l) => l.x)).toEqual([...layers.map((l) => l.x)].sort((a, b) => a - b));
+    const style = (kind: string) => layer(page, kind).locator('[data-neuron]').evaluateAll((els) => els.map((e) => ({
+      fill: getComputedStyle(e).fill, stroke: getComputedStyle(e).stroke, dash: getComputedStyle(e).strokeDasharray })));
+    const ink = await tokenRgb(page, 'ink');
+    for (const n of await style('input')) expect(n).toEqual({ fill: await tokenRgb(page, 'detail'), stroke: ink, dash: 'none' });
+    for (const n of await style('hidden')) expect(n).toEqual({ fill: await tokenRgb(page, 'surface'), stroke: ink, dash: 'none' });
+    for (const n of await style('unfinished')) {
+      expect(n.fill).toBe('none');
+      expect(n.dash).not.toBe('none');
     }
   });
 
+  // @spec JOURNEY-CONTACT-DRAW-007
+  test('built layers fully joined by solid lines, unfinished ones by dashed lines, nothing across the gap', async ({ page }) => {
+    await reduced(page);
+    const m = await contact(page).evaluate((el) => {
+      const mid = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2 }; };
+      const layers = [...el.querySelectorAll('[data-layer]')].map((l) => [...l.querySelectorAll('[data-neuron]')].map(mid));
+      const edges = [...el.querySelectorAll<SVGPathElement>('[data-edge]')].map((e) => {
+        const len = e.getTotalLength(), m = e.getScreenCTM()!;
+        const pt = (d: number) => { const p = e.getPointAtLength(d); return { x: m.a * p.x + m.e, y: m.d * p.y + m.f }; };
+        return { a: pt(0), b: pt(len), dashed: e.hasAttribute('data-dashed'), stroke: getComputedStyle(e).stroke, dash: getComputedStyle(e).strokeDasharray };
+      });
+      return { layers, edges };
+    });
+    // Which layer's node an end touches: within a node's radius plus a little of its edge.
+    const at = (p: { x: number; y: number }) => {
+      for (const [k, nodes] of m.layers.entries()) for (const [j, n] of nodes.entries()) if (Math.hypot(p.x - n.x, p.y - n.y) <= n.r + 2) return `${k}:${j}`;
+      return 'none';
+    };
+    const pairs = new Map<string, { dashed: boolean; n: number }>();
+    for (const e of m.edges) {
+      const from = at(e.a), to = at(e.b);
+      expect(from, 'starts on a node').not.toBe('none');
+      expect(to, 'ends on a node').not.toBe('none');
+      const key = `${from.split(':')[0]}>${to.split(':')[0]}`;
+      const p = pairs.get(key) ?? { dashed: e.dashed, n: 0 };
+      p.n++;
+      pairs.set(key, p);
+      if (e.dashed) expect(e.dash).not.toBe('none');
+      else {
+        expect(e.stroke).toBe(await tokenRgb(page, 'ink-muted'));
+        expect(e.dash).toBe('none');
+      }
+    }
+    expect([...pairs.entries()].sort()).toEqual([['0>1', { dashed: false, n: 25 }], ['1>2', { dashed: false, n: 25 }], ['3>4', { dashed: true, n: 15 }]]);
+  });
+
   // @spec JOURNEY-CONTACT-DRAW-002
-  test('a striped sign in front of the unfinished slabs, reading Under construction', async ({ page }) => {
+  test('a striped sign in front of the unfinished layers, reading Under construction', async ({ page }) => {
     await reduced(page);
     const m = await contact(page).evaluate((el) => {
       const r = (s: string) => el.querySelector(s)!.getBoundingClientRect();
-      const slabs = [...el.querySelectorAll('[data-slab][data-kind="unfinished"]')].map((e) => e.getBoundingClientRect());
+      const layers = [...el.querySelectorAll('[data-layer][data-kind="unfinished"]')].map((e) => e.getBoundingClientRect());
       const legs = r('[data-sign] .ct-leg'), board = r('[data-sign] .ct-board'), wire = r('[data-wire]');
-      const front = r('[data-slab][data-kind="unfinished"] .ct-front');
-      // Drawn after the slabs, so in front of them.
-      const order = el.querySelector('[data-sign]')!.compareDocumentPosition(el.querySelectorAll('[data-slab]')[6]);
-      return { board, legsBottom: legs.bottom, wireY: wire.top + wire.height / 2, base: front.bottom,
-        left: Math.min(...slabs.map((s) => s.left)), right: Math.max(...slabs.map((s) => s.right)), after: (order & Node.DOCUMENT_POSITION_PRECEDING) !== 0 };
+      const all = el.querySelectorAll('[data-layer]');
+      // Drawn after the layers, so in front of them.
+      const order = el.querySelector('[data-sign]')!.compareDocumentPosition(all[all.length - 1]);
+      return { board, legsBottom: legs.bottom, wireY: wire.top + wire.height / 2, base: Math.max(...layers.map((l) => l.bottom)),
+        left: Math.min(...layers.map((s) => s.left)), right: Math.max(...layers.map((s) => s.right)), after: (order & Node.DOCUMENT_POSITION_PRECEDING) !== 0 };
     });
-    expect(m.after, 'drawn in front of the slabs').toBe(true);
-    expect(m.board.left < m.right && m.board.right > m.left, 'overlapping the unfinished slabs').toBe(true);
+    expect(m.after, 'drawn in front of the layers').toBe(true);
+    expect(m.board.left < m.right && m.board.right > m.left, 'overlapping the unfinished layers').toBe(true);
     expect(m.board.top + m.board.height / 2, 'its board below the wire').toBeGreaterThan(m.wireY);
-    expect(m.legsBottom, 'its legs past the base').toBeGreaterThan(m.base);
+    expect(m.legsBottom, 'its legs below the lowest node').toBeGreaterThan(m.base);
     const text = (await contact(page).locator('[data-sign] text').allTextContents()).join(' ');
     expect(text.toLowerCase()).toBe(content.stops.contact.sign.toLowerCase());
     expect(await contact(page).locator('.ct-stripe-bg').evaluate((el) => getComputedStyle(el).fill)).toBe(await tokenRgb(page, 'signal'));
@@ -71,26 +109,26 @@ test.describe('the transformer', () => {
   });
 
   // @spec JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005
-  test('centered, the slabs on the wire, at its share of the screen', async ({ page }) => {
+  test('centered, the layers on the wire, at its share of the screen', async ({ page }) => {
     for (const [size, lo, hi] of [[WIDE, 0.42, 0.54], [TALL, 0.72, 0.84]] as const) {
       await reduced(page, size);
       const m = await box(contact(page).locator('[data-model]'));
       await expectNear(cx(m), size.width / 2, 2, 'centered');
       expect(m.width / size.width).toBeGreaterThanOrEqual(lo);
       expect(m.width / size.width).toBeLessThanOrEqual(hi);
-      const front = await box(slab(page, 'embedding').locator('.ct-front'));
-      await expectNear(cy(front), cy(await box(contact(page).locator('[data-wire]'))), 2, 'slabs on the wire');
+      const wireY = cy(await box(contact(page).locator('[data-wire]')));
+      for (const l of await contact(page).locator('[data-layer]').all()) await expectNear(cy(await box(l)), wireY, 2, 'layer on the wire');
     }
   });
 
   // @spec JOURNEY-CONTACT-DRAW-006
-  test('the wire runs in from the left edge through the built slabs and stops before the unfinished ones', async ({ page }) => {
+  test('the wire runs in from the left edge through the built layers and stops before the unfinished ones', async ({ page }) => {
     await reduced(page);
     const wire = await box(contact(page).locator('[data-wire]'));
     const panel = await box(contact(page));
     await expectNear(wire.x, panel.x, 1, 'from the left edge');
-    const built = await box(slab(page, 'feed-forward').last().locator('.ct-front'));
-    const unfinished = await box(slab(page, 'unfinished').first());
+    const built = await box(layer(page, 'hidden').last());
+    const unfinished = await box(layer(page, 'unfinished').first());
     expect(wire.x + wire.width).toBeGreaterThan(built.x + built.width);
     expect(wire.x + wire.width).toBeLessThan(unfinished.x);
   });
@@ -98,7 +136,7 @@ test.describe('the transformer', () => {
 
 test.describe('the tokens', () => {
   // @spec JOURNEY-CONTACT-TOKEN-002, JOURNEY-CONTACT-TOKEN-003
-  test('accent chips in a column on the wire, between the built and unfinished slabs', async ({ page }) => {
+  test('accent chips in a column on the wire, between the built and unfinished layers', async ({ page }) => {
     for (const size of [WIDE, TALL]) {
       await reduced(page, size);
       const chips = contact(page).locator('[data-token]');
@@ -110,11 +148,11 @@ test.describe('the tokens', () => {
       expect(a.y + a.height, 'in order, top to bottom').toBeLessThanOrEqual(b.y + 1);
       const wireY = cy(await box(contact(page).locator('[data-wire]')));
       await expectNear((a.y + b.y + b.height) / 2, wireY, 2, 'centered on the wire');
-      const built = await box(slab(page, 'feed-forward').last());
-      const unfinished = await box(slab(page, 'unfinished').first());
+      const built = await box(layer(page, 'hidden').last());
+      const unfinished = await box(layer(page, 'unfinished').first());
       for (const c of [a, b]) {
-        expect(c.x, 'right of the built slabs').toBeGreaterThan(built.x + built.width - 1);
-        expect(c.x + c.width, 'left of the unfinished slabs').toBeLessThan(unfinished.x + 1);
+        expect(c.x, 'right of the built layers').toBeGreaterThan(built.x + built.width - 1);
+        expect(c.x + c.width, 'left of the unfinished layers').toBeLessThan(unfinished.x + 1);
       }
     }
   });

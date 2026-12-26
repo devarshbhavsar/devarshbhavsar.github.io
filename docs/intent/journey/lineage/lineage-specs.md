@@ -1,6 +1,6 @@
 # Lineage stop — EARS Specs
 
-Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; "a node" is one of its four circles; "the lit nodes" are the chat node and the two bucket nodes. "The gathering point" is the point on the wire to the right of the last node described in `lineage-design.md § The map`. "The map is in view" means the reveal's pull-back has finished and the view is zoomed in by less than 5% of the way to the zoom the reveal starts from. "The stop's progress" is flow's progress value for the lineage stop, 0 at its start and 1 at its end. "The stage is in place" means the lineage stop's stage is within 1 pixel of its place on screen. "The wire's line" is the horizontal line through the middle of the stage. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
+Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; "a node" is one of its four circles; "the lit nodes" are the chat node and the two bucket nodes. "The gathering point" is the point on the wire to the right of the last node described in `lineage-design.md § The map`. "The map is in view" means the reveal has finished, its pull-back done and every lit node's ring lit. "The stop's progress" is flow's progress value for the lineage stop, 0 at its start and 1 at its end. "The stage is in place" means the lineage stop's stage is within 1 pixel of its place on screen. "The wire's line" is the horizontal line through the middle of the stage. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
 
 ## The map
 
@@ -21,9 +21,9 @@ Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; 
 
 ## The hand-off
 
-- [x] **JOURNEY-LINEAGE-HAND-001**: While the page is in full-motion mode, the reveal has played and the stop's progress is above 0, the lineage stop shall draw the lit nodes' rings moving along the wire toward the gathering point, reaching it at progress 0.5.
-- [x] **JOURNEY-LINEAGE-HAND-002**: While the page is in full-motion mode, the reveal has played and the stop's progress is at least 0.5, the lineage stop shall show the red dot at the gathering point and no ring.
-- [x] **JOURNEY-LINEAGE-HAND-003**: While the page is in full-motion mode, the reveal has played and the stop's progress is above 0.3, the lineage stop shall zoom the view into the gathering point, reaching the zoom it starts the reveal from at progress 1.
+- [x] **JOURNEY-LINEAGE-HAND-001**: While the page is in full-motion mode, the reveal has played and the stop's progress is above 0, the lineage stop shall draw the lit nodes' rings moving along the wire toward the gathering point, reaching it at progress 0.85.
+- [x] **JOURNEY-LINEAGE-HAND-002**: While the page is in full-motion mode, the reveal has played and the stop's progress is at least 0.85, the lineage stop shall show the red dot at the gathering point and no ring.
+- [x] **JOURNEY-LINEAGE-HAND-003**: While the page is in full-motion mode and the reveal has played, the lineage stop shall show the whole map unzoomed and fully opaque at every progress value.
 - [x] **JOURNEY-LINEAGE-HAND-004**: While the lineage stop's stage is moving off screen toward the left, the lineage stop shall not show the red dot.
 - [x] **JOURNEY-LINEAGE-HAND-005**: While the stop's progress is 0 and the reveal has played, the lineage stop shall show the whole map with the lit nodes' rings and no dot.
 

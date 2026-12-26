@@ -1,25 +1,30 @@
 ---
-// Stop 9, the end: the Assistant as a half-built transformer with an "under construction" sign.
+// Stop 9, the end: the Assistant as a half-built neural network with an "under construction" sign.
 // The visitor's masked name arrives as tokens and stops where the unfinished layers begin; the
 // links to reach Devarsh sit below.
 // Design: docs/intent/journey/contact/contact-design.md
-// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-002, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-TOKEN-002, JOURNEY-CONTACT-TOKEN-003, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-MODE-001
+// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-002, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-007, JOURNEY-CONTACT-TOKEN-002, JOURNEY-CONTACT-TOKEN-003, JOURNEY-CONTACT-POPUP-001, JOURNEY-CONTACT-POPUP-002, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-002, JOURNEY-CONTACT-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
 import { createVisitor } from '../../visitor/visitor';
 import { tokenize } from './tokens';
-import { BOX, SLAB, slabs, COLUMN_X, SIGN, columnY } from './geometry';
+import { BOX, R, layers, nodeY, COLUMN_X, SIGN, columnY } from './geometry';
 
 const text = content.stops.contact;
 const popupId = 'popup-contact';
 const tokens = tokenize(createVisitor().read().maskedName);
 const across = (x: number) => ((x - BOX.x) / BOX.w) * 100;
 const down = (y: number) => ((y - BOX.y) / BOX.h) * 100;
-const { W, H, DX, DY } = SLAB;
-const front = (x: number) => `M${x},${-H / 2} H${x + W} V${H / 2} H${x} Z`;
-const topFace = (x: number) => `M${x},${-H / 2} L${x + DX},${-H / 2 - DY} L${x + W + DX},${-H / 2 - DY} L${x + W},${-H / 2} Z`;
-const sideFace = (x: number) => `M${x + W},${-H / 2} L${x + W + DX},${-H / 2 - DY} L${x + W + DX},${H / 2 - DY} L${x + W},${H / 2} Z`;
+const nodes = (l: (typeof layers)[number]) => Array.from({ length: l.n }, (_, j) => nodeY(j, l.n));
+// Every node of a layer joined to every node of the next, between two built layers or two
+// unfinished ones; nothing yet joins the last built layer to the first unfinished one.
+const edges = layers.slice(1).flatMap((to, k) => {
+  const from = layers[k];
+  const unfinished = to.kind === 'unfinished';
+  if (unfinished && from.kind !== 'unfinished') return [];
+  return nodes(from).flatMap((y1) => nodes(to).map((y2) => ({ d: `M${from.x + R},${y1} L${to.x - R},${y2}`, unfinished })));
+});
 const signWords = text.sign.toUpperCase().split(' ');
 ---
 <StopSection id="contact" labelledby="stop-contact-label">
@@ -31,18 +36,13 @@ const signWords = text.sign.toUpperCase().split(' ');
           <defs>
             <clipPath id="sign-band"><rect x={SIGN.x} y={SIGN.y} width={SIGN.w} height="16" rx="4" /></clipPath>
           </defs>
-          {slabs.map((s) => (
-            <g data-slab data-kind={s.kind} class:list={['ct-slab', `ct-${s.kind}`]}>
-              <path class="ct-side" d={sideFace(s.x)} />
-              <path class="ct-top" d={topFace(s.x)} />
-              <path class="ct-front" d={front(s.x)} />
-              {s.kind === 'embedding' && [-45, -25, -5, 15, 35].map((y) => <path class="ct-detail" d={`M${s.x + 8},${y} H${s.x + W - 8}`} />)}
-              {s.kind === 'attention' && [-36, -12, 12, 36].flatMap((y) => [9, 17, 25].map((dx) => <circle class="ct-dot" cx={s.x + dx} cy={y} r="3" />))}
-              {s.kind === 'feed-forward' && [-30, 0, 30].map((y) => <circle class="ct-neuron" cx={s.x + W / 2} cy={y} r="8" />)}
-              {s.kind === 'unfinished' && <path class="ct-scaffold" d={`M${s.x},${-H / 2} L${s.x + W},${H / 2} M${s.x + W},${-H / 2} L${s.x},${H / 2} M${s.x},0 H${s.x + W}`} />}
+          {edges.map((e) => <path data-edge data-dashed={e.unfinished ? '' : undefined} class:list={['ct-edge', { 'ct-edge-unfinished': e.unfinished }]} d={e.d} />)}
+          {layers.map((l) => (
+            <g data-layer data-kind={l.kind} class:list={['ct-layer', `ct-${l.kind}`]}>
+              {nodes(l).map((y) => <circle data-neuron class="ct-neuron" cx={l.x} cy={y} r={R} />)}
             </g>
           ))}
-          <!-- The construction sign, standing in front of the unfinished slabs: an A-frame board with a striped top and two legs. -->
+          <!-- The construction sign, standing in front of the unfinished layers: an A-frame board with a striped top and two legs. -->
           <g data-sign>
             <path class="ct-leg" d={`M${SIGN.x + 10},${SIGN.y + SIGN.h} L${SIGN.x + 2},${SIGN.foot} M${SIGN.x + SIGN.w - 10},${SIGN.y + SIGN.h} L${SIGN.x + SIGN.w - 2},${SIGN.foot}`} />
             <rect class="ct-board" x={SIGN.x} y={SIGN.y} width={SIGN.w} height={SIGN.h} rx="4" />
@@ -91,16 +91,11 @@ const signWords = text.sign.toUpperCase().split(' ');
   .contact-stage .contact-object { position: relative; display: block; width: var(--object-w); }
   .contact-stage [data-model] { display: block; width: 100%; height: auto; overflow: visible; }
 
-  .ct-front, .ct-top, .ct-side { stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
-  .ct-slab .ct-front { fill: var(--body); }
-  .ct-embedding .ct-front { fill: var(--detail); }
-  .ct-top { fill: var(--body); }
-  .ct-side { fill: var(--shade); }
-  .ct-unfinished .ct-front, .ct-unfinished .ct-top, .ct-unfinished .ct-side { fill: none; stroke-dasharray: 7 6; stroke-width: 3; }
-  .ct-scaffold { fill: none; stroke: var(--ink-muted); stroke-width: 1.5; }
-  .ct-detail { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-  .ct-dot { fill: var(--ink); }
-  .ct-neuron { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+  .ct-edge { fill: none; stroke: var(--ink-muted); stroke-width: 1.25; }
+  .ct-edge-unfinished { stroke-dasharray: 4 4; }
+  .ct-neuron { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
+  .ct-input .ct-neuron { fill: var(--detail); }
+  .ct-unfinished .ct-neuron { fill: none; stroke-width: 3; stroke-dasharray: 6 5; }
   .ct-board { fill: var(--surface); }
   .ct-board-line { fill: none; stroke: var(--ink); stroke-width: 3; }
   .ct-leg { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }

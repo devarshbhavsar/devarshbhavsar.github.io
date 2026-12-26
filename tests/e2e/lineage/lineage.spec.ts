@@ -154,6 +154,25 @@ test.describe('the reveal', () => {
     expect(s.text).toBe('hidden');
   });
 
+  // @spec JOURNEY-LINEAGE-POPUP-002, JOURNEY-LINEAGE-POPUP-003
+  test('the border shows only once every ring has lit', async ({ page }) => {
+    await passBothGates(page);
+    await panInto(page, 'lineage', 0.6);
+    type F = { reveal: string; outline: string; scale: number };
+    const frames = await recordFrames<F>(page, 'lineage', `
+      const ring = section.querySelectorAll('[data-ring]');
+      const last = ring[ring.length - 1];
+      return { reveal: section.dataset.reveal, outline: getComputedStyle(section.querySelector('[data-popup-control]')).outlineColor,
+        scale: new DOMMatrix(getComputedStyle(last).transform).a };
+    `, 2600, () => panInto(page, 'lineage', 1));
+    const clear = 'rgba(0, 0, 0, 0)';
+    for (const f of frames.filter((f) => f.reveal !== 'done')) expect(f.outline, `${f.reveal} at ${Math.round(f.t)} ms`).toBe(clear);
+    const done = frames.filter((f) => f.reveal === 'done');
+    expect(done.length, 'the reveal finished').toBeGreaterThan(0);
+    expect(done.at(-1)!.scale, 'last ring lit').toBeGreaterThan(0.95);
+    expect(done.at(-1)!.outline).not.toBe(clear);
+  });
+
   // @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-003
   test('the view pulls back over about 1.2 s, then the rings light left to right', async ({ page }) => {
     await passBothGates(page);
@@ -233,9 +252,9 @@ test.describe('the hand-off', () => {
   });
 
   // @spec JOURNEY-LINEAGE-HAND-002, JOURNEY-LINEAGE-HAND-003
-  test('from 0.5 the red dot shows at the gathering point and the view zooms back in, all the way at 1', async ({ page }) => {
+  test('from 0.85 the red dot shows at the gathering point, and the view never zooms', async ({ page }) => {
     await arrive(page);
-    for (const p of [0.6, 1]) {
+    for (const p of [0.9, 1]) {
       await at(page, p);
       const dot = lineage(page).locator('[data-gather-dot]');
       await expect(dot).toHaveAttribute('data-shown', '');
@@ -245,10 +264,11 @@ test.describe('the hand-off', () => {
       await expectNear(cy(d), await wireY(page), 2, 'on the wire');
       for (const o of await lineage(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))) expect(o).toBe('0');
     }
-    const scale = await lineage(page).locator('[data-zoom]').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
-    await expectNear(scale, 16, 0.2, 'zoomed all the way in at 1');
-    await at(page, 0.3);
-    expect(await lineage(page).locator('[data-zoom]').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    for (const p of [0.3, 0.6, 1]) {
+      await at(page, p);
+      const z = await lineage(page).locator('[data-zoom]').evaluate((el) => ({ t: getComputedStyle(el).transform, o: getComputedStyle(el).opacity }));
+      expect(z, `whole map at ${p}`).toEqual({ t: 'none', o: '1' });
+    }
   });
 
   // @spec JOURNEY-LINEAGE-HAND-004
