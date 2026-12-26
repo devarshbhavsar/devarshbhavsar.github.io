@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import content from '../../../src/content/stops.json' with { type: 'json' };
-import { openJourney, completeCalendar, stop, stopTop, scrollY, settle, expectNear } from '../helpers';
+import { passBothGates, openJourney, completeCalendar, stop, stopTop, scrollY, settle, expectNear } from '../helpers';
 
 /*
  * Calendar markers (beyond those in helpers.ts):
@@ -335,6 +335,33 @@ test.describe('sidebar', () => {
     await expect(t).toHaveText('20');
     expect(await t.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await tokenRgb(page, 'accent'));
     await expect(sidebar(page).locator('[data-mini-heading]')).toHaveText(/December/);
+  });
+
+  // @spec JOURNEY-CALENDAR-SIDE-006
+  test('the small month view’s heading is left-aligned, on the calendar page and on the laptop’s screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await passBothGates(page);
+    const headings = page.locator('[data-mini-heading]');
+    const n = await headings.count();
+    expect(n, 'the calendar page and the laptop screen').toBeGreaterThanOrEqual(2);
+    let checked = 0;
+    for (let i = 0; i < n; i++) {
+      const m = await headings.nth(i).evaluate((el) => {
+        const view = el.closest('[data-mini-month]') as HTMLElement;
+        if (view.hidden || !el.textContent) return null;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect(), box = view.getBoundingClientRect();
+        if (!text.width) return null;
+        const pad = parseFloat(getComputedStyle(view).paddingLeft) * (box.width / view.offsetWidth);
+        return { textLeft: text.left, contentLeft: box.left + pad, scale: box.width / view.offsetWidth };
+      });
+      if (!m) continue;
+      checked++;
+      expect(Math.abs(m.textLeft - m.contentLeft), `heading ${i} at the left edge`).toBeLessThanOrEqual(2 * m.scale + 0.5);
+    }
+    expect(checked, 'at least the page and the laptop screen').toBeGreaterThanOrEqual(2);
   });
 
   // @spec JOURNEY-CALENDAR-SIDE-004

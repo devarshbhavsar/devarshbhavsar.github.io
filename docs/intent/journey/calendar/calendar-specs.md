@@ -28,6 +28,7 @@ Design: `calendar-design.md`. "Journey date" is the visitor's date set at page l
 - [x] **JOURNEY-CALENDAR-SIDE-002**: While the screen is at least 768 pixels wide, the calendar stop shall keep the sidebar clear of today's box.
 - [x] **JOURNEY-CALENDAR-SIDE-003**: While JavaScript is running and the screen is at least 600 pixels tall, the sidebar shall show a small month view of the journey date's month, with today's date number inside a filled circle in the `accent` color role.
 - [x] **JOURNEY-CALENDAR-SIDE-004**: The sidebar shall show links to Devarsh's resume, LinkedIn and email, whose labels and targets come from the site's content file.
+- [x] **JOURNEY-CALENDAR-SIDE-006**: Wherever the calendar is drawn, the calendar stop's page included and the laptop stop's screen included, the sidebar shall left-align the small month view's heading, its month and year, with the view's left edge.
 - [x] **JOURNEY-CALENDAR-SIDE-005**: While the page is in the no-script presentation or the screen is less than 600 pixels tall, the sidebar shall show its links without the small month view.
 - [x] **JOURNEY-CALENDAR-SIDE-006**: While the screen is less than 768 pixels wide, the calendar stop shall not show the sidebar.
 

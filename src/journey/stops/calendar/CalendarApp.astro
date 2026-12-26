@@ -55,6 +55,9 @@ const LINKS = ['resume', 'linkedin', 'email'] as const;
   /* Global, under [data-calendar], because scene.ts adds day boxes at run time. */
   [data-calendar] {
     position: relative;
+    /* Drawn inside the laptop's popup-control button too, whose text centers by default. */
+    /* @spec JOURNEY-CALENDAR-SIDE-006 */
+    text-align: start;
     height: 100vh;
     height: 100svh;
     overflow: hidden;
