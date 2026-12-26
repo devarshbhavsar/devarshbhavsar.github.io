@@ -155,7 +155,7 @@ test.describe('the reveal', () => {
   });
 
   // @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-003
-  test('once in place the view pulls back over about 1.4 s, then the rings light left to right', async ({ page }) => {
+  test('the view pulls back over about 1.2 s, then the rings light left to right', async ({ page }) => {
     await passBothGates(page);
     const top = await stopTop(page, 'lineage');
     type F = { reveal: string; scales: number[] };
@@ -166,13 +166,28 @@ test.describe('the reveal', () => {
     const first = (pred: (f: F & { t: number }) => boolean) => frames.find(pred)?.t ?? NaN;
     const pullStart = first((f) => f.reveal === 'pulling');
     const pullEnd = first((f) => f.reveal === 'lighting');
-    expect(pullEnd - pullStart, 'pull-back').toBeGreaterThanOrEqual(1100);
-    expect(pullEnd - pullStart, 'pull-back').toBeLessThanOrEqual(1700);
+    expect(pullEnd - pullStart, 'pull-back').toBeGreaterThanOrEqual(1000);
+    expect(pullEnd - pullStart, 'pull-back').toBeLessThanOrEqual(1500);
     const lit = [0, 1, 2].map((k) => first((f) => f.reveal !== 'pulling' && f.scales[k] > 0.5));
     for (let k = 1; k < 3; k++) {
       expect(lit[k] - lit[k - 1], `ring ${k} after ring ${k - 1}`).toBeGreaterThanOrEqual(150);
       expect(lit[k] - lit[k - 1], `ring ${k} after ring ${k - 1}`).toBeLessThanOrEqual(350);
     }
+  });
+
+  // @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-005
+  test('the reveal starts three quarters into the pan, and the map is half shown by the pull-back’s midpoint', async ({ page }) => {
+    await passBothGates(page);
+    await panInto(page, 'lineage', 0.6);
+    await expect(lineage(page)).toHaveAttribute('data-reveal', 'waiting');
+    type F = { reveal: string; opacity: number };
+    const frames = await recordFrames<F>(page, 'lineage', `
+      return { reveal: section.dataset.reveal, opacity: Number(getComputedStyle(section.querySelector('[data-zoom]')).opacity) };
+    `, 1800, () => panInto(page, 'lineage', 0.8));
+    const start = frames.find((f) => f.reveal === 'pulling');
+    expect(start, 'started at 80% of the pan').toBeTruthy();
+    const mid = frames.filter((f) => f.t >= start!.t + 600 && f.reveal === 'pulling');
+    for (const f of mid) expect(f.opacity, `at ${Math.round(f.t - start!.t)} ms`).toBeGreaterThanOrEqual(0.5);
   });
 
   // @spec JOURNEY-LINEAGE-REVEAL-004

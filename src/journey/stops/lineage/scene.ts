@@ -5,11 +5,14 @@
 import type { StopScene } from '../../scene';
 import { LIT, RING_R, nodeX, GATHER_X, ZOOM_IN } from './geometry';
 
-const PULL_BACK = 1400;
+const PULL_BACK = 1200;
+/** How far the pan into the stage has gone when the reveal starts: before the glide has slowed into place. */
+const REVEAL_AT = 0.75;
 const LIGHT_GAP = 250;
 const POP = 300;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -32,7 +35,7 @@ let lastProgress = 0;
 function setZoom(inward: number) {
   if (!zoomEl || !stage) return;
   zoomEl.style.transform = inward <= 0 ? '' : `scale(${Math.pow(ZOOM_IN, inward)})`;
-  const t = clamp((inward - 0.15) / 0.4);
+  const t = clamp((inward - 0.4) / 0.45);
   const opacity = 1 - t * t * (3 - 2 * t);
   zoomEl.style.opacity = String(opacity);
   // Fully faded, the scaled-up map is not painted at all.
@@ -53,7 +56,7 @@ function placeRing(k: number, g: number, s: number) {
 }
 
 /** The pull-back, then the rings lighting one by one. Once per page load. */
-// @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-003, JOURNEY-LINEAGE-REVEAL-004
+// @spec JOURNEY-LINEAGE-REVEAL-002, JOURNEY-LINEAGE-REVEAL-003, JOURNEY-LINEAGE-REVEAL-004, JOURNEY-LINEAGE-REVEAL-005
 function reveal() {
   if (!section || !stage || revealing) return;
   revealing = true;
@@ -62,7 +65,8 @@ function reveal() {
   const step = (now: number) => {
     const t = now - t0;
     if (t < PULL_BACK) {
-      setZoom(1 - easeInOut(t / PULL_BACK));
+      // Fast at first, settling into the whole map.
+      setZoom(1 - easeOut(t / PULL_BACK));
       rings.forEach((_, k) => placeRing(k, 0, 0));
       requestAnimationFrame(step);
       return;
@@ -126,8 +130,9 @@ export const scene: StopScene = {
   render(p) {
     if (!section || !stage) return;
     lastProgress = p;
-    // The stage in its place: the map is revealed, once.
-    if (Math.abs(section.getBoundingClientRect().left) < 1) reveal();
+    // The stage three quarters of the way in: the map is revealed, once.
+    const vw = document.documentElement.clientWidth;
+    if (1 - section.getBoundingClientRect().left / vw >= REVEAL_AT) reveal();
     handOff(p);
   },
 };

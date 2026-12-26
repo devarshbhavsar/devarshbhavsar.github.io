@@ -14,7 +14,8 @@ Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; 
 ## The reveal
 
 - [x] **JOURNEY-LINEAGE-REVEAL-001**: While the page is in full-motion mode and the reveal has not played, the lineage stop shall show the view zoomed into the gathering point, with no node visible.
-- [x] **JOURNEY-LINEAGE-REVEAL-002**: When the stage is first in place in full-motion mode, the lineage stop shall pull the view back until the whole map shows, over between 1.1 and 1.7 seconds.
+- [x] **JOURNEY-LINEAGE-REVEAL-002**: When the pan into the lineage stop's stage is first at least three quarters done in full-motion mode, the lineage stop shall pull the view back until the whole map shows, over between 1.0 and 1.5 seconds.
+- [x] **JOURNEY-LINEAGE-REVEAL-005**: While the reveal's pull-back plays, the lineage stop shall show the map at least half opaque from the pull-back's midpoint on.
 - [x] **JOURNEY-LINEAGE-REVEAL-003**: When the pull-back ends, the lineage stop shall light the lit nodes' rings one after another from left to right, between 0.15 and 0.35 seconds apart.
 - [x] **JOURNEY-LINEAGE-REVEAL-004**: Once the reveal has played, the lineage stop shall not play it again for the life of the page.
 
