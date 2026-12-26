@@ -24,10 +24,10 @@ Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "th
 
 ## The dot rides in
 
-- [x] **JOURNEY-AIRPORT-ARRIVE-001**: While the page is in full-motion mode, the pass is not issued and the pan is under way but less than half done, the airport stop shall show the red dot on the wire's line between where the outlet's right edge stood when the pan began and the screen's horizontal middle.
-- [x] **JOURNEY-AIRPORT-ARRIVE-002**: While the page is in full-motion mode, the pass is not issued and the pan is at least half done and not finished, the airport stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels.
+- [x] **JOURNEY-AIRPORT-ARRIVE-001**: While the page is in full-motion mode and the pan is under way but less than half done, the airport stop shall show the red dot on the wire's line between where the outlet's right edge stood when the pan began and the screen's horizontal middle.
+- [x] **JOURNEY-AIRPORT-ARRIVE-002**: While the page is in full-motion mode, the pan is at least half done and not finished, and the pass's left edge is right of the screen's middle by more than 14 pixels, the airport stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels.
 - [x] **JOURNEY-AIRPORT-ARRIVE-003**: The airport stop shall never show any part of the riding-in dot left of the outlet's right edge or right of the pass's left edge.
-- [x] **JOURNEY-AIRPORT-ARRIVE-004**: While the pass is issued, the airport stop shall not show the riding-in dot.
+- [x] **JOURNEY-AIRPORT-ARRIVE-004**: When the visitor scrolls from the airport stop back toward the machine stop, the airport stop shall show the riding-in dot as it shows at each pan value on the way in, whether or not the pass is issued.
 
 ## The dot rides on
 

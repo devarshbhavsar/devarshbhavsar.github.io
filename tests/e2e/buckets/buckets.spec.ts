@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { openJourney, completeCalendar, completeChat, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop } from '../helpers';
+import { openJourney, completeCalendar, completeChat, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop, panInto } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -368,15 +368,18 @@ test.describe('the visitor’s data arrives', () => {
   });
 
   // @spec JOURNEY-BUCKETS-ARRIVE-006
-  test('once arrived, the files stay and the dot never shows again', async ({ page }) => {
+  test('once arrived, the files stay, and scrolling back the dot rides back toward the chat device', async ({ page }) => {
     await open(page);
     const dot = buckets(page).locator('[data-arrival-dot]');
-    for (const y of [await stopTop(page, 'chat'), Math.round(((await stopTop(page, 'chat')) + (await stopTop(page, 'buckets'))) / 2)]) {
-      await page.evaluate((y) => window.scrollTo(0, y), y);
-      await settle(page);
-      await expect(dot).toBeHidden();
+    for (const f of [0.7, 0.3]) {
+      await panInto(page, 'buckets', f);
+      await expect(dot, `riding back at ${f}`).toHaveAttribute('data-shown', '');
       expect(await files(page, 'first').evaluateAll((fs) => fs.map((f) => parseFloat(getComputedStyle(f).opacity)))).toEqual([1, 1, 1]);
     }
+    await page.evaluate((y) => window.scrollTo(0, y), await stopTop(page, 'chat'));
+    await settle(page);
+    await expect(dot).not.toHaveAttribute('data-shown', '');
+    expect(await files(page, 'first').evaluateAll((fs) => fs.map((f) => parseFloat(getComputedStyle(f).opacity)))).toEqual([1, 1, 1]);
   });
 });
 

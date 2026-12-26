@@ -230,7 +230,7 @@ test.describe('printing and check-in', () => {
         });
         if (s.print !== 'waiting') {
           if (issuedAt < 0) { issuedAt = f; expect(s.pass, `issued once the dot is behind the pass at ${size.width}`).toBeLessThanOrEqual(s.mid - 14 + 0.5); }
-          expect(s.shown, 'no riding-in dot once issued').toBe(false);
+          expect(s.shown, 'gone in behind the pass').toBe(s.pass > s.mid - 14);
           continue;
         }
         expect(s.shown, `riding at ${f.toFixed(2)}, ${size.width}`).toBe(true);
@@ -241,6 +241,18 @@ test.describe('printing and check-in', () => {
       }
       expect(issuedAt, `issued before the stage was in place at ${size.width}`).toBeGreaterThan(0);
       expect(issuedAt).toBeLessThan(1);
+    }
+  });
+
+  // @spec JOURNEY-AIRPORT-ARRIVE-004
+  test('scrolling back toward the machine, the dot rides back out of the pass, which stays printed', async ({ page }) => {
+    await passBothGates(page);
+    await jumpTo(page, await stopTop(page, 'airport'));
+    await expect(airport(page)).not.toHaveAttribute('data-print', 'waiting');
+    for (const f of [0.6, 0.3]) {
+      await panInto(page, 'airport', f);
+      await expect(airport(page).locator('[data-arrival-dot]'), `riding back at ${f}`).toHaveAttribute('data-shown', '');
+      await expect(airport(page)).not.toHaveAttribute('data-print', 'waiting');
     }
   });
 

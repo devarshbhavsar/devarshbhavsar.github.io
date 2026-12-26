@@ -12,10 +12,10 @@ Design: `machine-design.md`. "The machine" is the machine stop's drawn processin
 
 ## The dot arrives
 
-- [x] **JOURNEY-MACHINE-ARRIVE-001**: While the page is in full-motion mode, the scan has not started and the pan is under way but has gone less than 0.5, the machine stop shall show the red dot on the wire's line between where the gathering point stood when the pan began and the screen's horizontal middle, further from the gathering point, relative to the wire, the further the pan has gone.
-- [x] **JOURNEY-MACHINE-ARRIVE-004**: While the page is in full-motion mode, the scan has not started and the pan has gone at least 0.5, the machine stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels, so that the machine, arriving, takes it in at its intake.
+- [x] **JOURNEY-MACHINE-ARRIVE-001**: While the page is in full-motion mode, the pan is under way but has gone less than 0.5, the machine stop shall show the red dot on the wire's line between where the gathering point stood when the pan began and the screen's horizontal middle, further from the gathering point, relative to the wire, the further the pan has gone.
+- [x] **JOURNEY-MACHINE-ARRIVE-004**: While the page is in full-motion mode, the pan has gone at least 0.5 and the intake's left edge is right of the screen's middle by more than 14 pixels, the machine stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels, so that the machine, arriving, takes it in at its intake.
 - [x] **JOURNEY-MACHINE-ARRIVE-002**: The machine stop shall never show any part of the red dot over the machine.
-- [x] **JOURNEY-MACHINE-ARRIVE-003**: Once the scan has started, the machine stop shall show no dot for the life of the page.
+- [x] **JOURNEY-MACHINE-ARRIVE-003**: When the visitor scrolls from the machine stop back toward the lineage stop, the machine stop shall show the dot as it shows at each pan value on the way in, whether or not the scan has played.
 
 ## The scan
 

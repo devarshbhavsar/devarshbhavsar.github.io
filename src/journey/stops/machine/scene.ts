@@ -71,7 +71,7 @@ const DOT_R = 14;
 /**
  * The red dot eases from the lineage stop's gathering point to the middle of the screen over the
  * first half of the pan, then holds the middle while the wire slides under it, until the machine
- * arrives and takes it in at the intake.
+ * arrives and takes it in at the intake. The ride follows the scroll both ways; the scan plays the first time.
  * @spec JOURNEY-MACHINE-ARRIVE-001, JOURNEY-MACHINE-ARRIVE-002, JOURNEY-MACHINE-ARRIVE-003, JOURNEY-MACHINE-ARRIVE-004
  */
 function ride() {
@@ -82,7 +82,7 @@ function ride() {
   const pan = Math.min(1, Math.max(0, 1 - left / vw));
   if (Math.abs(left) < 1) scan();
   const gather = lineage?.querySelector<SVGElement>('[data-gather]')?.getBoundingClientRect();
-  if (started || !gather || pan <= 0 || pan >= 1) {
+  if (!gather || pan <= 0 || pan >= 1) {
     delete dot.dataset.shown;
     return;
   }
@@ -97,7 +97,10 @@ function ride() {
   // Nothing of the dot, its glow or its tail shows over the machine.
   dot.style.clipPath = `inset(${-vh}px ${x - to}px ${-vh}px ${-vw}px)`;
   // The dot wholly inside the intake: the machine has taken the data in.
-  if (to <= x - DOT_R) scan();
+  if (to <= x - DOT_R) {
+    delete dot.dataset.shown;
+    scan();
+  }
 }
 
 /**

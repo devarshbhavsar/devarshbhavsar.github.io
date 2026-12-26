@@ -187,7 +187,7 @@ function ride() {
   if (Math.abs(left) < 1) arrive();
   const answered = (visitor?.read().name ?? '') !== '';
   const device = deviceSide();
-  if (dataArrived || !answered || !device || pan <= 0 || pan >= 1) {
+  if (!answered || !device || pan <= 0 || pan >= 1) {
     delete dot.dataset.shown;
     return;
   }
@@ -203,7 +203,10 @@ function ride() {
   // (Relative to the dot's own box, at x.)
   dot.style.clipPath = `inset(${-vh}px ${x - to}px ${-vh}px ${from - x}px)`;
   // The dot wholly inside the first bucket: the data has arrived.
-  if (to <= x - DOT_R) arrive();
+  if (to <= x - DOT_R) {
+    delete dot.dataset.shown;
+    arrive();
+  }
 }
 
 /**

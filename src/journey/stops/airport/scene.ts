@@ -47,7 +47,7 @@ function place(dot: HTMLElement, pan: number, from: number, to: number, left: nu
 /**
  * The dot eases out of the machine's outlet to the middle of the screen over the first half of the
  * pan, holds the middle while the wire slides under it, and goes in behind the pass, which then
- * prints; once the pass is issued it does not show again.
+ * prints the first time; the ride follows the scroll both ways.
  * @spec JOURNEY-AIRPORT-ARRIVE-001, JOURNEY-AIRPORT-ARRIVE-002, JOURNEY-AIRPORT-ARRIVE-003, JOURNEY-AIRPORT-ARRIVE-004
  */
 function arrive() {
@@ -57,11 +57,13 @@ function arrive() {
   const pan = clamp(1 - left / vw);
   // The stage in its place: the pass is issued, whether or not the ride was seen.
   if (Math.abs(left) < 1) issue();
-  if (issued || pan <= 0 || pan >= 1) {
+  const to = pass.getBoundingClientRect().left;
+  // The pass past the middle: the dot is behind it, and the pass is issued.
+  if (pan > 0 && to <= vw / 2 - DOT_R) issue();
+  if (pan <= 0 || pan >= 1 || to <= vw / 2 - DOT_R) {
     delete arrival.dataset.shown;
     return;
   }
-  const to = pass.getBoundingClientRect().left;
   const x = place(arrival, pan, outlet.getBoundingClientRect().right, to, left);
   // The dot wholly behind the pass: the pass is issued.
   if (to <= x - DOT_R) {

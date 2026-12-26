@@ -82,7 +82,7 @@ test.describe('the dot arrives', () => {
   test('the dot eases from the gathering point to the middle of the screen, holds it, and goes into the intake as it arrives', async ({ page }) => {
     await atLineage(page);
     let last = -Infinity;
-    for (const f of [0.1, 0.2, 0.3, 0.4, 0.6, 0.8]) {
+    for (const f of [0.1, 0.2, 0.3, 0.4, 0.6, 0.7]) {
       await panInto(page, 'machine', f);
       const dot = machine(page).locator('[data-arrival-dot]');
       await expect(dot, `shown at ${f}`).toHaveAttribute('data-shown', '');
@@ -133,14 +133,23 @@ test.describe('the dot arrives', () => {
   });
 
   // @spec JOURNEY-MACHINE-ARRIVE-003
-  test('once the scan has started, no dot in either direction', async ({ page }) => {
+  test('scrolling back toward the lineage stop, the dot rides back out of the intake, after the scan too', async ({ page }) => {
     await atLineage(page);
     await jumpTo(page, await stopTop(page, 'machine'));
     await expect(machine(page)).not.toHaveAttribute('data-scan', 'waiting');
-    for (const f of [0.5, 0.2, 0.8]) {
+    const xs: number[] = [];
+    for (const f of [0.7, 0.5, 0.2]) {
       await panInto(page, 'machine', f);
-      await expect(machine(page).locator('[data-arrival-dot]')).not.toHaveAttribute('data-shown', '');
+      const dot = machine(page).locator('[data-arrival-dot]');
+      await expect(dot, `shown at ${f}`).toHaveAttribute('data-shown', '');
+      // Along the wire, from the gathering point.
+      xs.push(await dot.locator('.dot-core').evaluate((e) => { const b = e.getBoundingClientRect(); const g = document.querySelector('section[data-stop="lineage"] [data-gather]')!.getBoundingClientRect(); return b.left + b.width / 2 - (g.left + g.width / 2); }));
     }
+    // Back toward the gathering point.
+    expect(xs[2]).toBeLessThan(xs[1]);
+    expect(xs[1]).toBeLessThan(xs[0] + 1);
+    await jumpTo(page, await stopTop(page, 'machine'));
+    await expect(machine(page)).toHaveAttribute('data-scan', 'done', { timeout: 5000 });
   });
 });
 
