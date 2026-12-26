@@ -94,8 +94,8 @@
         "date": "Date",
         "flight": "Flight",
         "seat": "Seat",
-        "fromValue": "CAL",
-        "toValue": "DEV",
+        "fromValue": "SFO",
+        "toValue": "JFK",
         "flightValue": "DB 9",
         "seatValue": "1A",
         "stamp": "Lounge"

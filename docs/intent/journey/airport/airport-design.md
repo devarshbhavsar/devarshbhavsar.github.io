@@ -18,8 +18,8 @@ A paper boarding pass in the site's cartoon style: a `surface` card with rounded
 | Field | Value |
 |---|---|
 | Passenger | The visitor's masked name, from the visitor interface. |
-| From | `CAL`, the calendar where the journey began. |
-| To | `DEV`, where the journey ends. |
+| From | `SFO`, San Francisco. |
+| To | `JFK`, New York. |
 | Date | The journey date, from the visitor interface, as day and short month (for example `25 DEC`); `TODAY` in the no-script presentation, where the page cannot know the visitor's date. |
 | Flight | `DB 9`, the journey's ninth stop. |
 | Seat | `1A`. |
@@ -56,7 +56,7 @@ Below the pass, centered under it, from the site's content file: a title, **Loun
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
-| What the fields say | The masked name, the journey date, and route, flight and seat values drawn from the journey itself (`CAL` to `DEV`, stop 9, seat 1A). | Real airport codes and a real flight number. | Real codes would invent a trip; values taken from the journey keep the pass a picture of the visitor's own data, as every stop's picture is. |
+| What the fields say | The masked name and the journey date, a real coast-to-coast route (`SFO` to `JFK`), and flight and seat values drawn from the journey itself (stop 9, seat 1A). | Route codes made from the journey (`CAL` for the calendar to `DEV` for Devarsh); a real flight number too. | Real airport codes make the pass read at a glance as a boarding pass; made-up codes read as typos to a visitor who doesn't know the journey. The flight number stays the journey's own, so the pass names no real airline's flight. |
 | How the pass is built | Page elements styled in the cartoon style. | An SVG drawing with text inside it. | Most of the pass is text, and the masked name and date are visitor data every mode carries as readable text; page text wraps, scales and is read by crawlers and find in page. |
 | What the check-in shows | A beam passing down the barcode and a lounge stamp. | A turnstile or lounge door opening. | The stamp says "checked into the lounge" on the pass itself, so the stop keeps one main object. |
 | No `accent` on the pass | The name prints in `ink`. | The masked name in `accent`, as visitor data. | The name is masked now: no longer sensitive data in transit. Red stays the mark of data that still needs handling, which is what made it red up to the machine. |
