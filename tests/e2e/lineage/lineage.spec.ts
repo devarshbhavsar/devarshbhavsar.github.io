@@ -11,7 +11,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   [data-ring]                        the accent ring around a lit node
  *   [data-zoom]                        the map's wrapper (never transformed)
  *   [data-gather]                      the gathering point; [data-gather-dot] the red dot there
- *   section[data-reveal]               waiting | splitting | done (full motion)
+ *   section[data-reveal]               waiting | done (full motion): done while the map is in view
  *   .lineage-stage[data-in-view]       the map is in view (full motion)
  */
 
@@ -31,7 +31,7 @@ async function reduced(page: Page, size = WIDE) {
   await settle(page);
 }
 
-/** Full motion, past both gates, at the lineage stop's start with the split played. */
+/** Full motion, past both gates, at the lineage stop's start, the map in view. */
 async function arrive(page: Page, size = WIDE) {
   await page.setViewportSize(size);
   await passBothGates(page);
@@ -209,61 +209,66 @@ test.describe('arriving', () => {
     expect(done.at(-1)!.outline).not.toBe(clear);
   });
 
-  // @spec JOURNEY-LINEAGE-REVEAL-003, JOURNEY-LINEAGE-ARRIVE-005
-  test('as the calendar node passes the dot, the dot splits into the rings, which slide out to their nodes together', async ({ page }) => {
+  // @spec JOURNEY-LINEAGE-ARRIVE-005, JOURNEY-LINEAGE-ARRIVE-009
+  test('the dot goes in behind the calendar circle, and then the rings and the border show at once', async ({ page }) => {
     await passBothGates(page);
-    await panInto(page, 'lineage', 0.4);
-    type F = { reveal: string; dot: boolean; dotX: number; cal: number; mid: number; pan: number; rings: { x: number; y: number; w: number }[]; nodes: number[]; wireY: number };
-    const frames = await recordFrames<F>(page, 'lineage', `
-      const r = (e) => e.getBoundingClientRect();
-      const rings = [...section.querySelectorAll('[data-ring]')].map((e) => { const b = r(e); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width }; });
-      const nodes = [...section.querySelectorAll('[data-node][data-lit] [data-node-circle]')].map((e) => { const b = r(e); return b.left + b.width / 2; });
-      const dot = section.querySelector('[data-arrival-dot]');
-      const core = r(dot.querySelector('.dot-core'));
-      const w = r(section.querySelector('[data-wire]'));
-      return { reveal: section.dataset.reveal, dot: getComputedStyle(dot).visibility === 'visible' && Number(getComputedStyle(dot).opacity) > 0.01,
-        dotX: core.left + core.width / 2, rings, nodes, wireY: w.top + w.height / 2, mid: document.documentElement.clientWidth / 2,
-        cal: (() => { const c = r(section.querySelector('[data-node][data-index="0"] [data-node-circle]')); return c.left + c.width / 2; })(),
-        pan: Math.min(1, Math.max(0, 1 - section.getBoundingClientRect().left / document.documentElement.clientWidth)) };
-    `, 2200, async () => { await page.waitForTimeout(80); await panInto(page, 'lineage', 1); });
-    const splitIdx = frames.findIndex((f) => f.reveal === 'splitting');
-    expect(splitIdx, 'the split happened').toBeGreaterThan(0);
-    const split = frames[splitIdx];
-    const before = frames[splitIdx - 1];
-    const done = frames.find((f) => f.reveal === 'done')!;
-    // It starts as the pan settles, at the dot's place and size; the dot is gone in that frame.
-    expect(split.cal, 'the calendar node has passed the dot').toBeLessThanOrEqual(split.mid + 0.5);
-    expect(before.cal, 'not before').toBeGreaterThan(before.mid);
-    expect(before.dot, 'the dot rode in until then').toBe(true);
-    expect(split.dot, 'the dot gives way to the rings').toBe(false);
-    const dotW = await lineage(page).locator('[data-arrival-dot] .dot-core').evaluate((e) => e.getBoundingClientRect().width);
-    for (const [k, ring] of split.rings.entries()) {
-      await expectNear(ring.x, split.mid, 4, `ring ${k} starts at the dot`);
-      await expectNear(ring.y, split.wireY, 2, `ring ${k} on the wire`);
-      expect(ring.w, `ring ${k} starts at the dot's size`).toBeLessThanOrEqual(dotW * 1.3);
-    }
-    expect(done.t - split.t).toBeGreaterThanOrEqual(500);
-    expect(done.t - split.t).toBeLessThanOrEqual(950);
-    const end = frames.at(-1)!;
-    for (const [k, ring] of end.rings.entries()) await expectNear(ring.x, end.nodes[k], 2, `ring ${k} at its node`);
-    expect(Math.min(...end.rings.map((r) => r.w)), 'full size').toBeGreaterThan(dotW * 1.5);
-    const moving = frames.filter((f) => f.t >= split.t && f.t <= done.t);
-    for (let i = 1; i < moving.length; i++) {
-      for (let k = 0; k < 3; k++) {
-        const d0 = Math.abs(moving[i - 1].rings[k].x - moving[i - 1].nodes[k]), d1 = Math.abs(moving[i].rings[k].x - moving[i].nodes[k]);
-        expect(d1, `ring ${k} only nears its node`).toBeLessThanOrEqual(d0 + 1);
+    let partly = false, inView = false;
+    for (let f = 0.5; f <= 0.85; f += 0.01) {
+      await panInto(page, 'lineage', f);
+      const s = await lineage(page).evaluate((el) => {
+        const dot = el.querySelector<HTMLElement>('[data-arrival-dot]')!;
+        const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
+        const clip = getComputedStyle(dot).clipPath;
+        const right = Number(/inset\([^ ]+ ([-\d.]+)px/.exec(clip)?.[1] ?? 0);
+        return {
+          inView: el.querySelector('.lineage-stage')!.hasAttribute('data-in-view'),
+          shown: getComputedStyle(dot).visibility === 'visible',
+          x: core.left + core.width / 2, visR: core.left + core.width / 2 - right,
+          cal: el.querySelector('[data-node][data-index="0"] [data-node-circle]')!.getBoundingClientRect().left,
+          scales: [...el.querySelectorAll('[data-ring]')].map((r) => { const m = getComputedStyle(r).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }),
+          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).outlineColor,
+        };
+      });
+      if (!s.inView) {
+        expect(inView, 'in view only once, going in').toBe(false);
+        expect(s.shown, `the dot at ${f.toFixed(2)}`).toBe(true);
+        expect(s.visR, `nothing over the calendar circle at ${f.toFixed(2)}`).toBeLessThanOrEqual(s.cal + 0.5);
+        if (s.visR < s.x + 13) partly = true;
+        for (const sc of s.scales) expect(sc, 'no ring yet').toBeLessThan(0.01);
+        expect(s.outline).toBe('rgba(0, 0, 0, 0)');
+      } else {
+        inView = true;
+        expect(s.shown, 'the dot has gone in').toBe(false);
+        for (const sc of s.scales) expect(sc, 'every ring at full size').toBeGreaterThan(0.99);
+        expect(s.outline, 'the border with them').not.toBe('rgba(0, 0, 0, 0)');
       }
     }
+    expect(partly, 'the circle passed in front of the dot').toBe(true);
+    expect(inView, 'the map came into view').toBe(true);
   });
 
-  // @spec JOURNEY-LINEAGE-REVEAL-004
-  test('the split plays once a page load', async ({ page }) => {
+  // @spec JOURNEY-LINEAGE-ARRIVE-010
+  test('scrolling back toward the buckets, the dot comes back out and rides back into the second bucket', async ({ page }) => {
     await arrive(page);
-    await jumpTo(page, await stopTop(page, 'buckets'));
-    await jumpTo(page, await stopTop(page, 'lineage'));
-    await expect(lineage(page)).toHaveAttribute('data-reveal', 'done');
-    const scales = await lineage(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => new DOMMatrix(getComputedStyle(e).transform).a));
-    for (const sc of scales) expect(sc).toBeGreaterThan(0.95);
+    await panInto(page, 'lineage', 0.55);
+    await expect(lineage(page)).toHaveAttribute('data-reveal', 'waiting');
+    const at = async () => lineage(page).evaluate((el) => {
+      const dot = el.querySelector('[data-arrival-dot]')!;
+      const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
+      return { shown: getComputedStyle(dot).visibility === 'visible', x: core.left + core.width / 2, mid: document.documentElement.clientWidth / 2,
+        out: document.querySelector('section[data-stop="buckets"] [data-wire="out"]')!.getBoundingClientRect().left,
+        rings: [...el.querySelectorAll('[data-ring]')].map((r) => new DOMMatrix(getComputedStyle(r).transform).a) };
+    });
+    const mid = await at();
+    expect(mid.shown).toBe(true);
+    await expectNear(mid.x, mid.mid, 3, 'holding the middle');
+    for (const sc of mid.rings) expect(sc).toBeLessThan(0.01);
+    await panInto(page, 'lineage', 0.1);
+    const near = await at();
+    expect(near.shown).toBe(true);
+    // Along the wire, back toward where it leaves the bucket.
+    expect(near.x - near.out, 'back toward the bucket').toBeLessThan(mid.x - mid.out);
+    expect(near.x - near.out, 'close to where the wire leaves it').toBeLessThan(0.3 * near.mid);
   });
 });
 
@@ -314,15 +319,14 @@ test.describe('the dot arrives', () => {
   });
 
   // @spec JOURNEY-LINEAGE-ARRIVE-004
-  test('once the split starts the arrival dot is gone for good', async ({ page }) => {
-    await passBothGates(page);
-    await panInto(page, 'lineage', 0.6);
-    const frames = await recordFrames<F>(page, 'lineage', probe, 1600, async () => { await page.waitForTimeout(80); await panInto(page, 'lineage', 1); });
-    expect(frames.some((f) => f.reveal === 'waiting' && f.shown), 'it rode in').toBe(true);
-    for (const f of frames.filter((f) => f.reveal !== 'waiting')) expect(f.shown && f.opacity > 0.01, f.reveal).toBe(false);
-    // Back toward the buckets and in again: no arrival dot.
-    await panInto(page, 'lineage', 0.5);
-    expect((await recordFrames<F>(page, 'lineage', probe, 100)).every((f) => !f.shown)).toBe(true);
+  test('no arrival dot once it has gone in, nor before the pan', async ({ page }) => {
+    await arrive(page);
+    const shown = () => lineage(page).locator('[data-arrival-dot]').evaluate((d) => getComputedStyle(d).visibility === 'visible');
+    expect(await shown()).toBe(false);
+    await panInto(page, 'lineage', 0.95);
+    expect(await shown()).toBe(false);
+    await jumpTo(page, await stopTop(page, 'buckets'));
+    expect(await shown()).toBe(false);
   });
 });
 

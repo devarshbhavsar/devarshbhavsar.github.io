@@ -1,6 +1,6 @@
 # Lineage stop — EARS Specs
 
-Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; "a node" is one of its four circles; "the lit nodes" are the chat node and the two bucket nodes. "The gathering point" is the point on the wire to the right of the last node described in `lineage-design.md § The map`. "The map is in view" means the arrival has finished, every lit node's ring at its node. "The split" is the arrival dot turning into the rings described in `lineage-design.md § Arriving`. "The stop's progress" is flow's progress value for the lineage stop, 0 at its start and 1 at its end. "The stage is in place" means the lineage stop's stage is within 1 pixel of its place on screen. "The wire's line" is the horizontal line through the middle of the stage. "The pan" is the view's sideways movement from the buckets stop's stage to the lineage stop's, and how far it has gone is the fraction of a screen width the lineage stage has moved in from the right; "the arrival dot" is the red dot that rides in during the pan. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
+Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; "a node" is one of its four circles; "the lit nodes" are the chat node and the two bucket nodes. "The gathering point" is the point on the wire to the right of the last node described in `lineage-design.md § The map`. "The calendar circle" is the calendar node's circle. "The dot has gone in" means the calendar circle's left edge is at least the red dot's radius (14 pixels) left of the screen's horizontal middle, or the lineage stop's stage is in place or left of it. "The map is in view" means, in full-motion mode, that the dot has gone in, and in the other modes always. "The stop's progress" is flow's progress value for the lineage stop, 0 at its start and 1 at its end. "The stage is in place" means the lineage stop's stage is within 1 pixel of its place on screen. "The wire's line" is the horizontal line through the middle of the stage. "The pan" is the view's sideways movement from the buckets stop's stage to the lineage stop's, and how far it has gone is the fraction of a screen width the lineage stage has moved in from the right; "the arrival dot" is the red dot that rides in during the pan. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
 
 ## The map
 
@@ -15,23 +15,23 @@ Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; 
 
 ## Arriving
 
-- [x] **JOURNEY-LINEAGE-ARRIVE-001**: While the page is in full-motion mode, the split has not started and the pan is under way but less than half done, the lineage stop shall show the arrival dot on the wire's line between where the wire left the second bucket when the pan began and the screen's horizontal middle, further from the bucket's point, relative to the wire, the further the pan has gone.
-- [x] **JOURNEY-LINEAGE-ARRIVE-006**: While the page is in full-motion mode, the split has not started and the pan is at least half done, the lineage stop shall show the arrival dot on the wire's line at the screen's horizontal middle, within 3 pixels.
+- [x] **JOURNEY-LINEAGE-ARRIVE-001**: While the page is in full-motion mode, the dot has not gone in and the pan is under way but less than half done, the lineage stop shall show the arrival dot on the wire's line between where the wire left the second bucket when the pan began and the screen's horizontal middle, further from the bucket's point, relative to the wire, the further the pan has gone.
+- [x] **JOURNEY-LINEAGE-ARRIVE-006**: While the page is in full-motion mode, the dot has not gone in and the pan is at least half done, the lineage stop shall show the arrival dot on the wire's line at the screen's horizontal middle, within 3 pixels.
 - [x] **JOURNEY-LINEAGE-ARRIVE-003**: The lineage stop shall never show any part of the arrival dot left of the point where the wire leaves the second bucket.
+- [x] **JOURNEY-LINEAGE-ARRIVE-005**: The lineage stop shall never show any part of the arrival dot right of the calendar circle's left edge.
+- [x] **JOURNEY-LINEAGE-ARRIVE-004**: While the dot has gone in or the pan has not begun, the lineage stop shall not show the arrival dot.
 - [x] **JOURNEY-LINEAGE-ARRIVE-007**: While the page is in full-motion mode, the lineage stop shall draw the map whole and unzoomed, moving with its stage, from the moment the stage starts sliding in.
-- [x] **JOURNEY-LINEAGE-ARRIVE-008**: While the page is in full-motion mode and the split has not started, the lineage stop shall draw no ring around any node.
-- [x] **JOURNEY-LINEAGE-REVEAL-003**: When the calendar node's middle first reaches or passes the screen's horizontal middle in full-motion mode, the lineage stop shall start the split: show each lit node's ring at the screen's horizontal middle on the wire's line, within 4 pixels, at the red dot's size, and move the rings along the wire to their nodes, growing to their full size, all three reaching their nodes together between 0.5 and 0.9 seconds later.
-- [x] **JOURNEY-LINEAGE-ARRIVE-005**: When the split starts, the lineage stop shall stop showing the arrival dot in the frame in which the rings first show in its place.
-- [x] **JOURNEY-LINEAGE-ARRIVE-004**: Once the split has started, the lineage stop shall not show the arrival dot for the life of the page.
-- [x] **JOURNEY-LINEAGE-REVEAL-004**: Once the split has played, the lineage stop shall not play it again for the life of the page.
+- [x] **JOURNEY-LINEAGE-ARRIVE-008**: While the page is in full-motion mode and the dot has not gone in, the lineage stop shall draw no ring around any node.
+- [x] **JOURNEY-LINEAGE-ARRIVE-009**: When the dot has gone in, the lineage stop shall show every lit node's ring at full size around its node, and the map's border, in the same frame.
+- [x] **JOURNEY-LINEAGE-ARRIVE-010**: When the visitor scrolls from the lineage stop back toward the buckets, the lineage stop shall show the arrival as it shows at each pan value on the way in, the dot riding back into the second bucket.
 
 ## The hand-off
 
-- [x] **JOURNEY-LINEAGE-HAND-001**: While the page is in full-motion mode, the split has played and the stop's progress is above 0, the lineage stop shall draw the lit nodes' rings moving along the wire toward the gathering point, reaching it at progress 0.85.
-- [x] **JOURNEY-LINEAGE-HAND-002**: While the page is in full-motion mode, the split has played and the stop's progress is at least 0.85, the lineage stop shall show the red dot at the gathering point and no ring.
-- [x] **JOURNEY-LINEAGE-HAND-003**: While the page is in full-motion mode and the split has played, the lineage stop shall show the whole map unzoomed and fully opaque at every progress value.
+- [x] **JOURNEY-LINEAGE-HAND-001**: While the page is in full-motion mode, the map is in view and the stop's progress is above 0, the lineage stop shall draw the lit nodes' rings moving along the wire toward the gathering point, reaching it at progress 0.85.
+- [x] **JOURNEY-LINEAGE-HAND-002**: While the page is in full-motion mode, the map is in view and the stop's progress is at least 0.85, the lineage stop shall show the red dot at the gathering point and no ring.
+- [x] **JOURNEY-LINEAGE-HAND-003**: While the page is in full-motion mode and the map is in view, the lineage stop shall show the whole map unzoomed and fully opaque at every progress value.
 - [x] **JOURNEY-LINEAGE-HAND-004**: While the lineage stop's stage is moving off screen toward the left, the lineage stop shall not show the red dot.
-- [x] **JOURNEY-LINEAGE-HAND-005**: While the stop's progress is 0 and the split has played, the lineage stop shall show the whole map with the lit nodes' rings and no dot.
+- [x] **JOURNEY-LINEAGE-HAND-005**: While the stop's progress is 0 and the map is in view, the lineage stop shall show the whole map with the lit nodes' rings and no dot.
 
 ## The popup control
 
