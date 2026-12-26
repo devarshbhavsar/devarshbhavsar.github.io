@@ -7,7 +7,7 @@ prefix: JOURNEY-AIRPORT
 
 ## Context and Design Philosophy
 
-The airport stop is stop 8 of the journey and represents the check-in app system Devarsh built on Capital One's Lounges team as a Senior Software Engineer (`../journey-design.md § Stops`). The system checks travellers into airport lounges. The stop issues the visitor a boarding pass with their name printed on it in the masked form the machine stop just produced, and checks it in for the lounge, so the visitor sees their now-safe data used by a real product.
+The airport stop is stop 8 of the journey and represents the check-in app system Devarsh built on Capital One's Lounges team as a Senior Software Engineer (`../journey-design.md § Stops`). The system checks travellers into airport lounges. The red dot brings the visitor's masked data in from the machine, and the stop issues the visitor a boarding pass with their name printed on it in the masked form the machine stop just produced, and checks it in for the lounge, so the visitor sees their now-safe data used by a real product.
 
 The boarding pass is the stop's main object. The airport stop is a scrubbed stop (`../flow/flow-design.md § Stop kinds`), its stretch beginning one screen after the machine stop's, caught at its start. Nothing in its picture follows the scroll position: the printing and check-in play on their own clock.
 
@@ -36,9 +36,17 @@ The pass flies from the visitor's own airport, one more piece of their data prin
 
 The match is coarse by nature: a whole time zone shares one airport, so every visitor on US Eastern time flies from `JFK` and every visitor on US Pacific time from `LAX`. A time zone the table does not hold (`Etc/UTC`, a remote research station), a browser that reports none, and the no-script presentation all fly from `SFO`. A visitor whose airport is `JFK`, the pass's usual destination, flies to `SFO` instead.
 
+## The dot rides in
+
+The red dot carries the visitor's masked data on from the machine (`../journey-design.md § The red dot`). In full-motion mode, as the view pans from the machine stop to this one, the dot comes out of the machine's outlet, where the wire leaves it, and eases along the wire to the middle of the screen by the time the pan is half done. It then holds the middle of the screen while the wire slides past under it, and goes in behind the pass as the pass's left edge passes it, the way it goes into the first bucket and the machine. It is drawn as the journey's red dot always is, with its glow and its tail (`../../visual-design/visual-design-design.md § The red dot`), and nothing of it shows over the machine or the pass. Once the pass is issued, the dot does not ride in again.
+
+## The dot rides on
+
+Once the pass is issued, as the view pans on to the contact stop, the dot comes out of the pass's right side, where the wire leaves it, eases to the middle of the screen by the time that pan is half done, holds it, and goes in behind the contact stop's middle input node as that node passes it (`../contact/contact-design.md § The tokens`). Nothing of it shows over the pass or the node. It follows the pan both ways: scrolling back toward the pass returns it into the pass. The airport stop draws this ride, since the contact stop is a hold stop with no scrolled picture.
+
 ## Printing and check-in
 
-As the pan onto the airport stop settles, when it is first nine tenths done, the pass is issued, so the printing starts while the glide eases into place rather than after it has crept its last pixels:
+As the dot goes wholly in behind the pass, the pass is issued, so the printing follows straight on from the ride; if the ride was not seen, it is issued when the stage reaches its place:
 
 1. The printed values type out one field after another, each a character at a time, about 35 milliseconds per character, the passenger's masked name first.
 2. A check-in beam, a thin `ink` line, passes once down the stub's barcode over about 0.5 seconds: the pass is scanned at the lounge.
@@ -62,7 +70,8 @@ Below the pass, centered under it, from the site's content file: a title, **Loun
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
-| When the printing starts | When the pan onto the stop is first nine tenths done. | When the stage is exactly in place. | The glide slows into its catch point, so waiting for the last pixel leaves the visitor looking at a blank pass after the motion has visibly ended; starting as the glide settles matches the lineage stop's split and keeps arriving and the stop's own animation one motion. |
+| When the printing starts | As the dot goes in behind the pass. | When the stage is exactly in place. | The glide slows into its catch point, so waiting for the last pixel leaves the visitor looking at a blank pass after the motion has visibly ended; starting as the dot goes in matches the buckets and the machine, and makes the dot's arrival and the printing one motion. |
+| Whether the dot goes on past the machine | It rides on into the pass and from the pass into the contact stop's model. | Ending at the machine. | The dot is the journey's one moving signal and shows where the visitor's data goes; the masked name is printed on the pass and fed to the model, so the dot carries it there as it did between every earlier pair of stops. |
 | What the fields say | The masked name, the journey date, a real route from the visitor's own airport to `JFK`, and flight and seat values drawn from the journey itself (stop 9, seat 1A). | Route codes made from the journey (`CAL` for the calendar to `DEV` for Devarsh); a fixed route; a real flight number too. | Real airport codes make the pass read at a glance as a boarding pass; made-up codes read as typos to a visitor who doesn't know the journey. Leaving from the visitor's own airport makes it their pass. The flight number stays the journey's own, so the pass names no real airline's flight. |
 | How the visitor's airport is found | From the device's time zone, through a table kept with the stop. | Asking for the browser's location; looking the visitor's IP address up with an online service; the browser's language setting. | The time zone is available without a permission prompt and without anything leaving the browser. Asking for location would put a permission prompt in front of a portfolio; an IP lookup sends the visitor's address to a third party and most free services limit their use; the language setting names a country at best. A whole time zone sharing one airport is precise enough for a picture. |
 | How the pass is built | Page elements styled in the cartoon style. | An SVG drawing with text inside it. | Most of the pass is text, and the masked name and date are visitor data every mode carries as readable text; page text wraps, scales and is read by crawlers and find in page. |

@@ -22,7 +22,7 @@ Design: `contact-design.md`. "The model" is the contact stop's drawn neural netw
 ## The animation
 
 - [x] **JOURNEY-CONTACT-PLAY-001**: When the contact stop is reached in full-motion mode, the contact stop shall play the animation once, starting between 0.2 and 0.5 seconds later.
-- [x] **JOURNEY-CONTACT-PLAY-002**: While the animation plays, the contact stop shall send the tokens in from the screen's left edge along the wire's line one after another, between 0.15 and 0.35 seconds apart, each reaching the column.
+- [x] **JOURNEY-CONTACT-PLAY-002**: While the animation plays, the contact stop shall send the tokens out from the middle input node's middle along the wire's line one after another, between 0.15 and 0.35 seconds apart, each reaching the column.
 - [x] **JOURNEY-CONTACT-PLAY-003**: While the page is in full-motion mode and the animation has not played, the contact stop shall show no token.
 - [x] **JOURNEY-CONTACT-PLAY-004**: When the last token has settled, the contact stop shall report its hold interaction done.
 

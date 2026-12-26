@@ -179,7 +179,7 @@ test.describe('the animation', () => {
   });
 
   // @spec JOURNEY-CONTACT-PLAY-001, JOURNEY-CONTACT-PLAY-002, JOURNEY-CONTACT-PLAY-004
-  test('once reached, the tokens ride in from the left edge one by one, then the hold is done', async ({ page }) => {
+  test('once reached, the tokens come out of the middle input node one by one, then the hold is done', async ({ page }) => {
     await passBothGates(page);
     const top = await stopTop(page, 'contact');
     type F = { hold: string; tokens: string; xs: (number | null)[] };
@@ -196,7 +196,8 @@ test.describe('the animation', () => {
     expect(started - reached, 'starts a moment after the stop is reached').toBeGreaterThanOrEqual(200);
     expect(started - reached).toBeLessThanOrEqual(500);
     const shown = [0, 1].map((i) => frames.find((f) => f.xs[i] !== null)!);
-    expect(shown[0].xs[0]!, 'from the left edge').toBeLessThan(60);
+    const node = await page.evaluate(() => { const ns = document.querySelectorAll('section[data-stop="contact"] [data-layer][data-kind="input"] [data-neuron]'); const b = ns[Math.floor(ns.length / 2)].getBoundingClientRect(); return b.left + b.width / 2; });
+    await expectNear(shown[0].xs[0]!, node, 20, 'out of the middle input node');
     expect(shown[1].t - shown[0].t).toBeGreaterThanOrEqual(150);
     expect(shown[1].t - shown[0].t).toBeLessThanOrEqual(350);
     const done = first((f) => f.hold === 'done');

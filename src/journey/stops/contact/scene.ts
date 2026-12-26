@@ -42,7 +42,7 @@ function build(data: VisitorData) {
 }
 
 /**
- * The tokens ride in one after another from the screen's left edge along the wire, then step up or
+ * The tokens come out one after another from the middle input node along the wire, then step up or
  * down into their places in the column; the sign's stripes flash once when the last has settled.
  * @spec JOURNEY-CONTACT-PLAY-001, JOURNEY-CONTACT-PLAY-002, JOURNEY-CONTACT-PLAY-004
  */
@@ -61,8 +61,9 @@ function play(): Promise<void> {
         const restY = columnY(i, chips.length) * unit;
         const u = (t - i * GAP) / RIDE;
         chip.style.visibility = u < 0 ? 'hidden' : '';
-        // From the screen's left edge to the column along the wire, then into its place.
-        const x = (0 - restX) * (1 - easeOut(clamp(u)));
+        // Out of the middle input node, where the red dot went in, to the column along the wire, then into its place.
+        const fromX = box.left + (across(0) / 100) * box.width;
+        const x = (fromX - restX) * (1 - easeOut(clamp(u)));
         const v = clamp((t - i * GAP - RIDE) / SETTLE);
         const y = -restY * (1 - easeOutBack(v));
         chip.style.setProperty('--tx', `${x.toFixed(1)}px`);

@@ -172,9 +172,9 @@ test.describe('the route', () => {
 
 test.describe('printing and check-in', () => {
   // @spec JOURNEY-AIRPORT-PRINT-001
-  test('before the pan is nine tenths done, nothing printed and no stamp', async ({ page }) => {
+  test('before the pass is issued, nothing printed and no stamp', async ({ page }) => {
     await passBothGates(page);
-    await panInto(page, 'airport', 0.85);
+    await panInto(page, 'airport', 0.6);
     await expect(airport(page)).toHaveAttribute('data-print', 'waiting');
     for (const clip of await airport(page).locator('[data-print]').evaluateAll((els) => els.map((e) => getComputedStyle(e).clipPath))) {
       expect(clip).toMatch(/inset\(0(px)? 100% 0(px)? 0(px)?\)/);
@@ -209,13 +209,75 @@ test.describe('printing and check-in', () => {
     expect(stampT, 'the stamp after the scan').toBeGreaterThan(scanT);
   });
 
-  // @spec JOURNEY-AIRPORT-PRINT-002
-  test('the printing starts as the pan settles, nine tenths in', async ({ page }) => {
-    await passBothGates(page);
-    await panInto(page, 'airport', 0.85);
-    await expect(airport(page)).toHaveAttribute('data-print', 'waiting');
-    await panInto(page, 'airport', 0.92);
-    await expect(airport(page)).not.toHaveAttribute('data-print', 'waiting');
+  // @spec JOURNEY-AIRPORT-ARRIVE-001, JOURNEY-AIRPORT-ARRIVE-002, JOURNEY-AIRPORT-ARRIVE-003, JOURNEY-AIRPORT-ARRIVE-004, JOURNEY-AIRPORT-PRINT-002
+  test('the dot rides in from the machine, holds the middle, and the pass prints as it goes in behind it', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await passBothGates(page);
+      let issuedAt = -1;
+      for (let f = 0.05; f <= 1.001; f += 0.05) {
+        await panInto(page, 'airport', f);
+        const s = await airport(page).evaluate((el) => {
+          const dot = el.querySelector<HTMLElement>('[data-arrival-dot]')!;
+          const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
+          const m = /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px\)/.exec(getComputedStyle(dot).clipPath);
+          const x = core.left + core.width / 2;
+          const wire = el.querySelector('[data-wire]')!.getBoundingClientRect();
+          return { print: (el as HTMLElement).dataset.print, shown: getComputedStyle(dot).visibility === 'visible', x, y: core.top + core.height / 2,
+            wireY: wire.top + wire.height / 2, visL: m ? x + parseFloat(m[4]) : -1e9, visR: m ? x - parseFloat(m[2]) : 1e9,
+            outlet: document.querySelector('section[data-stop="machine"] [data-outlet]')!.getBoundingClientRect().right,
+            pass: el.querySelector('[data-pass]')!.getBoundingClientRect().left, mid: document.documentElement.clientWidth / 2 };
+        });
+        if (s.print !== 'waiting') {
+          if (issuedAt < 0) { issuedAt = f; expect(s.pass, `issued once the dot is behind the pass at ${size.width}`).toBeLessThanOrEqual(s.mid - 14 + 0.5); }
+          expect(s.shown, 'no riding-in dot once issued').toBe(false);
+          continue;
+        }
+        expect(s.shown, `riding at ${f.toFixed(2)}, ${size.width}`).toBe(true);
+        await expectNear(s.y, s.wireY, 2, 'on the wire');
+        if (f >= 0.5) await expectNear(s.x, s.mid, 3, `at the middle at ${f.toFixed(2)}`);
+        expect(s.visL, 'nothing over the machine').toBeGreaterThanOrEqual(s.outlet - 1);
+        expect(s.visR, 'nothing over the pass').toBeLessThanOrEqual(s.pass + 1);
+      }
+      expect(issuedAt, `issued before the stage was in place at ${size.width}`).toBeGreaterThan(0);
+      expect(issuedAt).toBeLessThan(1);
+    }
+  });
+
+  // @spec JOURNEY-AIRPORT-LEAVE-001, JOURNEY-AIRPORT-LEAVE-002, JOURNEY-AIRPORT-LEAVE-003, JOURNEY-AIRPORT-LEAVE-004
+  test('once issued, the dot rides on from the pass into the model’s middle input node, both ways', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await passBothGates(page);
+      await jumpTo(page, await stopTop(page, 'airport'));
+      await expect(airport(page)).not.toHaveAttribute('data-print', 'waiting');
+      let seen = 0, gone = false;
+      const probe = () => airport(page).evaluate((el) => {
+        const dot = el.querySelector<HTMLElement>('[data-departure-dot]')!;
+        const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
+        const m = /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px\)/.exec(getComputedStyle(dot).clipPath);
+        const x = core.left + core.width / 2;
+        const ns = document.querySelectorAll('section[data-stop="contact"] [data-layer][data-kind="input"] [data-neuron]');
+        return { shown: getComputedStyle(dot).visibility === 'visible', x, visL: m ? x + parseFloat(m[4]) : -1e9, visR: m ? x - parseFloat(m[2]) : 1e9,
+          pass: el.querySelector('[data-pass]')!.getBoundingClientRect().right, node: ns[Math.floor(ns.length / 2)].getBoundingClientRect().left,
+          mid: document.documentElement.clientWidth / 2 };
+      });
+      for (let f = 0.05; f <= 0.951; f += 0.05) {
+        await panInto(page, 'contact', f);
+        const s = await probe();
+        if (!s.shown) { if (seen) gone = true; continue; }
+        expect(gone, 'once gone in, it stays in').toBe(false);
+        seen++;
+        if (f >= 0.5) await expectNear(s.x, s.mid, 3, `at the middle at ${f.toFixed(2)}`);
+        expect(s.visL, 'nothing over the pass').toBeGreaterThanOrEqual(s.pass - 1);
+        expect(s.visR, 'nothing over the input node').toBeLessThanOrEqual(s.node + 1);
+      }
+      expect(seen, `it rode on at ${size.width}`).toBeGreaterThan(3);
+      expect(gone, `it went into the node at ${size.width}`).toBe(true);
+      // Back toward the pass: it shows again.
+      await panInto(page, 'contact', 0.3);
+      expect((await probe()).shown).toBe(true);
+    }
   });
 
   // @spec JOURNEY-AIRPORT-PRINT-004

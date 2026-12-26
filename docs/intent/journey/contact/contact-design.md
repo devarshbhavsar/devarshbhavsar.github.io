@@ -33,7 +33,7 @@ The visitor's masked name (`../visitor/visitor-design.md § Masking rule`) is sp
 
 **Where they rest.** The chips stand in a column in the gap before the first unfinished layer, centered on the wire's line, the first token at the top, as a model holds a sequence: they have passed through the built layers and stop where the model is not yet built.
 
-**How they arrive.** When the stop's animation plays, the chips enter one after another, about 0.25 seconds apart, from the screen's left edge along the wire. Each rides the wire through the input and hidden layers, in front of them, over about 1.4 seconds, easing out, and then moves up or down into its place in the column with a slight overshoot. When the last chip has settled, the sign's stripes flash once, brightening and returning over about 0.4 seconds, and the animation is over.
+**How they arrive.** When the stop's animation plays, the chips come out one after another, about 0.25 seconds apart, from the middle input node, where the red dot carrying the visitor's data went in (`../airport/airport-design.md § The dot rides on`). Each rides the wire through the hidden layers, in front of them, over about 1.4 seconds, easing out, and then moves up or down into its place in the column with a slight overshoot. When the last chip has settled, the sign's stripes flash once, brightening and returning over about 0.4 seconds, and the animation is over.
 
 The animation plays once per page load, starting about 0.3 seconds after the stop is reached so the glide onto it has settled. A name changed later re-forms the column at once, without replaying.
 

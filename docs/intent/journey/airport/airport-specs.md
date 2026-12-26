@@ -1,6 +1,6 @@
 # Airport stop — EARS Specs
 
-Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The pan" is the view's sideways movement from the machine stop's stage to the airport stop's, and how far it has gone is the fraction of a screen width the airport stage has moved in from the right. "The wire's line" is the horizontal line through the middle of the stage. "The time-zone table" is the table pairing time zones with airports described in `airport-design.md § Where the pass flies from`; "the device's time zone" is the time zone the browser reports for the visitor's device.
+Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The pan" is the view's sideways movement from the machine stop's stage to the airport stop's, and how far it has gone is the fraction of a screen width the airport stage has moved in from the right; "the pan on" is the movement from the airport stop's stage to the contact stop's, measured the same way by the contact stage. "The stage is in place" means the airport stop's stage is within 1 pixel of its place. "The outlet" is the machine stop's outlet; "the input node" is the contact stop's middle input node. "The pass is issued" means the printing has started. "The wire's line" is the horizontal line through the middle of the stage. "The time-zone table" is the table pairing time zones with airports described in `airport-design.md § Where the pass flies from`; "the device's time zone" is the time zone the browser reports for the visitor's device.
 
 ## The pass
 
@@ -22,10 +22,24 @@ Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "th
 - [x] **JOURNEY-AIRPORT-ROUTE-003**: The airport stop shall print `JFK` as the To value, except that when the From value is `JFK` it shall print `SFO`.
 - [x] **JOURNEY-AIRPORT-ROUTE-004**: The airport stop shall find the From value without asking the visitor for permission and without sending the device's time zone off the page.
 
+## The dot rides in
+
+- [x] **JOURNEY-AIRPORT-ARRIVE-001**: While the page is in full-motion mode, the pass is not issued and the pan is under way but less than half done, the airport stop shall show the red dot on the wire's line between where the outlet's right edge stood when the pan began and the screen's horizontal middle.
+- [x] **JOURNEY-AIRPORT-ARRIVE-002**: While the page is in full-motion mode, the pass is not issued and the pan is at least half done and not finished, the airport stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels.
+- [x] **JOURNEY-AIRPORT-ARRIVE-003**: The airport stop shall never show any part of the riding-in dot left of the outlet's right edge or right of the pass's left edge.
+- [x] **JOURNEY-AIRPORT-ARRIVE-004**: While the pass is issued, the airport stop shall not show the riding-in dot.
+
+## The dot rides on
+
+- [x] **JOURNEY-AIRPORT-LEAVE-001**: While the page is in full-motion mode, the pass is issued, the pan on is under way but less than half done and the input node's left edge is right of the screen's middle by more than 14 pixels, the airport stop shall show the red dot on the wire's line between where the pass's right edge stood when the pan on began and the screen's horizontal middle.
+- [x] **JOURNEY-AIRPORT-LEAVE-002**: While the page is in full-motion mode, the pass is issued, the pan on is at least half done and not finished and the input node's left edge is right of the screen's middle by more than 14 pixels, the airport stop shall show the red dot on the wire's line at the screen's horizontal middle, within 3 pixels.
+- [x] **JOURNEY-AIRPORT-LEAVE-003**: The airport stop shall never show any part of the riding-on dot left of the pass's right edge or right of the input node's left edge.
+- [x] **JOURNEY-AIRPORT-LEAVE-004**: While the pass is not issued, the pan on has not begun, or the input node's left edge is at or left of 14 pixels left of the screen's middle, the airport stop shall not show the riding-on dot.
+
 ## Printing and check-in
 
-- [x] **JOURNEY-AIRPORT-PRINT-001**: While the page is in full-motion mode and the pan has never been 90% done, the airport stop shall show the pass with no printed values and no stamp.
-- [x] **JOURNEY-AIRPORT-PRINT-002**: When the pan is first at least 90% done in full-motion mode, the airport stop shall type out the printed values one field after another, a character at a time, between 20 and 50 milliseconds per character, the Passenger value first.
+- [x] **JOURNEY-AIRPORT-PRINT-001**: While the page is in full-motion mode and the pass is not issued, the airport stop shall show the pass with no printed values and no stamp.
+- [x] **JOURNEY-AIRPORT-PRINT-002**: When, for the first time in a page load while the page is in full-motion mode, either the riding-in dot's core has wholly passed behind the pass or the stage is in place, the airport stop shall type out the printed values one field after another, a character at a time, between 20 and 50 milliseconds per character, the Passenger value first.
 - [x] **JOURNEY-AIRPORT-PRINT-003**: When the printing ends, the airport stop shall pass a beam down the barcode once, then show the lounge stamp.
 - [x] **JOURNEY-AIRPORT-PRINT-004**: Once the stamp has shown, the airport stop shall keep the pass fully printed and stamped for the life of the page.
 
