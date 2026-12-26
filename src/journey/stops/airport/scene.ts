@@ -3,6 +3,7 @@
 // Design: docs/intent/journey/airport/airport-design.md
 import type { StopScene } from '../../scene';
 import type { VisitorData } from '../../visitor/visitor';
+import { route, deviceTimeZone } from './airports';
 
 const CHAR_MS = 35;
 const SCAN_MS = 500;
@@ -25,6 +26,20 @@ function show(data: VisitorData) {
   if (!section) return;
   for (const s of section.querySelectorAll<HTMLElement>('[data-visitor="masked-name"]')) s.textContent = data.maskedName;
   for (const s of section.querySelectorAll<HTMLElement>('[data-journey-date]')) s.textContent = passDate(data.journeyDate);
+}
+
+/**
+ * From the visitor's airport, as their device's time zone tells; the markup's values (from the
+ * content file) are the route's fallbacks.
+ * @spec JOURNEY-AIRPORT-ROUTE-001, JOURNEY-AIRPORT-ROUTE-002, JOURNEY-AIRPORT-ROUTE-003, JOURNEY-AIRPORT-ROUTE-004
+ */
+function showRoute() {
+  const from = section?.querySelector<HTMLElement>('[data-field="from"]');
+  const to = section?.querySelector<HTMLElement>('[data-field="to"]');
+  if (!from || !to) return;
+  const r = route(deviceTimeZone(), from.dataset.fallback ?? from.textContent ?? '', to.dataset.fallback ?? to.textContent ?? '');
+  from.textContent = r.from;
+  to.textContent = r.to;
 }
 
 /** Print each value a character at a time, the passenger first; scan the barcode; land the stamp. */
@@ -70,6 +85,7 @@ function issue() {
 export const scene: StopScene = {
   mount(el, ctx) {
     section = el;
+    showRoute();
     show(ctx.visitor.read());
     ctx.visitor.watch(show);
     if (document.documentElement.dataset.mode !== 'full') return;

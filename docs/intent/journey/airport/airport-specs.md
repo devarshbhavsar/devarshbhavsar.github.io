@@ -1,6 +1,6 @@
 # Airport stop — EARS Specs
 
-Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The stage is in place" means the airport stop's stage is within 1 pixel of its place. "The wire's line" is the horizontal line through the middle of the stage.
+Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "the stub" is its part right of the perforation. "The printing" and "the check-in" are the sequence in `airport-design.md § Printing and check-in`. "The stage is in place" means the airport stop's stage is within 1 pixel of its place. "The wire's line" is the horizontal line through the middle of the stage. "The time-zone table" is the table pairing time zones with airports described in `airport-design.md § Where the pass flies from`; "the device's time zone" is the time zone the browser reports for the visitor's device.
 
 ## The pass
 
@@ -14,6 +14,13 @@ Design: `airport-design.md`. "The pass" is the airport stop's boarding pass; "th
 - [x] **JOURNEY-AIRPORT-PASS-007**: While the screen is at least as wide as it is tall, the airport stop shall make the pass between 40% and 52% of the screen's width.
 - [x] **JOURNEY-AIRPORT-PASS-008**: While the screen is taller than it is wide, the airport stop shall make the pass between 66% and 78% of the screen's width.
 - [x] **JOURNEY-AIRPORT-PASS-009**: The airport stop shall run the wire from the screen's left edge to the pass's left side and from its right side to the screen's right edge.
+
+## The route
+
+- [x] **JOURNEY-AIRPORT-ROUTE-001**: While the page is in full-motion or reduced-motion mode and the time-zone table pairs the device's time zone with an airport, the airport stop shall print that airport's code as the From value.
+- [x] **JOURNEY-AIRPORT-ROUTE-002**: While the page is in the no-script presentation, or the browser reports no time zone, or the time-zone table holds no airport for the device's time zone, the airport stop shall print `SFO` as the From value.
+- [x] **JOURNEY-AIRPORT-ROUTE-003**: The airport stop shall print `JFK` as the To value, except that when the From value is `JFK` it shall print `SFO`.
+- [x] **JOURNEY-AIRPORT-ROUTE-004**: The airport stop shall find the From value without asking the visitor for permission and without sending the device's time zone off the page.
 
 ## Printing and check-in
 

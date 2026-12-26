@@ -2,7 +2,7 @@
 // Stop 8: a boarding pass issued to the visitor, their masked name printed on it, checked in at
 // the lounge.
 // Design: docs/intent/journey/airport/airport-design.md
-// @spec JOURNEY-AIRPORT-PASS-001, JOURNEY-AIRPORT-PASS-002, JOURNEY-AIRPORT-PASS-003, JOURNEY-AIRPORT-PASS-005, JOURNEY-AIRPORT-PASS-006, JOURNEY-AIRPORT-PASS-007, JOURNEY-AIRPORT-PASS-008, JOURNEY-AIRPORT-PASS-009, JOURNEY-AIRPORT-PASS-010, JOURNEY-AIRPORT-POPUP-001, JOURNEY-AIRPORT-POPUP-002, JOURNEY-AIRPORT-TEXT-001, JOURNEY-AIRPORT-MODE-001
+// @spec JOURNEY-AIRPORT-PASS-001, JOURNEY-AIRPORT-PASS-002, JOURNEY-AIRPORT-PASS-003, JOURNEY-AIRPORT-PASS-005, JOURNEY-AIRPORT-PASS-006, JOURNEY-AIRPORT-PASS-007, JOURNEY-AIRPORT-PASS-008, JOURNEY-AIRPORT-PASS-009, JOURNEY-AIRPORT-PASS-010, JOURNEY-AIRPORT-ROUTE-002, JOURNEY-AIRPORT-POPUP-001, JOURNEY-AIRPORT-POPUP-002, JOURNEY-AIRPORT-TEXT-001, JOURNEY-AIRPORT-MODE-001
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
@@ -24,8 +24,8 @@ const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 
           <span class="pass-header">{pass.title}</span>
           <span class="pass-fields">
             <span class="pass-field pass-wide"><span class="pass-label">{pass.passenger}</span><span class="pass-value mono" data-print data-field="passenger"><span data-visitor="masked-name">{guest.maskedName}</span></span></span>
-            <span class="pass-field"><span class="pass-label">{pass.from}</span><span class="pass-value mono" data-print data-field="from">{pass.fromValue}</span></span>
-            <span class="pass-field"><span class="pass-label">{pass.to}</span><span class="pass-value mono" data-print data-field="to">{pass.toValue}</span></span>
+            <span class="pass-field"><span class="pass-label">{pass.from}</span><span class="pass-value mono" data-print data-field="from" data-fallback={pass.fromValue}>{pass.fromValue}</span></span>
+            <span class="pass-field"><span class="pass-label">{pass.to}</span><span class="pass-value mono" data-print data-field="to" data-fallback={pass.toValue}>{pass.toValue}</span></span>
             <span class="pass-field"><span class="pass-label">{pass.date}</span><span class="pass-value mono" data-print data-field="date"><span data-journey-date>TODAY</span></span></span>
             <span class="pass-field"><span class="pass-label">{pass.flight}</span><span class="pass-value mono" data-print data-field="flight">{pass.flightValue}</span></span>
             <span class="pass-field"><span class="pass-label">{pass.seat}</span><span class="pass-value mono" data-print data-field="seat">{pass.seatValue}</span></span>

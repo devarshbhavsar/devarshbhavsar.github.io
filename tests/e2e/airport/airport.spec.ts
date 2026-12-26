@@ -95,6 +95,81 @@ test.describe('the pass', () => {
   });
 });
 
+test.describe('the route', () => {
+  // @spec JOURNEY-AIRPORT-ROUTE-001, JOURNEY-AIRPORT-ROUTE-003
+  test.describe('on Central time', () => {
+    test.use({ timezoneId: 'America/Chicago' });
+    test('flies from ORD to JFK', async ({ page }) => {
+      await reduced(page);
+      await expect(field(page, 'from')).toHaveText('ORD');
+      await expect(field(page, 'to')).toHaveText('JFK');
+    });
+  });
+
+  // @spec JOURNEY-AIRPORT-ROUTE-001
+  test.describe('on London time', () => {
+    test.use({ timezoneId: 'Europe/London' });
+    test('flies from LHR', async ({ page }) => {
+      await reduced(page);
+      await expect(field(page, 'from')).toHaveText('LHR');
+    });
+  });
+
+  // @spec JOURNEY-AIRPORT-ROUTE-003
+  test.describe('on New York time', () => {
+    test.use({ timezoneId: 'America/New_York' });
+    test('flies from JFK to SFO, never to where it leaves from', async ({ page }) => {
+      await reduced(page);
+      await expect(field(page, 'from')).toHaveText('JFK');
+      await expect(field(page, 'to')).toHaveText('SFO');
+    });
+  });
+
+  // @spec JOURNEY-AIRPORT-ROUTE-002
+  test.describe('on a time zone the table does not hold', () => {
+    test.use({ timezoneId: 'Antarctica/Troll' });
+    test('flies from SFO to JFK', async ({ page }) => {
+      await reduced(page);
+      await expect(field(page, 'from')).toHaveText('SFO');
+      await expect(field(page, 'to')).toHaveText('JFK');
+    });
+  });
+
+  // @spec JOURNEY-AIRPORT-ROUTE-002
+  test('without JavaScript the pass flies from SFO to JFK', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, timezoneId: 'America/Chicago' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(field(page, 'from')).toHaveText('SFO');
+    await expect(field(page, 'to')).toHaveText('JFK');
+    await context.close();
+  });
+
+  // @spec JOURNEY-AIRPORT-ROUTE-004
+  test.describe('privately', () => {
+    test.use({ timezoneId: 'America/Chicago' });
+    test('asks for no location and sends the time zone nowhere', async ({ page }) => {
+      const sent: string[] = [];
+      page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`));
+      await page.addInitScript(() => {
+        const w = window as unknown as { __asked: boolean };
+        w.__asked = false;
+        const ask = () => { w.__asked = true; };
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition = ask as never;
+          navigator.geolocation.watchPosition = (() => { ask(); return 0; }) as never;
+        }
+        const query = navigator.permissions?.query?.bind(navigator.permissions);
+        if (query) navigator.permissions.query = ((d: PermissionDescriptor) => { if (d.name === 'geolocation') ask(); return query(d); }) as never;
+      });
+      await reduced(page);
+      await expect(field(page, 'from')).toHaveText('ORD');
+      expect(await page.evaluate(() => (window as unknown as { __asked: boolean }).__asked), 'no location asked').toBe(false);
+      for (const r of sent) expect(r, 'time zone not sent').not.toMatch(/Chicago|ORD/);
+    });
+  });
+});
+
 test.describe('printing and check-in', () => {
   // @spec JOURNEY-AIRPORT-PRINT-001
   test('before the stage is in place, nothing printed and no stamp', async ({ page }) => {
