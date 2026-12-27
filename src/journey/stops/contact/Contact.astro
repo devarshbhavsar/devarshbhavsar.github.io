@@ -4,7 +4,7 @@
 // base; the Local Coding Assistant's title, a line asking the visitor to get in touch and the links to reach
 // Devarsh are written on the board. The stop has no popup: the links are its only controls.
 // Design: docs/intent/journey/contact/contact-design.md
-// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-DRAW-011, JOURNEY-CONTACT-DRAW-012, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-003, JOURNEY-CONTACT-MODE-001
+// @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-DRAW-011, JOURNEY-CONTACT-DRAW-012, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-003, JOURNEY-CONTACT-MODE-001, CONTENT-LINK-001, CONTENT-LINK-002
 import StopSection from '../../StopSection.astro';
 import content from '../../../content/stops.json';
 
@@ -35,6 +35,8 @@ const CONES = [
 const SMALL = { at: 'translate(531 118) rotate(8)', w: 200, h: 100, band: 16 };
 const SMALL_BANDS = [{ side: 'top', y: -SMALL.h / 2 }, { side: 'bottom', y: SMALL.h / 2 - SMALL.band }];
 const smallStripes = (y: number) => Array.from({ length: 14 }, (_, i) => `M${-120 + i * 22},${y} h11 l-8,${SMALL.band} h-11 Z`);
+// A link marked newTab opens in a new tab, cut off from this window (CONTENT-LINK-001).
+const newTab = (l: { newTab?: boolean }) => (l.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 const pct = (v: number, from: number, size: number) => `${((v - from) / size) * 100}%`;
 ---
 <StopSection id="contact" labelledby="stop-contact-label">
@@ -101,8 +103,8 @@ const pct = (v: number, from: number, size: number) => `${((v - from) / size) * 
         <h2 id="stop-contact-label">{text.label}</h2>
         <p>{text.line}</p>
         <p class="contact-links" data-contact-links>
-          <a href={content.links.linkedin.href} data-link="linkedin">{content.links.linkedin.label}</a>
-          <a href={content.links.email.href} data-link="email">{content.links.email.label}</a>
+          <a href={content.links.linkedin.href} data-link="linkedin" {...newTab(content.links.linkedin)}>{content.links.linkedin.label}</a>
+          <a href={content.links.email.href} data-link="email" {...newTab(content.links.email)}>{content.links.email.label}</a>
         </p>
       </div>
     </div>

@@ -54,3 +54,18 @@ test.describe('popup stories', () => {
     expect((await st('[data-story-tools]')).color).toBe(muted);
   });
 });
+
+test.describe('links', () => {
+  // @spec CONTENT-LINK-001, CONTENT-LINK-002
+  test('LinkedIn opens in a new tab, cut off from the site; email and resume open in place, wherever shown', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const links = await page.locator('a[data-link]').evaluateAll((as) =>
+      as.map((a) => ({ key: a.getAttribute('data-link'), target: a.getAttribute('target'), rel: a.getAttribute('rel') ?? '' })));
+    const where = (k: string) => links.filter((l) => l.key === k);
+    // Shown on the calendar's sidebar and on the contact stop's sign.
+    expect(where('linkedin').length).toBeGreaterThanOrEqual(2);
+    for (const l of where('linkedin')) { expect(l.target).toBe('_blank'); expect(l.rel).toContain('noopener'); }
+    for (const l of [...where('email'), ...where('resume')]) expect(l.target, l.key!).toBeNull();
+  });
+});

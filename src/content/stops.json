@@ -23,7 +23,8 @@
     },
     "linkedin": {
       "label": "LinkedIn",
-      "href": "https://www.linkedin.com/in/devarshbhavsar/"
+      "href": "https://www.linkedin.com/in/devarshbhavsar/",
+      "newTab": true
     },
     "email": {
       "label": "Email",

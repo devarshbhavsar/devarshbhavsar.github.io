@@ -2,6 +2,11 @@
 
 Design: `content-design.md`. "The content file" is `src/content/stops.json`. "A popup story" is a popup's summary, results and "Built with" line, described in `content-design.md § Popup stories`.
 
+## Links
+
+- [x] **CONTENT-LINK-001**: Wherever the site shows the LinkedIn link, the site shall open it in a new browser tab, without giving the new page access to the site's window.
+- [x] **CONTENT-LINK-002**: Wherever the site shows the email link or the resume link, the site shall open it in the same tab.
+
 ## Popup stories
 
 - [x] **CONTENT-POPUP-001**: The content file shall hold, for each of the laptop, event, chat, buckets, lineage and machine stops, a popup story with a non-empty summary, at least one result and at least one "Built with" entry.
