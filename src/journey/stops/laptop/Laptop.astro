@@ -28,7 +28,7 @@ const popupId = 'popup-laptop';
         <p data-laptop-subtitle>{text.line}</p>
       </div>
     </div>
-    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+    <Popup id={popupId} title={text.role} story={text.story} />
   </div>
 </StopSection>
 

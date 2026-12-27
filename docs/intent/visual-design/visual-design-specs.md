@@ -35,6 +35,7 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 - [x] **VISUAL-POPUP-001**: While a popup is open, the site shall show it as a card centered on the screen, filled with the `background` role and outlined in the `ink` role.
 - [x] **VISUAL-POPUP-002**: While a popup is open, the site shall dim the rest of the page with the `backdrop` role.
 - [x] **VISUAL-POPUP-003**: The site shall show a visible close control in the top corner of every popup card.
+- [x] **VISUAL-POPUP-004**: The site shall show a popup's title and summary in the `ink` role, its "Built with" label bold in `ink`, and the "Built with" entries in the `ink-muted` role.
 
 ## Typography
 

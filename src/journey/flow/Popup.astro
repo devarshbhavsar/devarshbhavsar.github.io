@@ -3,14 +3,20 @@
 // control and closes (close control, Escape, click outside) with or without JavaScript.
 // Design: flow-design.md § Popups; visual-design-design.md § Popups
 // Every popup control is a real button naming its role, and opens its popup through popovertarget.
-// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002, JOURNEY-FLOW-POPUP-006, JOURNEY-FLOW-POPUP-008
+// Below its title the popup tells the stop's story: summary, results, then "Built with" (content-design.md § Popup stories).
+// @spec JOURNEY-FLOW-POPUP-001, JOURNEY-FLOW-POPUP-002, JOURNEY-FLOW-POPUP-006, JOURNEY-FLOW-POPUP-008, CONTENT-POPUP-003
 import content from '../../content/stops.json';
 
-interface Props { id: string; title: string }
-const { id, title } = Astro.props;
+interface Story { summary: string; results: string[]; builtWith: string[] }
+interface Props { id: string; title: string; story: Story }
+const { id, title, story } = Astro.props;
 ---
 <div id={id} popover data-popup role="dialog" aria-labelledby={`${id}-title`}>
   <button type="button" data-popup-close popovertarget={id} popovertargetaction="hide" aria-label={content.ui.close}>✕</button>
   <h3 id={`${id}-title`} data-popup-title>{title}</h3>
-  <slot />
+  <p data-story-summary>{story.summary}</p>
+  {story.results.length > 0 && <ul data-story-results>{story.results.map((r) => <li>{r}</li>)}</ul>}
+  {story.builtWith.length > 0 && (
+    <p data-story-built><strong>{content.ui.builtWith}</strong> <span data-story-tools>{story.builtWith.join(', ')}</span></p>
+  )}
 </div>

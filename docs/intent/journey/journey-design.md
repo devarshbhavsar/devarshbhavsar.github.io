@@ -123,7 +123,7 @@ How the visitor moves from stop to stop, how a stop learns it is active, and how
 
 - **Projects without a stop.** The pipeline-health dashboard, data retention, the OneStream analysis and the patent have no stop. They may appear as smaller elements along the path that the visitor passes without stopping; to be decided while designing the stops.
 - **Resume link.** The site links to Devarsh's resume (HLD Non-Goals). On laptop-sized screens it sits in the calendar stop's sidebar, with LinkedIn and email; where it sits on phones is open. What it points to is a placeholder until Devarsh provides it.
-- **Each stop's words and numbers** are chosen when that stop is designed, and recorded in the Content design. The lineage stop's popup text waits on Devarsh describing the lineage work.
+- **The airport stop's popup story** waits on Devarsh describing the lounge check-in work (`../content/content-design.md § Popup stories`).
 
 ## References
 

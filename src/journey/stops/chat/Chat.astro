@@ -24,7 +24,7 @@ const popupId = 'popup-chat';
       <h2 id="stop-chat-label" data-chat-title>{text.label}</h2>
       <p data-chat-subtitle>{text.line}</p>
     </div>
-    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+    <Popup id={popupId} title={text.role} story={text.story} />
   </div>
 </StopSection>
 

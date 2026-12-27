@@ -61,7 +61,7 @@ const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 
       <h2 id="stop-airport-label">{text.label}</h2>
       <p>{text.line}</p>
     </div>
-    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+    <Popup id={popupId} title={text.role} story={text.story} />
   </div>
 </StopSection>
 

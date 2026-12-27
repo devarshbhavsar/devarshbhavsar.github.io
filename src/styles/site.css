@@ -107,6 +107,14 @@ html[data-mode='full'] [data-journey-length] { display: block; }
   font-size: 1.25rem; line-height: 1; color: var(--ink);
 }
 html:has([data-popup]:popover-open) { overflow: hidden; }
+/* The popup's story. @spec VISUAL-POPUP-004 */
+[data-popup-title] { margin: 0 0 0.75rem; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+[data-story-summary] { margin: 0 0 0.75rem; line-height: 1.5; color: var(--ink); }
+[data-story-results] { margin: 0 0 0.75rem; padding-left: 1.25rem; line-height: 1.45; color: var(--ink); }
+[data-story-results] li + li { margin-top: 0.3rem; }
+[data-story-built] { margin: 0; line-height: 1.45; }
+[data-story-built] strong { font-weight: 700; color: var(--ink); }
+[data-story-tools] { color: var(--ink-muted); }
 
 /* The chat's ⓘ badge sits on the phone's corner. */
 .phone { position: relative; }

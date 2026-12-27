@@ -68,7 +68,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
       <h2 id="stop-lineage-label">{text.label}</h2>
       <p>{text.line}</p>
     </div>
-    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+    <Popup id={popupId} title={text.role} story={text.story} />
   </div>
 </StopSection>
 

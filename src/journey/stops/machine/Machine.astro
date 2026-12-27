@@ -63,7 +63,7 @@ const side = `M${r},${CASE.y + CASE.r} L${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L
       <h2 id="stop-machine-label">{text.label}</h2>
       <p>{text.line}</p>
     </div>
-    <Popup id={popupId} title={text.role}><p>{text.details}</p></Popup>
+    <Popup id={popupId} title={text.role} story={text.story} />
   </div>
 </StopSection>
 

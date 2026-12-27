@@ -73,7 +73,7 @@ A stop's visible text is a few words placed near its main object, never covering
 
 ## Popups
 
-A popup is a card in the middle of the screen, in `background` with an `ink` outline in the same weight as the cartoon objects, so it reads as part of the same world. The page behind is dimmed with `backdrop`. The card has a visible close control in its top corner. On phones it fills most of the screen width with comfortable margins.
+A popup is a card in the middle of the screen, in `background` with an `ink` outline in the same weight as the cartoon objects, so it reads as part of the same world. The page behind is dimmed with `backdrop`. The card has a visible close control in its top corner. On phones it fills most of the screen width with comfortable margins. Inside, the title is bold in `ink`; the story below it (`../content/content-design.md § Popup stories`) is set in the sans at body size in `ink`, its results as a bulleted list, and the "Built with" label bold, followed by the tools in `ink-muted`.
 
 ## Typography
 

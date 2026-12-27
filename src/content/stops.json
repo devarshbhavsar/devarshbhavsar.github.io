@@ -13,7 +13,8 @@
       "length": "Keep it to 24 characters."
     },
     "readMore": "read more",
-    "close": "Close"
+    "close": "Close",
+    "builtWith": "Built with"
   },
   "links": {
     "resume": {
@@ -40,19 +41,56 @@
       "label": "Appointment Scheduling App",
       "line": "Dick’s Sporting Goods Internship (2020)",
       "role": "Dick's Sporting Goods · Software Engineering Intern",
-      "details": "Placeholder details: golf club-fitting appointment scheduler."
+      "story": {
+        "summary": "Built a club-fitting scheduling app for Golf Galaxy, Dick’s Sporting Goods’ golf stores, replacing a call-in booking process that was slow for customers and staff. Designed and built the app, tested it with store employees, and extended it with stakeholders to handle other kinds of appointments.",
+        "results": [
+          "Cut appointment scheduling time by over 50%",
+          "Extensible to other appointment types"
+        ],
+        "builtWith": [
+          "Vue.js",
+          "Spring Boot",
+          "Java",
+          "Azure"
+        ]
+      }
     },
     "event": {
       "label": "Notification System",
       "line": "Philips Respironics Internship (2021)",
       "role": "Philips Respironics · Software Engineer Intern",
-      "details": "Placeholder details: Care Orchestrator notifications."
+      "story": {
+        "summary": "Built a notification system for Philips Respironics’ care platform, which connects patients who use its sleep and respiratory devices with their clinicians and care providers. Migrated the platform’s front end from AngularJS, which was being retired, to Angular, and updated the microservices behind it to work with the new code.",
+        "results": [
+          "Notifications for a platform serving millions of patients and clinicians",
+          "Front end moved off a retired framework for stronger security",
+          "Onboarded a new team member"
+        ],
+        "builtWith": [
+          "Angular",
+          "AngularJS",
+          "Spring Boot",
+          "Java",
+          "TypeScript"
+        ]
+      }
     },
     "chat": {
       "label": "Live Agent Chat Interface",
       "line": "Capital One Internship (2022)",
       "role": "Capital One · Software Engineer Intern",
-      "details": "Placeholder details: dealership live chat.",
+      "story": {
+        "summary": "Built real-time chat for dealership websites on Capital One’s car-shopping platform, which connects car buyers with dealerships. Integrated LiveChat into the dealership sites and built a Next.js widget that lets sales agents filter the dealership’s inventory and send vehicles straight into the chat.",
+        "results": [
+          "Sales agents chat with buyers and share specific cars in one place"
+        ],
+        "builtWith": [
+          "Next.js",
+          "React",
+          "JavaScript",
+          "LiveChat"
+        ]
+      },
       "header": "Live chat",
       "greeting": "Nice to meet you, {name}!",
       "nudge": "Tell me your name or continue as Guest to keep going."
@@ -61,13 +99,50 @@
       "label": "S3 Bulk Migration Tool",
       "line": "Capital One, Associate Software Engineer",
       "role": "Capital One · Associate Software Engineer",
-      "details": "Placeholder details: S3 bulk-migration tool."
+      "story": {
+        "summary": "Built a self-service S3 bulk migration tool to move petabytes of data off a legacy analytics AWS account onto machine learning platforms, so the old platform could be shut down. A Python CLI takes each request, AWS EMR steps copy the data in parallel, and Lambdas track each step and send users progress notifications, with CloudWatch alarms paging PagerDuty on copy job failures.",
+        "results": [
+          "Moved 3.87+ PB from 35+ S3 buckets",
+          "Cut migration times by over 50%, from days to hours",
+          "10+ workloads met their shutdown deadlines",
+          "Later adopted as a company-wide migration service"
+        ],
+        "builtWith": [
+          "Python",
+          "AWS EMR",
+          "AWS Lambda",
+          "AWS S3",
+          "CloudWatch",
+          "PagerDuty"
+        ]
+      }
     },
     "lineage": {
       "label": "Data Lineage",
       "line": "Capital One, Software Engineer",
       "role": "Capital One · Software Engineer",
-      "details": "Placeholder details: data lineage. Devarsh will describe this work.",
+      "story": {
+        "summary": "Data lineage records where each data element comes from and where it goes, which teams must show for compliance. Led lineage onboarding for card ML models, diagnosing gaps in the lineage collectors and contributing fixes to them. Built a React app on the enterprise lineage platform’s graph API where teams validate and fix generated lineage by process before publishing it, an event-driven pipeline that runs a vendor’s lineage tool on every code change, and, with Boston Consulting Group, an LLM workflow that finds where data enters and leaves code and traces each element between them.",
+        "results": [
+          "Cut time to compliance from ~12 months to ~2 weeks",
+          "Cut lineage validation from hours to minutes for 30+ model teams",
+          "Cut Java repository lineage capture from ~2 weeks to ~5 minutes",
+          "LLM workflow matched ~90% of ground-truth mappings"
+        ],
+        "builtWith": [
+          "Spark",
+          "Snowflake",
+          "AWS Glue",
+          "React",
+          "TypeScript",
+          "AWS Lambda",
+          "SNS",
+          "SQS",
+          "ECS",
+          "Python",
+          "Llama 3.1"
+        ]
+      },
       "nodes": [
         "Calendar",
         "Chat",
@@ -79,13 +154,32 @@
       "label": "Sensitive Data Remediation",
       "line": "Capital One, Senior Software Engineer",
       "role": "Capital One · Senior Software Engineer",
-      "details": "Placeholder details: sensitive-data remediation."
+      "story": {
+        "summary": "After Capital One acquired Discover, 2.34+ PB of Discover’s historical data had to be scanned and its sensitive data masked before other teams could use it. Architected a concurrent Databricks masking job system that uses a partitioned Delta table as its queue to get around the platform’s limit on queued job runs, sped up the Java Spark masking UDF, and built a PySpark library that scans Parquet files for sensitive data. Then led 3 engineers and 2 analysts as technical lead and handed off the pipeline.",
+        "results": [
+          "Cut remediation time 99%, from ~4 weeks to under 4 hours for 6 datasets",
+          "Sped up the masking UDF 91x on 1B rows, saving ~$20K/month in compute",
+          "Scans ~1.5 TB daily in ~15 minutes, ending a 7-day wait on scans",
+          "Delivered 3 acquisition waves ahead of schedule, with zero issues since handoff"
+        ],
+        "builtWith": [
+          "Databricks",
+          "PySpark",
+          "Java",
+          "Delta Lake",
+          "AWS S3"
+        ]
+      }
     },
     "airport": {
       "label": "Lounge Check-In App",
       "line": "Capital One, Senior Software Engineer",
       "role": "Capital One · Senior Software Engineer",
-      "details": "Placeholder details: the Lounges team's check-in app system.",
+      "story": {
+        "summary": "Placeholder details: the Lounges team’s check-in app system.",
+        "results": [],
+        "builtWith": []
+      },
       "pass": {
         "title": "Boarding pass",
         "passenger": "Passenger",
