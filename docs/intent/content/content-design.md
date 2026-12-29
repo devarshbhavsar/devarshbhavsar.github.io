@@ -18,7 +18,9 @@ The site's words and numbers live in one public data file, `src/content/stops.js
 
 ## Links
 
-The content file holds the site's two links, the resume and LinkedIn, each with its label and target. There is no email link (`../../high-level-design.md § Key Design Decisions`), and no email address appears anywhere on the site. A link marked to open in a new tab does so wherever the site shows it; LinkedIn is marked, so a visitor who checks Devarsh's profile keeps the journey open in its own tab. The resume opens in place.
+The content file holds the site's two links, the resume and LinkedIn, each with its label and target. There is no email link (`../../high-level-design.md § Key Design Decisions`), and no email address appears on the site's pages. A link marked to open in a new tab does so wherever the site shows it; both links are marked, so a visitor who reads the resume or checks Devarsh's profile keeps the journey open in its own tab.
+
+**The resume.** The resume link opens a PDF the site serves itself, at `/resume.pdf` (the file is `public/resume.pdf`). It is the public copy of Devarsh's resume: built from the same resume source, identical except that it leaves out Devarsh's phone number. It keeps the email address and the LinkedIn link, as any resume sent to a recruiter does. When Devarsh's resume changes, the public copy is rebuilt the same way and replaces the file. A PDF's text cannot be checked by the site's tests, so whoever replaces the file reads it first to confirm the phone number is absent.
 
 ## Popup stories
 
@@ -37,7 +39,9 @@ How the popup looks is owned by the visual design (`../visual-design/visual-desi
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
 | A popup's shape | A summary paragraph, a list of results and a "Built with" line. | One paragraph; problem, approach and results as separate headed sections. | A recruiter skims for what was built, what it achieved and with what; three short parts answer those at a glance without headings that would crowd a small card. |
-| Which links open a new tab | LinkedIn only. | Both links; none. | LinkedIn is a whole other site, and leaving the journey for it would lose the visitor's place. |
+| Which links open a new tab | Both, the resume and LinkedIn. | LinkedIn only; none. | Each takes the visitor somewhere else, LinkedIn's site or a PDF viewer, and opening it in place would lose the visitor's place in the journey. |
+| Where the resume lives | A PDF served by the site itself. | A file on a hosting service such as Google Drive; the PDF embedded in a popup; an HTML copy of the resume. | The site's own file costs nothing, works without JavaScript and on every device, and depends on no other service. A hosted file lands the visitor in another service's viewer and breaks if its sharing changes; phones show embedded PDFs poorly; an HTML copy is what the HLD rules out (*Not a copy of the resume*). |
+| What the public resume leaves out | The phone number. | Nothing; the phone number and the email address. | A phone number on a public page invites calls and texts from anyone; the email address is how recruiters reply to a resume, and Gmail's filtering handles what scrapers send. |
 | What a popup covers | The stop's one project. | Everything Devarsh did in the role. | The journey shows Devarsh's big projects, one per stop; the resume covers the rest of each role. |
 | Internal names | Described in plain words, never named. | Named as on internal records; left out entirely. | Internal names mean nothing to an outside reader and may not be Devarsh's to publish; leaving the platforms out entirely would lose what the work was for. |
 | Voice | Resume style: verb first, no subject. | "I built…"; "Devarsh built…". | It matches the resume a visitor may already have read, and keeps every line short. |

@@ -56,23 +56,36 @@ test.describe('popup stories', () => {
 });
 
 test.describe('links', () => {
-  // @spec CONTENT-LINK-001, CONTENT-LINK-002
-  test('LinkedIn opens in a new tab, cut off from the site; the resume opens in place, wherever shown', async ({ page }) => {
+  // @spec CONTENT-LINK-001
+  test('LinkedIn and the resume open in a new tab, cut off from the site, wherever shown', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const links = await page.locator('a[data-link]').evaluateAll((as) =>
       as.map((a) => ({ key: a.getAttribute('data-link'), target: a.getAttribute('target'), rel: a.getAttribute('rel') ?? '' })));
-    const where = (k: string) => links.filter((l) => l.key === k);
-    // Shown on the calendar's sidebar and on the contact stop's sign.
-    expect(where('linkedin').length).toBeGreaterThanOrEqual(2);
-    for (const l of where('linkedin')) { expect(l.target).toBe('_blank'); expect(l.rel).toContain('noopener'); }
-    for (const l of where('resume')) expect(l.target, l.key!).toBeNull();
+    // LinkedIn is on the calendar's sidebar and the contact stop's sign; the resume on the sidebar.
+    expect(links.filter((l) => l.key === 'linkedin').length).toBeGreaterThanOrEqual(2);
+    expect(links.filter((l) => l.key === 'resume').length).toBeGreaterThanOrEqual(1);
+    for (const l of links) { expect(l.target, l.key!).toBe('_blank'); expect(l.rel, l.key!).toContain('noopener'); }
+  });
+
+  // @spec CONTENT-LINK-004
+  test('the resume link opens the PDF the site serves', async ({ page, request }) => {
+    await page.goto('/');
+    const hrefs = await page.locator('a[data-link="resume"]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+    for (const href of hrefs) {
+      expect(new URL(href).pathname).toBe('/resume.pdf');
+      expect(new URL(href).origin).toBe(new URL(page.url()).origin);
+      const res = await request.get(href);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toContain('application/pdf');
+      expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    }
   });
 });
 
 test.describe('no email', () => {
   // @spec CONTENT-LINK-003
-  test('the site shows no email link and no email address, with or without JavaScript', async ({ page, request }) => {
+  test('the page shows no email link and no email address, with or without JavaScript', async ({ page, request }) => {
     const html = await (await request.get('/')).text();
     expect(html).not.toMatch(/mailto:/i);
     expect(html).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);

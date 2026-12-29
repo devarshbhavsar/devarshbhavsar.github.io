@@ -19,7 +19,8 @@
   "links": {
     "resume": {
       "label": "Resume",
-      "href": "#placeholder-resume"
+      "href": "/resume.pdf",
+      "newTab": true
     },
     "linkedin": {
       "label": "LinkedIn",
