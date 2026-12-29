@@ -13,7 +13,7 @@ const text = content.stops.calendar;
 const WEEKS = 5;
 const TODAY_INDEX = 2 * 7 + 3;
 const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const LINKS = ['resume', 'linkedin', 'email'] as const;
+const LINKS = ['resume', 'linkedin'] as const;
 // A link marked newTab opens in a new tab, cut off from this window (CONTENT-LINK-001).
 const newTab = (l: { newTab?: boolean }) => (l.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 ---
@@ -174,7 +174,6 @@ const newTab = (l: { newTab?: boolean }) => (l.newTab ? { target: '_blank', rel:
   .marker { flex: none; width: 0.85rem; height: 0.85rem; border-radius: 0.25rem; }
   [data-link='resume'] .marker { background: var(--violet); }
   [data-link='linkedin'] .marker { background: var(--teal); }
-  [data-link='email'] .marker { background: var(--dark); }
   @media (max-height: 599.98px) {
     .mini-month { display: none !important; }
   }

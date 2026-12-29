@@ -15,10 +15,10 @@ Design: `contact-design.md`. "The sign" is the contact stop's construction barri
 - [x] **JOURNEY-CONTACT-DRAW-006**: The contact stop shall run the wire from the screen's left edge to a point behind the board, with no wire to the right of the board.
 - [x] **JOURNEY-CONTACT-DRAW-008**: The contact stop shall draw nothing on its stage but the wire and the sign, with no text outside the sign.
 
-## Words and links
+## Words and link
 
-- [x] **JOURNEY-CONTACT-TEXT-001**: The contact stop shall show on the board, centered, a title, below it a smaller line inviting the visitor to get in touch, and below that the LinkedIn and email links side by side, all from the site's content file, each wholly inside the board.
-- [x] **JOURNEY-CONTACT-TEXT-003**: The contact stop shall have no popup and no popup control, so that the LinkedIn and email links are its only controls and activating the sign anywhere else does nothing.
+- [x] **JOURNEY-CONTACT-TEXT-001**: The contact stop shall show on the board, centered, a title, below it a smaller line inviting the visitor to get in touch, and below that the LinkedIn link, all from the site's content file, each wholly inside the board.
+- [x] **JOURNEY-CONTACT-TEXT-003**: The contact stop shall have no popup and no popup control, so that the LinkedIn link is its only control and activating the sign anywhere else does nothing.
 
 ## The flash
 
@@ -27,4 +27,4 @@ Design: `contact-design.md`. "The sign" is the contact stop's construction barri
 
 ## Modes
 
-- [x] **JOURNEY-CONTACT-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the contact stop shall show the sign with its words and links and play no flash.
+- [x] **JOURNEY-CONTACT-MODE-001**: While the page is in reduced-motion mode or the no-script presentation, the contact stop shall show the sign with its words and link and play no flash.

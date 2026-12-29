@@ -292,7 +292,7 @@ test.describe('the app’s look', () => {
   // @spec JOURNEY-CALENDAR-LOOK-005
   test('each sidebar link has its color marker', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
-    for (const [key, role] of [['resume', 'violet'], ['linkedin', 'teal'], ['email', 'dark']] as const) {
+    for (const [key, role] of [['resume', 'violet'], ['linkedin', 'teal']] as const) {
       const marker = cal(page).locator(`[data-sidebar] a[data-link="${key}"] [data-marker]`);
       await expect(marker, key).toBeVisible();
       expect(await bg(marker), key).toBe(await tokenRgb(page, role));
@@ -365,10 +365,10 @@ test.describe('sidebar', () => {
   });
 
   // @spec JOURNEY-CALENDAR-SIDE-004
-  test('the sidebar links to the resume, LinkedIn and email from the content file', async ({ page }) => {
+  test('the sidebar links to the resume and LinkedIn from the content file', async ({ page }) => {
     await open(page, { size: { width: 1280, height: 800 } });
     const c = content.links;
-    for (const key of ['resume', 'linkedin', 'email'] as const) {
+    for (const key of ['resume', 'linkedin'] as const) {
       const link = sidebar(page).locator(`a[data-link="${key}"]`);
       await expect(link, key).toBeVisible();
       await expect(link, key).toHaveText(c[key].label);

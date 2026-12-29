@@ -37,7 +37,7 @@ The sideways movement belongs to full motion. In reduced motion and without Java
 | 6 | Lineage | Capital One Software Engineer: data lineage | A lineage map of the journey so far slides in along the wire: each place the visitor's data has been is a node on it. The red dot rides in from the buckets and goes into the map's first node, and red rings appear around every node holding the visitor's name, tracing where the name has travelled; as the visitor moves on, the red highlights gather into one red dot on the wire just past the buckets, and the map slides on like every stop (see *The red dot* below). |
 | 7 | Machine | Capital One Senior Software Engineer: sensitive-data remediation | The red dot travels the wire into a processing machine, which takes it in, scans the visitor's data and masks their name. |
 | 8 | Airport | Capital One Senior Software Engineer: the Lounges team's check-in app system | A boarding pass issued to the visitor, with their name printed in its masked form (an alternating `XxXx…` pattern). |
-| 9 | Contact | Personal project: the Local Coding Assistant, an LLM project in progress | A construction sign standing on the wire, a small "UNDER construction" sign hung on it, with the project's title, a line inviting questions, and the links to reach Devarsh on LinkedIn or by email written on it. It opens no popup. The red dot rides in and goes in behind the sign, the end of the journey. |
+| 9 | Contact | Personal project: the Local Coding Assistant, an LLM project in progress | A construction sign standing on the wire, a small "UNDER construction" sign hung on it, with the project's title, a line inviting questions, and the link to Devarsh's LinkedIn written on it. It opens no popup. The red dot rides in and goes in behind the sign, the end of the journey. |
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ flowchart LR
   bk --> lin["6 Lineage<br/>where the name travelled"]
   lin --> mac["7 Machine<br/>scanned, name masked"]
   mac --> ap["8 Airport<br/>boarding pass"]
-  ap --> con["9 Contact<br/>the Local Coding Assistant, under construction<br/>LinkedIn + email"]
+  ap --> con["9 Contact<br/>the Local Coding Assistant, under construction<br/>LinkedIn"]
 ```
 
 ## The devices
@@ -122,7 +122,7 @@ How the visitor moves from stop to stop, how a stop learns it is active, and how
 ## Open Questions & Future Decisions
 
 - **Projects without a stop.** The pipeline-health dashboard, data retention, the OneStream analysis and the patent have no stop. They may appear as smaller elements along the path that the visitor passes without stopping; to be decided while designing the stops.
-- **Resume link.** The site links to Devarsh's resume (HLD Non-Goals). On laptop-sized screens it sits in the calendar stop's sidebar, with LinkedIn and email; where it sits on phones is open. What it points to is a placeholder until Devarsh provides it.
+- **Resume link.** The site links to Devarsh's resume (HLD Non-Goals). On laptop-sized screens it sits in the calendar stop's sidebar, with LinkedIn; where it sits on phones is open. What it points to is a placeholder until Devarsh provides it.
 - **The airport stop's popup story** waits on Devarsh describing the lounge check-in work (`../content/content-design.md § Popup stories`).
 
 ## References

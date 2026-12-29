@@ -57,7 +57,7 @@ test.describe('popup stories', () => {
 
 test.describe('links', () => {
   // @spec CONTENT-LINK-001, CONTENT-LINK-002
-  test('LinkedIn opens in a new tab, cut off from the site; email and resume open in place, wherever shown', async ({ page }) => {
+  test('LinkedIn opens in a new tab, cut off from the site; the resume opens in place, wherever shown', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const links = await page.locator('a[data-link]').evaluateAll((as) =>
@@ -66,6 +66,17 @@ test.describe('links', () => {
     // Shown on the calendar's sidebar and on the contact stop's sign.
     expect(where('linkedin').length).toBeGreaterThanOrEqual(2);
     for (const l of where('linkedin')) { expect(l.target).toBe('_blank'); expect(l.rel).toContain('noopener'); }
-    for (const l of [...where('email'), ...where('resume')]) expect(l.target, l.key!).toBeNull();
+    for (const l of where('resume')) expect(l.target, l.key!).toBeNull();
+  });
+});
+
+test.describe('no email', () => {
+  // @spec CONTENT-LINK-003
+  test('the site shows no email link and no email address, with or without JavaScript', async ({ page, request }) => {
+    const html = await (await request.get('/')).text();
+    expect(html).not.toMatch(/mailto:/i);
+    expect(html).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+    await page.goto('/');
+    expect(await page.locator('a[href^="mailto:"], a[data-link="email"]').count()).toBe(0);
   });
 });

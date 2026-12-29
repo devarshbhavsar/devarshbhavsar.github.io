@@ -10,7 +10,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *                                 [data-cone="standing|lying"] with [data-cone-body] and [data-cone-band],
  *                                 [data-small-sign] with [data-small-plate], [data-small-bolt], [data-small-stripes] (top, bottom),
  *                                 [data-tool="hammer|wrench"] and [data-small-word="under|construction"]
- *   [data-sign-words]             the words on the board; [data-contact-links] a[data-link="linkedin|email"]
+ *   [data-sign-words]             the words on the board; [data-contact-links] a[data-link="linkedin"]
  *   section[data-flash]           while the stripes flash (full motion)
  */
 
@@ -237,21 +237,19 @@ test.describe('words and links', () => {
       await expect(words.locator('h2')).toHaveText(content.stops.contact.label);
       await expect(words.locator('p').first()).toHaveText(content.stops.contact.line);
       await expect(words.locator('a[data-link="linkedin"]')).toHaveAttribute('href', content.links.linkedin.href);
-      await expect(words.locator('a[data-link="email"]')).toHaveAttribute('href', content.links.email.href);
       const b = await box(contact(page).locator('[data-sign-board]'));
       const h = await box(words.locator('h2')), p = await box(words.locator('p').first());
-      const li = await box(words.locator('a[data-link="linkedin"]')), em = await box(words.locator('a[data-link="email"]'));
+      const li = await box(words.locator('a[data-link="linkedin"]'));
       expect(h.y).toBeGreaterThanOrEqual(b.y);
       expect(p.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
       expect(li.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
-      await expectNear(li.y, em.y, 2, 'side by side');
-      for (const r of [h, p, li, em]) {
+      for (const r of [h, p, li]) {
         expect(r.x).toBeGreaterThanOrEqual(b.x);
         expect(r.x + r.width).toBeLessThanOrEqual(b.x + b.width);
         expect(r.y + r.height).toBeLessThanOrEqual(b.y + b.height);
       }
       await expectNear(cx(h), cx(b), 2, 'title centered');
-      await expectNear((li.x + em.x + em.width) / 2, cx(b), 2, 'links centered');
+      await expectNear(cx(li), cx(b), 2, 'link centered');
       expect(await contact(page).locator('h2').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(
         await words.locator('p').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)));
     }
@@ -264,9 +262,9 @@ test.describe('words and links', () => {
       expect(await contact(page).locator('[data-popup], [data-popup-control], [popovertarget], button').count()).toBe(0);
       const controls = await contact(page).evaluate((el) =>
         [...el.querySelectorAll('a, button, input, select, textarea, [tabindex]')].map((e) => e.getAttribute('data-link')));
-      expect(controls.sort()).toEqual(['email', 'linkedin']);
+      expect(controls).toEqual(['linkedin']);
       // The links are on top, and are hit at their own middles.
-      for (const l of ['linkedin', 'email']) {
+      for (const l of ['linkedin']) {
         const hit = await contact(page).locator(`a[data-link="${l}"]`).evaluate((a) => {
           const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a;
         });
@@ -307,7 +305,7 @@ test.describe('modes', () => {
   test('reduced motion shows the sign with its words and links, and no flash', async ({ page }) => {
     await reduced(page);
     await expect(contact(page).locator('[data-sign-words] h2')).toBeVisible();
-    await expect(contact(page).locator('a[data-link="email"]')).toBeVisible();
+    await expect(contact(page).locator('a[data-link="linkedin"]')).toBeVisible();
     await page.waitForTimeout(900);
     expect(await contact(page).evaluate((el) => el.hasAttribute('data-flash'))).toBe(false);
   });

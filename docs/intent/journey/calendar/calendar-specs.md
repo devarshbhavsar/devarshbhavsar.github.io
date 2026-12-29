@@ -20,14 +20,14 @@ Design: `calendar-design.md`. "Journey date" is the visitor's date set at page l
 - [x] **JOURNEY-CALENDAR-LOOK-002**: The calendar stop shall draw the grid's lines in the `rule` color role.
 - [x] **JOURNEY-CALENDAR-LOOK-003**: The calendar stop shall show the event as a chip filled with the `teal` color role, with its title in the `surface` color role.
 - [x] **JOURNEY-CALENDAR-LOOK-004**: While JavaScript is running, the calendar stop shall show, beside the heading, an app icon showing today's date number.
-- [x] **JOURNEY-CALENDAR-LOOK-005**: The sidebar shall show a small color marker beside each link: `violet` for the resume, `teal` for LinkedIn, `dark` for email.
+- [x] **JOURNEY-CALENDAR-LOOK-005**: The sidebar shall show a small color marker beside each link: `violet` for the resume and `teal` for LinkedIn.
 
 ## Sidebar
 
 - [x] **JOURNEY-CALENDAR-SIDE-001**: While the screen is at least 768 pixels wide, the calendar stop shall show a sidebar along the left edge of the screen, directly below the heading, without moving today's box from the center of the screen.
 - [x] **JOURNEY-CALENDAR-SIDE-002**: While the screen is at least 768 pixels wide, the calendar stop shall keep the sidebar clear of today's box.
 - [x] **JOURNEY-CALENDAR-SIDE-003**: While JavaScript is running and the screen is at least 600 pixels tall, the sidebar shall show a small month view of the journey date's month, with today's date number inside a filled circle in the `accent` color role.
-- [x] **JOURNEY-CALENDAR-SIDE-004**: The sidebar shall show links to Devarsh's resume, LinkedIn and email, whose labels and targets come from the site's content file.
+- [x] **JOURNEY-CALENDAR-SIDE-004**: The sidebar shall show links to Devarsh's resume and LinkedIn, whose labels and targets come from the site's content file.
 - [x] **JOURNEY-CALENDAR-SIDE-006**: Wherever the calendar is drawn, the calendar stop's page included and the laptop stop's screen included, the sidebar shall left-align the small month view's heading, its month and year, with the view's left edge.
 - [x] **JOURNEY-CALENDAR-SIDE-005**: While the page is in the no-script presentation or the screen is less than 600 pixels tall, the sidebar shall show its links without the small month view.
 - [x] **JOURNEY-CALENDAR-SIDE-006**: While the screen is less than 768 pixels wide, the calendar stop shall not show the sidebar.

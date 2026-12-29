@@ -49,7 +49,7 @@ The camera and the strip belong to full motion only. In reduced motion and no sc
 |---|---|---|---|
 | Calendar (landing) | Required | The visitor activates "learn more". | Flow smoothly scrolls the visitor through the laptop stop's zoom-out to where the device settles. |
 | Chat | Required | The visitor submits an accepted name or chooses Guest, and the chat stop has shown its reply (`chat/chat-design.md § The conversation`). | Flow glides the visitor on to the buckets stop (see *The glide after a gate*). |
-| Contact | None (the end) | Not applicable. | The page ends. The visitor's ways onward are the LinkedIn and email links. |
+| Contact | None (the end) | Not applicable. | The page ends. The visitor's way onward is the LinkedIn link. |
 
 While a required gate is not yet completed, the visitor cannot scroll past that hold point by any means: wheel, trackpad, touch, keyboard or scrollbar. Keyboard focus follows the same rule: the Tab key reaches the gate's own controls ("learn more"; the name field, its submit control and Guest) and does not move focus to anything past the uncompleted gate.
 

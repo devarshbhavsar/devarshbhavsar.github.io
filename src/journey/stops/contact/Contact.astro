@@ -1,8 +1,8 @@
 ---
 // Stop 9, the end: a roadwork barricade on the wire, two gray posts, two striped rails and a yellow
 // board bolted on, a small "UNDER construction" sign hung slanted on its upper right and traffic cones at its
-// base; the Local Coding Assistant's title, a line asking the visitor to get in touch and the links to reach
-// Devarsh are written on the board. The stop has no popup: the links are its only controls.
+// base; the Local Coding Assistant's title, a line asking the visitor to get in touch and the link to Devarsh's
+// LinkedIn are written on the board. The stop has no popup: the link is its only control.
 // Design: docs/intent/journey/contact/contact-design.md
 // @spec JOURNEY-CONTACT-DRAW-001, JOURNEY-CONTACT-DRAW-003, JOURNEY-CONTACT-DRAW-004, JOURNEY-CONTACT-DRAW-005, JOURNEY-CONTACT-DRAW-006, JOURNEY-CONTACT-DRAW-008, JOURNEY-CONTACT-DRAW-009, JOURNEY-CONTACT-DRAW-010, JOURNEY-CONTACT-DRAW-011, JOURNEY-CONTACT-DRAW-012, JOURNEY-CONTACT-TEXT-001, JOURNEY-CONTACT-TEXT-003, JOURNEY-CONTACT-MODE-001, CONTENT-LINK-001, CONTENT-LINK-002
 import StopSection from '../../StopSection.astro';
@@ -104,7 +104,6 @@ const pct = (v: number, from: number, size: number) => `${((v - from) / size) * 
         <p>{text.line}</p>
         <p class="contact-links" data-contact-links>
           <a href={content.links.linkedin.href} data-link="linkedin" {...newTab(content.links.linkedin)}>{content.links.linkedin.label}</a>
-          <a href={content.links.email.href} data-link="email" {...newTab(content.links.email)}>{content.links.email.label}</a>
         </p>
       </div>
     </div>

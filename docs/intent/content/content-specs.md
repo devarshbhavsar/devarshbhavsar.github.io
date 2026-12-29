@@ -5,7 +5,8 @@ Design: `content-design.md`. "The content file" is `src/content/stops.json`. "A 
 ## Links
 
 - [x] **CONTENT-LINK-001**: Wherever the site shows the LinkedIn link, the site shall open it in a new browser tab, without giving the new page access to the site's window.
-- [x] **CONTENT-LINK-002**: Wherever the site shows the email link or the resume link, the site shall open it in the same tab.
+- [x] **CONTENT-LINK-002**: Wherever the site shows the resume link, the site shall open it in the same tab.
+- [x] **CONTENT-LINK-003**: The site shall show no email link and no email address.
 
 ## Popup stories
 

@@ -94,7 +94,7 @@ The landing calendar is drawn as a real calendar app rather than a cartoon: cris
 
 It is built in two layers. The app's **frame** (its header and sidebar) sits on `chrome`. The **calendar** is a `surface` card with rounded top corners, laid over the frame beside the sidebar, with soft gridlines in `rule`. Inside the sidebar, the small month view is its own `surface` card. The header carries a small app icon of the site's own design, a calendar page in `teal` showing today's date, beside the month heading.
 
-Calendar items take the calendar colors: the event is a solid `teal` chip with `surface` text, and the sidebar's links carry small color markers (`violet`, `teal`, `dark`), the way a calendar app color-codes its calendars. `teal` and `violet` belong to the calendar app only; the cartoon objects never use them. Red keeps its meaning (today's circle is the visitor's date) and blue keeps its own (the pulsing outline on "learn more"). "Learn more" is a filled `ink` pill with `surface` text.
+Calendar items take the calendar colors: the event is a solid `teal` chip with `surface` text, and the sidebar's links carry small color markers (`violet`, `teal`), the way a calendar app color-codes its calendars. `teal` and `violet` belong to the calendar app only; the cartoon objects never use them. Red keeps its meaning (today's circle is the visitor's date) and blue keeps its own (the pulsing outline on "learn more"). "Learn more" is a filled `ink` pill with `surface` text.
 
 The app shows no controls that do nothing: there are no look-alike "today", arrow, view or search buttons.
 

@@ -18,7 +18,7 @@ The site's words and numbers live in one public data file, `src/content/stops.js
 
 ## Links
 
-The content file holds the links to reach Devarsh: the resume, LinkedIn and email, each with its label and target. A link marked to open in a new tab does so wherever the site shows it; LinkedIn is marked, so a visitor who checks Devarsh's profile keeps the journey open in its own tab. Email opens the visitor's mail app, and the resume opens in place.
+The content file holds the site's two links, the resume and LinkedIn, each with its label and target. There is no email link (`../../high-level-design.md § Key Design Decisions`), and no email address appears anywhere on the site. A link marked to open in a new tab does so wherever the site shows it; LinkedIn is marked, so a visitor who checks Devarsh's profile keeps the journey open in its own tab. The resume opens in place.
 
 ## Popup stories
 
@@ -37,7 +37,7 @@ How the popup looks is owned by the visual design (`../visual-design/visual-desi
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
 | A popup's shape | A summary paragraph, a list of results and a "Built with" line. | One paragraph; problem, approach and results as separate headed sections. | A recruiter skims for what was built, what it achieved and with what; three short parts answer those at a glance without headings that would crowd a small card. |
-| Which links open a new tab | LinkedIn only. | Every link; none. | LinkedIn is a whole other site, and leaving the journey for it would lose the visitor's place; email hands off to a mail app without leaving the page. |
+| Which links open a new tab | LinkedIn only. | Both links; none. | LinkedIn is a whole other site, and leaving the journey for it would lose the visitor's place. |
 | What a popup covers | The stop's one project. | Everything Devarsh did in the role. | The journey shows Devarsh's big projects, one per stop; the resume covers the rest of each role. |
 | Internal names | Described in plain words, never named. | Named as on internal records; left out entirely. | Internal names mean nothing to an outside reader and may not be Devarsh's to publish; leaving the platforms out entirely would lose what the work was for. |
 | Voice | Resume style: verb first, no subject. | "I built…"; "Devarsh built…". | It matches the resume a visitor may already have read, and keeps every line short. |
