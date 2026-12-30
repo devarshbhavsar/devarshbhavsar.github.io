@@ -129,7 +129,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
 
   /* The floating text sits below the map, centered under it. */
   .stage.lineage-stage > .lineage-text {
-    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--map-h) / 2 + 1.25rem); transform: translateX(-50%);
+    position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--map-h) / 2 + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%);
     width: max-content; max-width: min(24rem, 90vw); text-align: center;
   }
   .lineage-text h2 { font-size: 1.75rem; line-height: 1.2; }

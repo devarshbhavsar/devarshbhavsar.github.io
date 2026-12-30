@@ -35,7 +35,7 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 - [x] **JOURNEY-CHAT-CONVO-014**: When flow tells the chat stop that the visitor tried to continue and the newest bubble is not the agent's "Tell me your name or continue as Guest to keep going." bubble, the chat stop shall add that agent bubble.
 - [x] **JOURNEY-CHAT-CONVO-015**: When flow tells the chat stop that the visitor tried to continue and the newest bubble is already that agent bubble, the chat stop shall replay its pop-in on that bubble without adding another.
 - [x] **JOURNEY-CHAT-CONVO-016**: When flow tells the chat stop that the visitor tried to continue before the question has appeared, the chat stop shall show the question first.
-- [x] **JOURNEY-CHAT-CONVO-017**: When flow tells the chat stop that the visitor tried to continue before answering, the chat stop shall outline the message field and the "Continue as Guest" button in the `accent` role, pulsing twice and fading out completely within 2 seconds, starting over on each further try.
+- [x] **JOURNEY-CHAT-CONVO-017**: When flow tells the chat stop that the visitor tried to continue before answering, the chat stop shall pulse a ring in the `accent` role around the message field and the "Continue as Guest" button, each ring growing outward from a little clear of its control and fading, twice, and gone completely within 2 seconds, starting over on each further try.
 - [x] **JOURNEY-CHAT-CONVO-013**: When a submitted name is accepted or the visitor activates "Continue as Guest", the chat stop shall remove the message field, the Send button and the "Continue as Guest" button, and move keyboard focus to the conversation.
 
 ## The pan

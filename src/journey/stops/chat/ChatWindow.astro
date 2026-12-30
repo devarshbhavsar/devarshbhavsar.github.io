@@ -79,20 +79,26 @@ const text = content.stops.chat;
   html:not([data-mode='noscript']) [data-noscript-answer] { display: none; }
   html[data-mode='noscript'] .chat-form { display: none; }
 
-  /* When the visitor tries to move on without answering, the two ways forward flash red:
-     two pulses, then gone. */
+  /* When the visitor tries to move on without answering, the two ways forward flash red: the
+     popup controls' pulse (popup-control.css), in red and twice. A field cannot carry the ring
+     on a pseudo-element, so the ring is a box shadow on the field itself, with an inner shadow
+     in the form's background as the clear space between the field and the ring. A box shadow
+     grows smoothly by fractions of a pixel; the red fades to transparent (both legacy colors, so
+     it stays red as it fades). @spec JOURNEY-CHAT-CONVO-017 */
+  .chat-form { --alert-gap: 3px; --alert-spread: 6px; }
   .chat-form.alert [data-chat-name], .chat-form.alert [data-chat-guest] { animation: chat-alert 1.5s ease-out forwards; }
   @keyframes chat-alert {
-    0% { outline: 3px solid var(--accent); outline-offset: 2px; }
-    22% { outline: 1px solid var(--accent); outline-offset: 6px; }
-    44% { outline: 3px solid var(--accent); outline-offset: 2px; }
-    66% { outline: 1px solid var(--accent); outline-offset: 6px; }
-    100% { outline: 3px solid transparent; outline-offset: 2px; }
+    0% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 var(--alert-gap) var(--accent); }
+    45% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 calc(var(--alert-gap) + var(--alert-spread)) transparent; }
+    46% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 var(--alert-gap) var(--accent); }
+    91% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 calc(var(--alert-gap) + var(--alert-spread)) transparent; }
+    100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
   }
+  /* Reduced motion: a steady red ring in the same place, then gone. */
   @media (prefers-reduced-motion: reduce) {
     @keyframes chat-alert {
-      0%, 60% { outline: 3px solid var(--accent); outline-offset: 2px; }
-      100% { outline: 3px solid transparent; outline-offset: 2px; }
+      0%, 60% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 calc(var(--alert-gap) + 3px) var(--accent); }
+      100% { box-shadow: 0 0 0 var(--alert-gap) var(--background), 0 0 0 calc(var(--alert-gap) + 3px) transparent; }
     }
   }
 

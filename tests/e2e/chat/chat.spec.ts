@@ -383,28 +383,26 @@ test.describe('trying to scroll on before answering', () => {
     await field(page).blur();
     const accent = await tokenRgb(page, 'accent');
     const rgb = (c: string) => c.replace(/^rgba?\(/, '').split(',').slice(0, 3).map((n) => parseFloat(n)).join(',');
-    /** Sample both outlines for a while: whether each showed red, and whether red was left at the end. */
+    /** Sample both rings for a while: the colors each showed, and whether any color was left at the end. */
     const watch = (ms: number) =>
       page.evaluate(async (ms) => {
         const els = ['[data-chat-name]', '[data-chat-guest]'].map((s) => document.querySelector<HTMLElement>(`section[data-stop="chat"] ${s}`)!);
+        const shown = (el: HTMLElement) => (getComputedStyle(el).boxShadow.match(/rgba?\([^)]*\)/g) ?? []).filter((c) => !/,\s*0\)$/.test(c));
         const seen = els.map(() => [] as string[]);
         const t0 = performance.now();
         while (performance.now() - t0 < ms) {
-          els.forEach((el, i) => {
-            const c = getComputedStyle(el);
-            if (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) seen[i].push(c.outlineColor);
-          });
+          els.forEach((el, i) => seen[i].push(...shown(el)));
           await new Promise(requestAnimationFrame);
         }
-        return { seen, end: els.map((el) => { const c = getComputedStyle(el); return c.outlineStyle === 'none' || parseFloat(c.outlineWidth) === 0 ? 'none' : c.outlineColor; }) };
+        return { seen, end: els.map((el) => shown(el)) };
       }, ms);
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = watch(2200);
       await page.keyboard.press('PageDown');
       const { seen, end } = await result;
       for (const [i, colors] of seen.entries()) {
-        expect(colors.some((c) => rgb(c) === rgb(accent) && !/,\s*0\)$/.test(c)), `red shown on control ${i}, try ${attempt}`).toBe(true);
-        expect(end[i] === 'none' || /,\s*0\)$|transparent/.test(end[i]), `gone by 2s on control ${i}: ${end[i]}`).toBe(true);
+        expect(colors.some((c) => rgb(c) === rgb(accent)), `red shown on control ${i}, try ${attempt}`).toBe(true);
+        expect(end[i].filter((c) => rgb(c) === rgb(accent)), `red gone by 2s on control ${i}`).toEqual([]);
       }
     }
   });

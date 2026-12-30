@@ -72,7 +72,7 @@ const popupId = 'popup-event';
 
   /* The floating text sits below the paused dot, centered under it. @spec JOURNEY-EVENT-TEXT-003 */
   .event-text {
-    position: absolute; left: 0; top: 2.5rem; transform: translateX(-50%); text-align: center;
+    position: absolute; left: 0; top: calc(1.625rem + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%); text-align: center;
     width: max-content; max-width: min(18rem, 80vw); background: var(--background); padding: 0.25rem 0.5rem;
     transition: opacity 0.3s ease-out, visibility 0.3s;
   }

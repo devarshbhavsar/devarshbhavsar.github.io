@@ -26,6 +26,8 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 - [x] **VISUAL-CLICK-004**: While the page is in full-motion mode, the site shall mark each shown popup control and the calendar's "learn more" with a ring in the `highlight` role that repeatedly grows outward from nothing and fades out, with no steady border.
 - [x] **VISUAL-CLICK-005**: While the page is not in full-motion mode, the site shall mark each popup control with a steady border in the `highlight` role, with no pulsing ring.
 - [x] **VISUAL-CLICK-006**: The site shall start each popup control's marker, and the one around the calendar's "learn more", at least 8 pixels outside the control's edge.
+- [x] **VISUAL-CLICK-007**: The site shall start the marker of the laptop stop's device and of the airport stop's pass at least 20 pixels outside the object.
+- [x] **VISUAL-CLICK-008**: The site shall place each stop's floating text at least 8 pixels below the furthest reach of its popup control's pulsing ring.
 
 ## Floating text
 

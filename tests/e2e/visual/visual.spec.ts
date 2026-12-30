@@ -207,6 +207,42 @@ test.describe('popup controls', () => {
     }
     expect(await learn(page).evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset)), 'learn more, reduced').toBeGreaterThanOrEqual(8);
   });
+  // @spec VISUAL-CLICK-007
+  test('the laptop’s and the pass’s markers start at least 20 pixels clear of them', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openJourney(page);
+      for (const id of ['laptop', 'airport'] as StopId[]) {
+        const clear = await stop(page, id).evaluate((sec) => {
+          const c = sec.querySelector('[data-popup-control]')!;
+          const gap = parseFloat(getComputedStyle(c).outlineOffset);
+          const r = c.getBoundingClientRect();
+          const o = sec.querySelector('[data-main-object]')!.getBoundingClientRect();
+          return Math.min(o.left - (r.left - gap), r.right + gap - o.right, o.top - (r.top - gap), r.bottom + gap - o.bottom);
+        });
+        expect(clear, `${id} at ${size.width}`).toBeGreaterThanOrEqual(20);
+      }
+    }
+  });
+
+  // @spec VISUAL-CLICK-008
+  test('each stop’s floating text sits at least 8 pixels below its pulse’s furthest reach', async ({ page }) => {
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openJourney(page);
+      for (const id of WITH_POPUP.filter((s) => s !== 'chat')) {
+        const room = await stop(page, id).evaluate((sec) => {
+          const c = sec.querySelector('[data-popup-control]')!;
+          const cs = getComputedStyle(c);
+          const reach = c.getBoundingClientRect().bottom + parseFloat(cs.getPropertyValue('--ring-gap')) + parseFloat(cs.getPropertyValue('--ring-spread'));
+          return sec.querySelector('[data-floating-text]')!.getBoundingClientRect().top - reach;
+        });
+        expect(room, `${id} at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(7.5);
+      }
+    }
+  });
 });
 
 test.describe('floating text', () => {

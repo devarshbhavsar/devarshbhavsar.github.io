@@ -63,7 +63,7 @@ A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it
 
 ## Clickable popup controls
 
-Each stop's popup control (its main object, or on the chat stop the ⓘ badge in the chat on the device's screen) opens that stop's popup. In full-motion mode it is marked only by a pulse: every two seconds a ring in `highlight` grows out from a line standing a little clear of the object, spreads a short way and fades out, like a pulse button, so the marker never presses against the drawing and nothing about the object's own outline changes. In reduced-motion mode, and without JavaScript, a steady thick border in `highlight` stands in the same place instead, since without the pulse nothing else would mark the control.
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge in the chat on the device's screen) opens that stop's popup. In full-motion mode it is marked only by a pulse: every two seconds a ring in `highlight` grows out from a line standing a little clear of the object, spreads a short way and fades out, like a pulse button, so the marker never presses against the drawing and nothing about the object's own outline changes. The laptop and the boarding pass, the largest objects, start their pulse further out, so it stays clearly apart from them. Each stop's floating text sits below the pulse's furthest reach, so the ring never runs into the words. In reduced-motion mode, and without JavaScript, a steady thick border in `highlight` stands in the same place instead, since without the pulse nothing else would mark the control.
 
 The calendar's "learn more" button, the journey's first action, carries the same marker whenever the calendar is on screen (see `../journey/calendar/calendar-design.md`).
 
