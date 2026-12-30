@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, tokenRgb, jumpTo, panInto, recordFrames } from '../helpers';
+import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, tokenRgb, jumpTo, panInto, recordFrames, box, cx, cy, popup, control, WIDE, TALL, openJourneyAt, screenSize } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -15,21 +15,10 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   .lineage-stage[data-in-view]       the map is in view (full motion)
  */
 
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 const lineage = (page: Page) => stop(page, 'lineage');
-const box = async (l: Locator) => (await l.boundingBox())!;
-const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
-const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
 
-async function reduced(page: Page, size = WIDE) {
-  await page.setViewportSize(size);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Past both gates, so nothing holds the page back from this stop.
-  await passBothGates(page);
-  await lineage(page).scrollIntoViewIfNeeded();
-  await settle(page);
-}
+/** Opens the journey past both gates, at the lineage stop, in reduced motion. */
+const reduced = (page: Page, size = WIDE) => openJourneyAt(page, { size, reduced: true, through: 'both', at: 'lineage' });
 
 /** Full motion, past both gates, at the lineage stop's start, the map in view. */
 async function arrive(page: Page, size = WIDE) {
@@ -125,10 +114,12 @@ test.describe('the map', () => {
       const a = await box(lineage(page).locator('[data-node][data-index="0"] [data-node-circle]'));
       const b = await box(lineage(page).locator('[data-node][data-index="3"] [data-node-circle]'));
       const w = b.x + b.width - a.x;
-      expect(w / size.width, `row at ${size.width}`).toBeGreaterThanOrEqual(lo);
-      expect(w / size.width, `row at ${size.width}`).toBeLessThanOrEqual(hi);
+      const sw = (await screenSize(page)).w;
+      // Within half a pixel: the row's width is drawn to a fraction of a pixel.
+      expect(w + 0.5, `row at ${size.width}`).toBeGreaterThanOrEqual(lo * sw);
+      expect(w - 0.5, `row at ${size.width}`).toBeLessThanOrEqual(hi * sw);
       const border = await box(lineage(page).locator('[data-popup-control]'));
-      await expectNear(cx(border), size.width / 2, 2, 'border centered');
+      await expectNear(cx(border), (await screenSize(page)).w / 2, 2, 'border centered');
     }
   });
 
@@ -408,7 +399,7 @@ test.describe('popup, text and modes', () => {
       await expect(text.locator('h2')).toHaveText(content.stops.lineage.label);
       await expect(text.locator('p')).toHaveText(content.stops.lineage.line);
       const t = await box(text), m = await box(lineage(page).locator('[data-main-object]'));
-      await expectNear(cx(t), size.width / 2, 2, 'centered');
+      await expectNear(cx(t), (await screenSize(page)).w / 2, 2, 'centered');
       expect(t.y).toBeGreaterThanOrEqual(m.y + m.height);
     }
   });

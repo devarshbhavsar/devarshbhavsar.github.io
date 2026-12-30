@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { settle, openJourney, passBothGates, stop, stopTop, expectNear, tokenRgb, jumpTo, panInto, recordFrames } from '../helpers';
+import { settle, openJourney, passBothGates, stop, stopTop, expectNear, tokenRgb, jumpTo, panInto, recordFrames, box, cx, cy, popup, control, WIDE, TALL, openJourneyAt, screenSize } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -11,23 +11,12 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   section[data-print]             waiting | printing | scanning | stamped | done (full motion)
  */
 
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const airport = (page: Page) => stop(page, 'airport');
 const field = (page: Page, name: string) => airport(page).locator(`[data-field="${name}"]`);
-const box = async (l: Locator) => (await l.boundingBox())!;
-const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
-const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
 
-async function reduced(page: Page, size = WIDE) {
-  await page.setViewportSize(size);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Past both gates, so nothing holds the page back from this stop.
-  await passBothGates(page);
-  await airport(page).scrollIntoViewIfNeeded();
-  await settle(page);
-}
+/** Opens the journey past both gates, at the airport stop, in reduced motion. */
+const reduced = (page: Page, size = WIDE) => openJourneyAt(page, { size, reduced: true, through: 'both', at: 'airport' });
 
 test.describe('the pass', () => {
   // @spec JOURNEY-AIRPORT-PASS-001
@@ -85,10 +74,10 @@ test.describe('the pass', () => {
       const p = await box(airport(page).locator('[data-pass]'));
       const wire = await box(airport(page).locator('[data-wire]'));
       const panel = await box(airport(page));
-      await expectNear(cx(p), size.width / 2, 2, 'centered');
+      await expectNear(cx(p), (await screenSize(page)).w / 2, 2, 'centered');
       await expectNear(cy(p), cy(wire), 2, 'on the wire');
-      expect(p.width / size.width).toBeGreaterThanOrEqual(lo);
-      expect(p.width / size.width).toBeLessThanOrEqual(hi);
+      expect(p.width / (await screenSize(page)).w).toBeGreaterThanOrEqual(lo);
+      expect(p.width / (await screenSize(page)).w).toBeLessThanOrEqual(hi);
       await expectNear(wire.x, panel.x, 1, 'from the left edge');
       await expectNear(wire.x + wire.width, panel.x + panel.width, 1, 'to the right edge');
     }
@@ -323,7 +312,7 @@ test.describe('popup, text and modes', () => {
       await expect(text.locator('h2')).toHaveText(content.stops.airport.label);
       await expect(text.locator('p')).toHaveText(content.stops.airport.line);
       const t = await box(text), c = await box(airport(page).locator('[data-popup-control]'));
-      await expectNear(cx(t), size.width / 2, 2, 'centered');
+      await expectNear(cx(t), (await screenSize(page)).w / 2, 2, 'centered');
       expect(t.y).toBeGreaterThanOrEqual(c.y + c.height);
     }
   });

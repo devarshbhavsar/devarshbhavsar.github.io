@@ -5,6 +5,8 @@
 // brings something into view itself (find in page, keyboard focus).
 // Design: docs/intent/journey/flow/flow-design.md § The sideways camera
 
+import { clamp01 } from '../motion';
+
 export interface CameraStage {
   el: HTMLElement;
   /** The stop's stretch, in page scroll positions. */
@@ -57,7 +59,7 @@ export function startCamera(opts: CameraOptions): Camera {
       const max = s.top + s.length - height();
       if (y >= s.top && y <= max) {
         // Through its stretch the stop steers the view, and the whole strip moves as one.
-        const shift = s.view(Math.min(1, Math.max(0, (y - s.top) / Math.max(1, max - s.top)))) * w;
+        const shift = s.view(clamp01((y - s.top) / Math.max(1, max - s.top))) * w;
         stages.forEach((_, j) => (xs[j] = (j - i + 1) * w - shift));
       } else if (i > 0 && Math.abs(xs[i - 1]) <= w) {
         // Outside it, its stage keeps edge to edge with its neighbors, never on top of them.

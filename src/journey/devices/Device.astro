@@ -42,14 +42,14 @@ const screenAttrs = interactive ? {} : { inert: true, 'aria-hidden': 'true' };
   .devices { --screen-k: var(--device-k, 0.42); --bezel: 0.85rem; }
   .device .screen {
     position: relative; overflow: hidden;
-    width: calc(var(--screen-k) * 100vw);
+    width: calc(var(--screen-k) * calc(100 * var(--vw)));
     height: calc(var(--screen-k) * 100vh);
     height: calc(var(--screen-k) * 100svh);
     background: var(--surface); outline: 2px solid var(--ink); border-radius: 0.2rem;
   }
   /* The screen's contents are laid out at the visitor's full screen size and scaled down. */
   .device .screen-content {
-    width: 100vw; height: 100vh; height: 100svh;
+    width: calc(100 * var(--vw)); height: 100vh; height: 100svh;
     transform: scale(var(--screen-k)); transform-origin: 0 0;
   }
   /* The frame's outline straddles its edge, so it may draw just outside the box. */
@@ -58,7 +58,7 @@ const screenAttrs = interactive ? {} : { inert: true, 'aria-hidden': 'true' };
   .device-laptop { display: flex; flex-direction: column; align-items: center; }
   .device-laptop .lid { position: relative; padding: var(--bezel) var(--bezel) calc(var(--bezel) * 1.4); }
   .device-laptop .lid { z-index: 1; }
-  .device-laptop .base { position: relative; z-index: 1; display: block; width: calc((var(--screen-k) * 100vw + 2 * var(--bezel)) * 1.14); margin-top: -2px; height: auto; }
+  .device-laptop .base { position: relative; z-index: 1; display: block; width: calc((var(--screen-k) * calc(100 * var(--vw)) + 2 * var(--bezel)) * 1.14); margin-top: -2px; height: auto; }
   .device-laptop .lid, .device-laptop .base { flex: none; }
 
   .device-phone { position: relative; padding: 1.5rem 0.55rem; }

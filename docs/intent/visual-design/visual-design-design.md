@@ -16,6 +16,12 @@ The cartoon style is a clean, children's-book drawing style: even dark outlines,
 
 The HLD goal *a visitor would not guess the design came from a template or an AI generator* rules out the usual signs of generated design: purple-to-blue gradients, frosted glass, glowing particles on dark backgrounds, flat "corporate" people illustrations, emoji used as icons, and floating 3D blobs.
 
+## The screen
+
+Sizes and positions across the site are given as shares of the screen: a stop's main object at 46% of its width, text centered on it, the wire running edge to edge. "The screen" is the part of the browser window the page is drawn in, beside the window's scrollbar where it takes room. On Windows and Linux desktops the page scrollbar is a strip about 15 pixels wide at the right; on macOS and phones it floats over the page and takes none. The page keeps its scrollbar, since dragging it is a way to move through the journey (`../journey/flow/flow-design.md`), so on a desktop with a strip the screen is that much narrower than the window, and every share is taken of the narrower width.
+
+In CSS, the `--vw` property holds one percent of the screen's width, set by the page's script from the root element's client width and kept current on resize; without the script it falls back to `1vw`. Styles size against `--vw`, never against the `vw` unit itself, which counts the scrollbar's strip as part of the width.
+
 ## The cartoon style
 
 Every cartoon object follows these rules:
@@ -123,6 +129,7 @@ Every other object is drawn as an inline SVG whose fills and strokes use the col
 | The chat app is colored in `teal`, the calendar app's color. | `violet`; a new color of the chat's own. | Blue, red and yellow each already mean one thing on the site. Teal makes the site's two drawn apps read as one family, and it is far enough from `highlight` that nothing in the chat looks clickable that is not. |
 | Colors as named roles in one tokens file, light only. | Raw colors in each stop; shipping a dark version now. | Light only keeps the first release focused; roles make a dark version a matter of adding values later. |
 | Fonts served from the site itself. | A hosted font service. | Faster first load for the HLD's Lighthouse target, and no visitor request to a third party. |
+| Shares of the screen are taken of the width beside the scrollbar, through `--vw`. | The `vw` unit; hiding the page scrollbar so the window and the screen are the same width; container query units on each stop. | `vw` counts the scrollbar's strip, so on Windows an object sized with it comes out about 1% too wide, enough to push the lineage map's pulse under the continue pill. Hiding the scrollbar would take away a way to move through the journey and the only position cue some desktop visitors know. Making each stop a size container would also make it the containing block for fixed-position content inside it. |
 | Inline SVG drawings. | Raster images; an animation file format played by a library; drawing on a canvas. | SVG stays sharp, themes through color roles, animates part by part, and keeps text crawlable, without an extra library. |
 
 ## Open Questions & Future Decisions

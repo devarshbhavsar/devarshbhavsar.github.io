@@ -132,9 +132,9 @@ const buckets = [
 <style is:global>
   /* The pair is centered on the stage, both buckets on the wire's line across its middle; the
      wire runs behind them from edge to edge. */
-  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; --wall: calc(var(--pair-w) * var(--wall-k)); }
+  .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: calc(50 * var(--vw)); --wall: calc(var(--pair-w) * var(--wall-k)); }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
-  @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
+  @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: calc(70 * var(--vw)); } }
   /* --ring: the border's resting distance outside the control, with its thickness (popup-control.css). */
   .buckets-stage { --u: calc(var(--pair-w) / 525); --pair-h: calc(var(--u) * 242); --ring: var(--ring-gap); }
 
@@ -187,7 +187,7 @@ const buckets = [
   /* The floating text sits below the pair, centered under it. */
   .stage.buckets-stage > .buckets-text {
     position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--pair-h) / 2 + 1.5rem); transform: translateX(-50%);
-    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+    width: max-content; max-width: min(24rem, calc(90 * var(--vw))); text-align: center;
   }
   .buckets-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .buckets-text p { font-size: 1rem; }

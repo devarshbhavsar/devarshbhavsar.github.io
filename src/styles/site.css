@@ -2,6 +2,10 @@
  * Design: visual-design-design.md; flow-design.md § Loading, § Popups */
 
 html, body { margin: 0; }
+/* One percent of the screen's width, beside any scrollbar that takes room; the page's head
+ * script keeps it current. `vw` counts the scrollbar's strip, so styles size against this.
+ * @spec VISUAL-SCREEN-001 */
+:root { --vw: 1vw; }
 html {
   scrollbar-gutter: stable;
   background: var(--background);
@@ -50,8 +54,8 @@ html[data-mode='full'] [data-journey-length] { display: block; }
   /* A laptop: the lid's bezels, then the base, 1.14 times the lid's width and 13/228 as tall.
      Its half width is the lid's: at the wire's height, the lid is the device's side. */
   --device-above: calc(0.85rem + var(--screen-h) / 2);
-  --device-below: calc(var(--screen-h) / 2 + 1.19rem + (var(--device-k) * 100vw + 1.7rem) * 0.065 - 2px);
-  --device-half: calc((var(--device-k) * 100vw + 1.7rem) / 2);
+  --device-below: calc(var(--screen-h) / 2 + 1.19rem + (var(--device-k) * calc(100 * var(--vw)) + 1.7rem) * 0.065 - 2px);
+  --device-half: calc((var(--device-k) * calc(100 * var(--vw)) + 1.7rem) / 2);
 }
 @supports (height: 100svh) { .stage { --screen-h: calc(var(--device-k) * 100svh); } }
 @media (max-aspect-ratio: 999/1000) {
@@ -59,7 +63,7 @@ html[data-mode='full'] [data-journey-length] { display: block; }
   .stage {
     --device-above: calc(1.5rem + var(--screen-h) / 2);
     --device-below: calc(1.5rem + var(--screen-h) / 2);
-    --device-half: calc((var(--device-k) * 100vw + 1.1rem) / 2);
+    --device-half: calc((var(--device-k) * calc(100 * var(--vw)) + 1.1rem) / 2);
   }
 }
 
@@ -78,7 +82,7 @@ html[data-mode='full'] [data-journey-length] { display: block; }
 
 /* Objects and the few words below them. @spec VISUAL-TEXT-001 */
 .scene { display: grid; justify-items: center; gap: 1.25rem; }
-[data-main-object] { display: block; width: min(14rem, 60vw); }
+[data-main-object] { display: block; width: min(14rem, calc(60 * var(--vw))); }
 [data-main-object] svg { display: block; width: 100%; height: auto; }
 [data-floating-text] { max-width: 20rem; background: var(--background); padding: 0.25rem 0.5rem; }
 [data-floating-text] h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
@@ -90,7 +94,7 @@ html[data-mode='full'] [data-journey-length] { display: block; }
   inset: 0;
   margin: auto;
   height: fit-content;
-  width: min(32rem, calc(100vw - 2rem));
+  width: min(32rem, calc(calc(100 * var(--vw)) - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   box-sizing: border-box;

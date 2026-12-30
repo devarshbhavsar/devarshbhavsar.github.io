@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import content from '../../../src/content/stops.json' with { type: 'json' };
-import { passBothGates, openJourney, completeCalendar, stop, stopTop, scrollY, settle, expectNear } from '../helpers';
+import { passBothGates, openJourney, completeCalendar, stop, stopTop, scrollY, settle, expectNear, box, popup, control, tokenRgb, openJourneyAt, type Size, screenSize } from '../helpers';
 
 /*
  * Calendar markers (beyond those in helpers.ts):
@@ -20,24 +20,11 @@ const cal = (page: Page) => stop(page, 'calendar');
 const today = (page: Page) => cal(page).locator('[data-today]');
 const learnMore = (page: Page) => cal(page).locator('[data-learn-more]');
 
-async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
-  await page.clock.setFixedTime(TODAY);
-  if (opts.size) await page.setViewportSize(opts.size);
-  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
-  await openJourney(page);
+async function open(page: Page, opts: { reduced?: boolean; size?: Size } = {}) {
+  await openJourneyAt(page, { ...opts, today: TODAY });
 }
 
-const tokenRgb = (page: Page, role: string) =>
-  page.evaluate((r) => {
-    const probe = document.createElement('div');
-    probe.style.color = `var(--${r})`;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    return c;
-  }, role);
 
-const box = async (l: Locator) => (await l.boundingBox())!;
 
 async function noScriptPage(browser: import('@playwright/test').Browser) {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -84,8 +71,8 @@ test.describe('the month view', () => {
     ] as const) {
       await open(page, { size });
       const t = await box(today(page));
-      expect(t.width / size.width, `share at ${size.width}`).toBeGreaterThanOrEqual(share);
-      await expectNear(t.x + t.width / 2, size.width / 2, size.width * 0.02, `horizontal center at ${size.width}`);
+      expect(t.width / (await screenSize(page)).w, `share at ${size.width}`).toBeGreaterThanOrEqual(share);
+      await expectNear(t.x + t.width / 2, (await screenSize(page)).w / 2, size.width * 0.02, `horizontal center at ${size.width}`);
       await expectNear(t.y + t.height / 2, size.height / 2, size.height * 0.1, `vertical center at ${size.width}`);
       const cutOff = await cal(page).locator('[data-day]:not([data-today])').evaluateAll((els) => {
         const c = document.querySelector('section[data-stop="calendar"] [data-calendar-card]')!.getBoundingClientRect();
@@ -214,7 +201,7 @@ test.describe('the month view', () => {
         await openJourney(page);
         const label = `December ${day} at ${size.width}`;
         const t = await box(today(page));
-        await expectNear(t.x + t.width / 2, size.width / 2, size.width * 0.02, `${label}: centered`);
+        await expectNear(t.x + t.width / 2, (await screenSize(page)).w / 2, size.width * 0.02, `${label}: centered`);
         const grid = await box(cal(page).locator('[data-calendar-grid]'));
         const edge = side === 'left' ? grid.x : grid.x + grid.width;
         expect(edge, `${label}: grid edge on screen`).toBeGreaterThan(0);
@@ -313,7 +300,7 @@ test.describe('sidebar', () => {
     await expectNear(sb.y, heading.y + heading.height, 1, 'directly below the heading');
     await expectNear(sb.y + sb.height, 800, 1, 'reaches the bottom');
     const t = await box(today(page));
-    await expectNear(t.x + t.width / 2, 640, 1, 'today still centered');
+    await expectNear(t.x + t.width / 2, (await screenSize(page)).w / 2, 1, 'today still centered');
   });
 
   // @spec JOURNEY-CALENDAR-SIDE-002

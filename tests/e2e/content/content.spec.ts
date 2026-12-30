@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { passBothGates, stop, goToStop, tokenRgb, WITH_POPUP, type StopId } from '../helpers';
+import { passBothGates, stop, goToStop, tokenRgb, WITH_POPUP, type StopId, popup, control } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -11,7 +11,6 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 
 type Story = { summary: string; results: string[]; builtWith: string[] };
 const story = (id: StopId) => (content.stops as unknown as Record<string, { story: Story }>)[id].story;
-const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
 
 test.describe('popup stories', () => {
   // @spec CONTENT-POPUP-003

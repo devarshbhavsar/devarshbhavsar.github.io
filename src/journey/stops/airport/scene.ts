@@ -5,6 +5,7 @@
 import type { StopScene } from '../../scene';
 import type { VisitorData } from '../../visitor/visitor';
 import { route, deviceTimeZone } from './airports';
+import { clamp01 } from '../../motion';
 
 const CHAR_MS = 35;
 const SCAN_MS = 500;
@@ -25,7 +26,6 @@ let board: Element | null = null;
 const OUT = 0.5;
 const DOT_R = 14;
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 /**
  * Draw `dot` for a pan `pan` of the way from `from` (where the wire leaves the stop it comes out of,
@@ -54,7 +54,7 @@ function arrive() {
   if (!section || !arrival || !pass || !outlet) return;
   const vw = document.documentElement.clientWidth;
   const left = section.getBoundingClientRect().left;
-  const pan = clamp(1 - left / vw);
+  const pan = clamp01(1 - left / vw);
   // The stage in its place: the pass is issued, whether or not the ride was seen.
   if (Math.abs(left) < 1) issue();
   const to = pass.getBoundingClientRect().left;
@@ -81,7 +81,7 @@ function arrive() {
 function leave() {
   if (!section || !departure || !pass || !contact || !board) return;
   const vw = document.documentElement.clientWidth;
-  const pan = clamp(1 - contact.getBoundingClientRect().left / vw);
+  const pan = clamp01(1 - contact.getBoundingClientRect().left / vw);
   const to = board.getBoundingClientRect().left;
   if (!issued || pan <= 0 || pan >= 1 || to <= vw / 2 - DOT_R) {
     delete departure.dataset.shown;

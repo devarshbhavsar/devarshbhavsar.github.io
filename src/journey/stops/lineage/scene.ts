@@ -5,14 +5,13 @@
 // Design: docs/intent/journey/lineage/lineage-design.md
 import type { StopScene } from '../../scene';
 import { LIT, RING_R, nodeX, GATHER_X } from './geometry';
+import { clamp01, easeInOutCubic } from '../../motion';
 
 /** The stop's progress at which the rings have gathered into the dot. */
 const GATHERED = 0.85;
 /** The red dot's core radius, in pixels. */
 const DOT_R = 14;
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 let section: HTMLElement | null = null;
 let stage: HTMLElement | null = null;
@@ -76,7 +75,7 @@ function arrive() {
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const left = section.getBoundingClientRect().left;
-  const pan = clamp(1 - left / vw);
+  const pan = clamp01(1 - left / vw);
   if (lit || pan <= 0) {
     delete arrival.dataset.shown;
     return;
@@ -100,7 +99,7 @@ function arrive() {
  */
 function handOff(p: number) {
   if (!section || !stage || !lit) return;
-  const g = easeInOut(clamp(p / GATHERED));
+  const g = easeInOutCubic(clamp01(p / GATHERED));
   rings.forEach((_, k) => placeRing(k, g, 1));
   // The dot, at the gathering point, until this stage starts leaving to the left.
   const left = section.getBoundingClientRect().left;

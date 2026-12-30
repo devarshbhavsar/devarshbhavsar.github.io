@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, completeChat, stop, stopTop, stopMaxScroll, settle, expectNear, panInto } from '../helpers';
+import { openJourney, completeCalendar, completeChat, stop, stopTop, stopMaxScroll, settle, expectNear, panInto, box, screenSize, popup, control, openJourneyAt, type Size, WIDE } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -14,7 +14,6 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 const ev = (page: Page) => stop(page, 'event');
 const dot = (page: Page) => ev(page).locator('[data-dot]');
 const core = (page: Page) => ev(page).locator('[data-dot-core]');
-const viewport = (page: Page) => page.evaluate(() => ({ w: document.documentElement.clientWidth, h: innerHeight }));
 const center = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** The visible device of the laptop stop. */
 const device = (page: Page) => stop(page, 'laptop').locator('[data-device]:visible');
@@ -24,11 +23,8 @@ const side = async (d: ReturnType<Page['locator']>) => {
   return (await (await lid.count() ? lid : d).boundingBox())!;
 };
 
-async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
-  await page.setViewportSize(opts.size ?? { width: 1280, height: 800 });
-  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
-  await openJourney(page);
-  await completeCalendar(page);
+async function open(page: Page, opts: { reduced?: boolean; size?: Size } = {}) {
+  await openJourneyAt(page, { reduced: opts.reduced, size: opts.size ?? WIDE, through: 'calendar' });
 }
 
 /** Scroll so the event stop is at progress p. */
@@ -227,7 +223,7 @@ test.describe('the dot’s journey', () => {
   test('the dot stays in the middle of the screen, on the wire, the whole way', async ({ page }) => {
     for (const size of SIZES) {
       await open(page, { size });
-      const v = await viewport(page);
+      const v = await screenSize(page);
       for (let p = 0.01; p <= 1.0001; p += 0.03) {
         await at(page, p);
         const r = await page.evaluate(() => {
@@ -456,7 +452,7 @@ test.describe('floating text', () => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await open(page, { size });
       await at(page, 0.375);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const ring = (await dot(page).boundingBox())!;
       const t = (await ev(page).locator('[data-floating-text]').boundingBox())!;
       expect(t.y, `below the ring at ${size.width}`).toBeGreaterThanOrEqual(ring.y + ring.height);

@@ -40,6 +40,20 @@ import '../styles/popup-control.css';
         }, true);
       })();
     </script>
+    <!--
+      Keeps --vw at one percent of the screen's width, beside any scrollbar that takes room,
+      from before the first paint. Design: docs/intent/visual-design/visual-design-design.md § The screen
+      @spec VISUAL-SCREEN-001
+    -->
+    <script is:inline>
+      (function () {
+        var html = document.documentElement;
+        function measure() { html.style.setProperty('--vw', html.clientWidth / 100 + 'px'); }
+        measure();
+        if (window.ResizeObserver) new ResizeObserver(measure).observe(html);
+        else window.addEventListener('resize', measure);
+      })();
+    </script>
   </head>
   <body>
     <div data-loader role="status">{content.ui.loading}</div>

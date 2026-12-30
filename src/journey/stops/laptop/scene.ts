@@ -2,10 +2,10 @@
 // Design: docs/intent/journey/laptop/laptop-design.md § The zoom-out
 import type { StopScene } from '../../scene';
 import { fillCalendar } from '../calendar/scene';
+import { easeOutCubic } from '../../motion';
 
 /** The zoom-out plays over this share of the stretch; the device rests after it. */
 const ZOOM_END = 0.6;
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 let section: HTMLElement | null = null;
 let object: HTMLElement | null = null;
@@ -47,7 +47,7 @@ function render(progress: number) {
   if (!section || !object || !picture) return;
   if (!start) measure();
   if (!start) return;
-  const k = progress >= ZOOM_END ? 0 : 1 - easeOut(progress / ZOOM_END);
+  const k = progress >= ZOOM_END ? 0 : 1 - easeOutCubic(progress / ZOOM_END);
   section.dataset.zoom = progress >= ZOOM_END ? 'rest' : progress > 0 ? 'moving' : 'start';
   // The device and its text zoom as one picture, so the text arrives with the device.
   // The transform stays set even at rest (scale 1): removing it on the last frame makes Safari

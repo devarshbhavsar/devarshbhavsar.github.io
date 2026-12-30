@@ -77,8 +77,8 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
      a little wider, to take in the gathering point, and centered on the row. */
   /* About 60% of the screen, narrower on small screens so the border, and the pulse at its furthest, stay clear of the
      scroll-to-continue pill: its words on wide screens, its chevron alone on tall ones. */
-  .stage.lineage-stage { display: block; padding: 0; --row-w: min(62vw, 87vw - 360px); }
-  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(64vw, 87vw - 140px); } }
+  .stage.lineage-stage { display: block; padding: 0; --row-w: min(calc(62 * var(--vw)), calc(87 * var(--vw)) - 380px); }
+  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(calc(64 * var(--vw)), calc(87 * var(--vw)) - 140px); } }
   .lineage-stage { --map-w: calc(var(--row-w) * var(--row-k)); --map-h: calc(var(--map-w) * var(--box-k)); }
   .stage.lineage-stage > .lineage-control {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -98,7 +98,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   .ln-ring { fill: none; stroke: var(--accent); stroke-width: 5; transform-box: fill-box; transform-origin: center; }
   .ln-label {
     position: absolute; transform: translateX(-50%); line-height: 1.2; white-space: nowrap;
-    font-size: clamp(0.7rem, 1.25vw, 1rem); color: var(--ink-muted);
+    font-size: clamp(0.7rem, calc(1.25 * var(--vw)), 1rem); color: var(--ink-muted);
   }
   .ln-label-lit { color: var(--accent); font-weight: 600; }
 
@@ -130,7 +130,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   /* The floating text sits below the map, centered under it. */
   .stage.lineage-stage > .lineage-text {
     position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--map-h) / 2 + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%);
-    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+    width: max-content; max-width: min(24rem, calc(90 * var(--vw))); text-align: center;
   }
   .lineage-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .lineage-text p { font-size: 1rem; }

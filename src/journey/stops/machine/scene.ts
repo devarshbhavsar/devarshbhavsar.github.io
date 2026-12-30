@@ -3,6 +3,7 @@
 // Design: docs/intent/journey/machine/machine-design.md
 import type { StopScene } from '../../scene';
 import type { VisitorData } from '../../visitor/visitor';
+import { clamp01, easeInOutCubic } from '../../motion';
 
 const LAMP_GAP = 120;
 const LAMP_ON = 200;
@@ -10,7 +11,6 @@ const NAME_AT = 450;
 const BEAM_AT = 700;
 const BEAM = 1600;
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 let section: HTMLElement | null = null;
 let dot: HTMLElement | null = null;
@@ -47,9 +47,9 @@ function scan() {
     if (t < NAME_AT) windowEl?.style.setProperty('--beam', '0%');
     if (t >= NAME_AT) {
       section!.dataset.scan = 'scanning';
-      const u = Math.min(1, Math.max(0, (t - BEAM_AT) / BEAM));
+      const u = clamp01((t - BEAM_AT) / BEAM);
       if (t >= BEAM_AT) beam?.setAttribute('data-moving', '');
-      windowEl?.style.setProperty('--beam', `${(easeInOut(u) * 100).toFixed(2)}%`);
+      windowEl?.style.setProperty('--beam', `${(easeInOutCubic(u) * 100).toFixed(2)}%`);
       if (u >= 1) {
         beam?.removeAttribute('data-moving');
         section!.dataset.scan = 'done';
@@ -79,7 +79,7 @@ function ride() {
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const left = section.getBoundingClientRect().left;
-  const pan = Math.min(1, Math.max(0, 1 - left / vw));
+  const pan = clamp01(1 - left / vw);
   if (Math.abs(left) < 1) scan();
   const gather = lineage?.querySelector<SVGElement>('[data-gather]')?.getBoundingClientRect();
   if (!gather || pan <= 0 || pan >= 1) {

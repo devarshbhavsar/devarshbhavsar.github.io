@@ -2,11 +2,11 @@
 // middle of the screen while the wire and the devices move past it.
 // Design: docs/intent/journey/event/event-design.md § The journey of the dot
 import type { StopScene } from '../../scene';
+import { easeInOutQuad } from '../../motion';
 
 /** The view travels until here, holds still until PAUSE_END, then travels on. */
 const PAUSE_START = 0.25;
 const PAUSE_END = 0.5;
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 let section: HTMLElement | null = null;
 let stage: HTMLElement | null = null;
@@ -19,9 +19,9 @@ let host: HTMLElement | null = null;
  * @spec JOURNEY-EVENT-TRAVEL-003, JOURNEY-EVENT-TRAVEL-004, JOURNEY-EVENT-TRAVEL-005, JOURNEY-EVENT-TRAVEL-006, JOURNEY-EVENT-TRAVEL-007
  */
 function view(progress: number): number {
-  if (progress < PAUSE_START) return easeInOut(Math.max(0, progress) / PAUSE_START);
+  if (progress < PAUSE_START) return easeInOutQuad(Math.max(0, progress) / PAUSE_START);
   if (progress <= PAUSE_END) return 1;
-  return 1 + easeInOut(Math.min(1, (progress - PAUSE_END) / (1 - PAUSE_END)));
+  return 1 + easeInOutQuad(Math.min(1, (progress - PAUSE_END) / (1 - PAUSE_END)));
 }
 
 /** A device's box at the wire's height: a laptop's lid (its base is wider), or the whole phone. */

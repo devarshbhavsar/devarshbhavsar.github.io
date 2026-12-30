@@ -68,8 +68,8 @@ const side = `M${r},${CASE.y + CASE.r} L${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L
 </StopSection>
 
 <style is:global>
-  .stage.machine-stage { display: block; padding: 0; --machine-w: 44vw; }
-  @media (max-aspect-ratio: 999/1000) { .stage.machine-stage { --machine-w: 72vw; } }
+  .stage.machine-stage { display: block; padding: 0; --machine-w: calc(44 * var(--vw)); }
+  @media (max-aspect-ratio: 999/1000) { .stage.machine-stage { --machine-w: calc(72 * var(--vw)); } }
   /* The drawing's box is wider than the machine by its intake and outlet, and centered on it. */
   .machine-stage { --machine-h: calc(var(--machine-w) * var(--box-k)); }
   .stage.machine-stage > .machine-control {
@@ -126,7 +126,7 @@ const side = `M${r},${CASE.y + CASE.r} L${r + DEPTH.x},${CASE.y + DEPTH.y + 4} L
 
   .stage.machine-stage > .machine-text {
     position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--machine-h) / 2 + 0.5rem + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%);
-    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+    width: max-content; max-width: min(24rem, calc(90 * var(--vw))); text-align: center;
   }
   .machine-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .machine-text p { font-size: 1rem; }

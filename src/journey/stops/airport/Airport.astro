@@ -66,7 +66,7 @@ const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 
 </StopSection>
 
 <style is:global>
-  .stage.airport-stage { display: block; padding: 0; --pass-w: 46vw; }
+  .stage.airport-stage { display: block; padding: 0; --pass-w: calc(46 * var(--vw)); }
   .stage.airport-stage > .airport-dot { position: absolute; left: var(--dot-x, 0); top: 50%; width: 0; height: 0; z-index: 0; visibility: hidden; pointer-events: none; }
   .airport-stage .airport-dot[data-shown] { visibility: visible; }
   .airport-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
@@ -76,7 +76,7 @@ const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 
   html[data-mode='full'] .journey section[data-stop='airport'],
   html[data-mode='full'] .stage.airport-stage { overflow: visible; }
   html[data-mode='full'] .journey section[data-stop='airport'] { z-index: 8; }
-  @media (max-aspect-ratio: 999/1000) { .stage.airport-stage { --pass-w: 72vw; } }
+  @media (max-aspect-ratio: 999/1000) { .stage.airport-stage { --pass-w: calc(72 * var(--vw)); } }
   /* The pass is one of the largest objects, so its pulse starts further out (popup-control.css). */
   .airport-stage { --pass-h: calc(var(--pass-w) * 0.42); --u: calc(var(--pass-w) / 100); --ring-gap: 14px; }
   .stage.airport-stage > .airport-control {
@@ -132,7 +132,7 @@ const bars = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 
 
   .stage.airport-stage > .airport-text {
     position: absolute; z-index: 1; left: 50%; top: calc(50% + var(--pass-h) / 2 + 0.5rem + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%);
-    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+    width: max-content; max-width: min(24rem, calc(90 * var(--vw))); text-align: center;
   }
   .airport-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .airport-text p { font-size: 1rem; }

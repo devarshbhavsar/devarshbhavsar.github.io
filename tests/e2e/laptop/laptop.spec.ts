@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, expectNear, progress } from '../helpers';
+import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, expectNear, progress, box, screenSize, popup, control, openJourneyAt, type Size } from '../helpers';
 
 /*
  * Laptop stop markers (beyond those in helpers.ts):
@@ -13,12 +13,8 @@ const lap = (page: Page) => stop(page, 'laptop');
 const shown = (page: Page) => lap(page).locator('[data-device]:visible');
 const screen = (page: Page) => lap(page).locator('[data-device]:visible [data-device-screen]');
 
-async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
-  await page.clock.setFixedTime(TODAY);
-  if (opts.size) await page.setViewportSize(opts.size);
-  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
-  await openJourney(page);
-  await completeCalendar(page);
+async function open(page: Page, opts: { reduced?: boolean; size?: Size } = {}) {
+  await openJourneyAt(page, { ...opts, today: TODAY, through: 'calendar' });
 }
 
 /** Scroll so the laptop stop is at progress p. */
@@ -30,10 +26,9 @@ async function at(page: Page, p: number) {
 }
 
 const rect = async (page: Page) => (await screen(page).boundingBox())!;
-const viewport = (page: Page) => page.evaluate(() => ({ w: document.documentElement.clientWidth, h: innerHeight }));
 /** The device for the current screen shape, found even while it is hidden. */
 const active = async (page: Page) => {
-  const v = await viewport(page);
+  const v = await screenSize(page);
   return lap(page).locator(`[data-device="${v.w >= v.h ? 'laptop' : 'phone'}"]`);
 };
 /** The device screen's box, measured even while the device is hidden. */
@@ -79,7 +74,7 @@ test.describe('the device', () => {
       await open(page, { size });
       await at(page, 1);
       const r = await rect(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const ratio = (r.width / r.height) / (v.w / v.h);
       expect(Math.abs(ratio - 1), `${size.width}x${size.height}`).toBeLessThanOrEqual(0.01);
     }
@@ -94,7 +89,7 @@ test.describe('the device’s screen', () => {
     const copy = screen(page).locator('[data-calendar]');
     await expect(copy).toHaveCount(1);
     const layout = await copy.evaluate((el) => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
-    const v = await viewport(page);
+    const v = await screenSize(page);
     await expectNear(layout.w, v.w, 2, 'laid out at the screen’s width');
     await expectNear(layout.h, v.h, 2, 'laid out at the screen’s height');
     const c = (await copy.boundingBox())!;
@@ -127,6 +122,8 @@ test.describe('the device’s screen', () => {
       const inCopy = await page.evaluate(() => !!document.activeElement?.closest('section[data-stop="laptop"] [data-device-screen]'));
       expect(inCopy, `Tab ${i}`).toBe(false);
     }
+    // Tabbing can carry the page on to later stops; come back to the device's screen to click.
+    await at(page, 1);
     const learn = screen(page).locator('[data-learn-more]');
     const url = page.url();
     await learn.click({ force: true });
@@ -143,7 +140,7 @@ test.describe('the zoom-out', () => {
       await at(page, 0);
       await expect(await active(page)).toHaveCSS('visibility', 'hidden');
       const r = await screenRect(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       await expectNear(r.x, 0, 2, `left at ${size.width}`);
       await expectNear(r.y, 0, 2, `top at ${size.width}`);
       await expectNear(r.x + r.width, v.w, 2, `right at ${size.width}`);
@@ -226,7 +223,7 @@ test.describe('the zoom-out', () => {
   test('through the zoom-out the device’s screen stays centered on the visitor’s screen', async ({ page }) => {
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await open(page, { size });
-      const v = await viewport(page);
+      const v = await screenSize(page);
       for (const p of [0.05, 0.2, 0.4, 0.55]) {
         await at(page, p);
         const r = await screenRect(page);
@@ -277,7 +274,7 @@ test.describe('the zoom-out', () => {
         await expectNear(b.width, boxes[0].width, 1, 'still');
         await expectNear(b.x, boxes[0].x, 1, 'still');
       }
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const b = boxes[0];
       const share = kind === 'laptop' ? b.width / v.w : b.height / v.h;
       expect(share, `${kind} about half`).toBeGreaterThanOrEqual(0.4);
@@ -338,7 +335,7 @@ test.describe('the resting layout', () => {
       await open(page, { size });
       await at(page, 1);
       const r = await rect(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       await expectNear(r.x + r.width / 2, v.w / 2, v.w * 0.02, `across at ${size.width}`);
       await expectNear(r.y + r.height / 2, v.h / 2, v.h * 0.02, `up and down at ${size.width}`);
     }
@@ -351,7 +348,7 @@ test.describe('the resting layout', () => {
       await at(page, 1);
       const d = (await shown(page).boundingBox())!;
       const t = (await lap(page).locator('[data-floating-text]').boundingBox())!;
-      const v = await viewport(page);
+      const v = await screenSize(page);
       expect(t.y, `text below the device at ${size.width}`).toBeGreaterThanOrEqual(d.y + d.height);
       await expectNear(t.x + t.width / 2, d.x + d.width / 2, v.w * 0.02, `centered under it at ${size.width}`);
       expect(t.y + t.height, `on screen at ${size.width}`).toBeLessThanOrEqual(v.h);
@@ -367,7 +364,7 @@ test.describe('the wire', () => {
       await at(page, 1);
       const r = await rect(page);
       const w = (await lap(page).locator('[data-wire]').boundingBox())!;
-      const v = await viewport(page);
+      const v = await screenSize(page);
       expect(w.width, `horizontal at ${size.width}`).toBeGreaterThan(w.height);
       await expectNear(w.y + w.height / 2, r.y + r.height / 2, 2, `level with the screen's middle at ${size.width}`);
       // No gap: the wire starts at or left of the right of the device's drawn outline at the
@@ -413,7 +410,7 @@ test.describe('modes', () => {
     await open(page, { reduced: true, size: { width: 1280, height: 800 } });
     await at(page, 0);
     const b = (await shown(page).boundingBox())!;
-    const v = await viewport(page);
+    const v = await screenSize(page);
     expect(b.width / v.w).toBeLessThanOrEqual(0.6);
     await expect(lap(page).locator('[data-floating-text]')).toBeVisible();
     await expect(lap(page).locator('[data-wire]')).toBeVisible();

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, completeChat, stopTop, stopMaxScroll, scrollY, settle, expectNear, type StopId } from '../helpers';
+import { openJourney, completeCalendar, completeChat, stopTop, stopMaxScroll, scrollY, settle, expectNear, type StopId, catchY, tokenRgb, jumpTo, screenSize } from '../helpers';
 
 /*
  * Markers: [data-continue-pill] the "Scroll to continue" button.
@@ -7,44 +7,25 @@ import { openJourney, completeCalendar, completeChat, stopTop, stopMaxScroll, sc
 const pill = (page: Page) => page.locator('[data-continue-pill]');
 
 /** Where each stop's catch point is: its share of the stretch for scrubbed stops, its start for hold stops. */
-const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
-async function catchY(page: Page, id: StopId) {
-  const top = await stopTop(page, id);
-  const max = await stopMaxScroll(page, id);
-  return Math.ceil(top + (CATCH_AT[id] ?? 0) * (max - top));
-}
-async function goTo(page: Page, y: number) {
-  await page.evaluate((to) => window.scrollTo(0, to), y);
-  await settle(page, 150);
-}
 const shown = (page: Page) =>
   pill(page).evaluate((el) => {
     const c = getComputedStyle(el);
     return c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0.5;
   });
 
-async function tokenRgb(page: Page, token: string) {
-  return page.evaluate((t) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(--${t})`;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    return c;
-  }, token);
-}
 
 test.describe('the scroll-to-continue pill', () => {
   // @spec JOURNEY-FLOW-PILL-001
   test('resting on a stop point shows the pill at the right edge, halfway up, after a moment', async ({ page }) => {
     await openJourney(page);
     await completeCalendar(page);
-    await goTo(page, (await catchY(page, 'event')) + 0);
+    await jumpTo(page, (await catchY(page, 'event')) + 0, 150);
     const t0 = Date.now();
     await expect.poll(() => shown(page), { timeout: 2000 }).toBe(true);
     expect(Date.now() - t0, 'after a moment, not at once').toBeGreaterThanOrEqual(150);
     const b = (await pill(page).boundingBox())!;
-    const v = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: innerHeight }));
+    const { w, h } = await screenSize(page);
+    const v = { width: w, height: h };
     await expectNear(b.y + b.height / 2, v.height / 2, v.height * 0.02, 'halfway up');
     expect(v.width - (b.x + b.width), 'against the right edge').toBeLessThan(32);
     expect(b.x + b.width).toBeLessThanOrEqual(v.width);
@@ -56,12 +37,12 @@ test.describe('the scroll-to-continue pill', () => {
     await page.waitForTimeout(900);
     expect(await shown(page), 'calendar').toBe(false);
     await completeCalendar(page);
-    await goTo(page, await catchY(page, 'chat'));
+    await jumpTo(page, await catchY(page, 'chat'), 150);
     await page.waitForTimeout(900);
     expect(await shown(page), 'unanswered chat').toBe(false);
     await completeChat(page, 'Sam');
     await expect.poll(() => shown(page), { timeout: 2000 }).toBe(true);
-    await goTo(page, await catchY(page, 'contact'));
+    await jumpTo(page, await catchY(page, 'contact'), 150);
     await page.waitForTimeout(900);
     expect(await shown(page), 'contact').toBe(false);
   });
@@ -70,7 +51,7 @@ test.describe('the scroll-to-continue pill', () => {
   test('moving off the stop point hides the pill within 0.2 seconds', async ({ page }) => {
     await openJourney(page);
     await completeCalendar(page);
-    await goTo(page, await catchY(page, 'event'));
+    await jumpTo(page, await catchY(page, 'event'), 150);
     await expect.poll(() => shown(page), { timeout: 2000 }).toBe(true);
     await page.evaluate(() => window.scrollBy(0, 200));
     await page.waitForTimeout(250);
@@ -109,7 +90,7 @@ test.describe('the scroll-to-continue pill', () => {
     await openJourney(page);
     await completeCalendar(page);
     for (const id of ['laptop', 'event'] as const) {
-      await goTo(page, await stopTop(page, id));
+      await jumpTo(page, await stopTop(page, id), 150);
       await page.waitForTimeout(800);
       expect(await shown(page), id).toBe(false);
     }

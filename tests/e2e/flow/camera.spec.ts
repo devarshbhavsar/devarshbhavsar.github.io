@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, passBothGates, scrollY, settle, stop, stopTop, stopMaxScroll, expectNear, sampleScroll, STOPS, type StopId } from '../helpers';
+import { openJourney, completeCalendar, passBothGates, scrollY, settle, stop, stopTop, stopMaxScroll, expectNear, sampleScroll, STOPS, type StopId, screenSize, popup, control, catchY, jumpTo } from '../helpers';
 
 /*
  * The sideways camera (flow-design.md § The sideways camera). In full motion each stop's
@@ -7,28 +7,17 @@ import { openJourney, completeCalendar, passBothGates, scrollY, settle, stop, st
  */
 
 /** Where a stop catches a scroll gesture (flow-design.md § Catch points). */
-const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
-async function catchY(page: Page, id: StopId) {
-  const top = await stopTop(page, id);
-  const max = await stopMaxScroll(page, id);
-  return Math.ceil(top + (CATCH_AT[id] ?? 0) * (max - top));
-}
 /** Each stop's stretch as the stops declare it: scrubbed stops' scroll lengths, in screens. */
 const LENGTH: Record<StopId, number> = { calendar: 1, laptop: 2, event: 3, chat: 1, buckets: 1, lineage: 2, machine: 1, airport: 1, contact: 1 };
 /** Stops whose stretch begins on the previous stop's screen. */
 const ON_PREVIOUS: StopId[] = ['laptop', 'event', 'chat'];
 
-async function goTo(page: Page, y: number) {
-  await page.evaluate((to) => window.scrollTo(0, to), Math.ceil(y));
-  await settle(page, 200);
-}
-const viewport = (page: Page) => page.evaluate(() => ({ w: document.documentElement.clientWidth, h: innerHeight }));
 const stage = (page: Page, id: StopId) =>
   stop(page, id).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
 
 /** Where a stage would sit if the stops were stacked: below the window's top (negative above). */
 async function stackedOffset(page: Page, id: StopId) {
-  const v = await viewport(page);
+  const v = await screenSize(page);
   const top = await stopTop(page, id);
   const max = await stopMaxScroll(page, id);
   const y = await scrollY(page);
@@ -56,12 +45,12 @@ test.describe('the sideways camera', () => {
       await openJourney(page);
       await completeCalendar(page);
       await expect(stop(page, 'event')).toHaveAttribute('data-steers-view', '');
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const top = await stopTop(page, 'event');
       const max = await stopMaxScroll(page, 'event');
       let pairs = 0;
       for (const p of [0.05, 0.12, 0.2, 0.3, 0.45, 0.55, 0.7, 0.85, 0.95]) {
-        await goTo(page, top + p * (max - top));
+        await jumpTo(page, top + p * (max - top), 200);
         const ids: StopId[] = ['calendar', 'laptop', 'event', 'chat', 'buckets'];
         const xs = await Promise.all(ids.map(async (id) => (await stage(page, id)).x));
         for (let i = 1; i < ids.length; i++) {
@@ -83,9 +72,9 @@ test.describe('the sideways camera', () => {
       await page.setViewportSize(size);
       await openJourney(page);
       await completeCalendar(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       for (const y of [await stopTop(page, 'event'), await stopMaxScroll(page, 'event')]) {
-        await goTo(page, y);
+        await jumpTo(page, y, 200);
         // The event stop's own stage keeps to its neighbors instead (JOURNEY-FLOW-CAMERA-013).
         for (const id of ['laptop', 'chat'] as StopId[]) {
           const expected = ((await stackedOffset(page, id)) * v.w) / v.h;
@@ -102,7 +91,7 @@ test.describe('the sideways camera', () => {
       await page.setViewportSize(size);
       await openJourney(page);
       await completeCalendar(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const ys: number[] = [];
       for (const id of ['laptop', 'event'] as StopId[]) {
         const top = await stopTop(page, id);
@@ -112,7 +101,7 @@ test.describe('the sideways camera', () => {
       const chatTop = await stopTop(page, 'chat');
       ys.push(chatTop + 0.3 * v.h, chatTop + 0.7 * v.h);
       for (const y of ys) {
-        await goTo(page, y);
+        await jumpTo(page, y, 200);
         const [laptop, event, chat] = await Promise.all((['laptop', 'event', 'chat'] as StopId[]).map(async (id) => (await stage(page, id)).x));
         // Neighbors on screen or partly on screen; one further off rests in its own place.
         if (Math.abs(laptop) < v.w - 1) await expectNear(event, laptop + v.w, 2, `right of the laptop at ${Math.round(y)} (${size.width})`);
@@ -126,7 +115,7 @@ test.describe('the sideways camera', () => {
     await openJourney(page);
     await completeCalendar(page);
     for (const y of await samplePoints(page)) {
-      await goTo(page, y);
+      await jumpTo(page, y, 200);
       for (const id of STOPS) await expectNear((await stage(page, id)).y, 0, 1, `${id} at ${Math.round(y)}`);
     }
   });
@@ -137,13 +126,13 @@ test.describe('the sideways camera', () => {
       await page.setViewportSize(size);
       await openJourney(page);
       await completeCalendar(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const evTop = await stopTop(page, 'event');
       const evMax = await stopMaxScroll(page, 'event');
       for (const y of await samplePoints(page)) {
         // Inside the event stop's stretch it steers the view instead (JOURNEY-FLOW-CAMERA-011).
         if (y > evTop + 1 && y < evMax - 1) continue;
-        await goTo(page, y);
+        await jumpTo(page, y, 200);
         // The event stop steers the view, so its stage keeps to its neighbors (JOURNEY-FLOW-CAMERA-013).
         for (const id of ['laptop', 'chat', 'buckets'] as StopId[]) {
           const expected = ((await stackedOffset(page, id)) * v.w) / v.h;
@@ -158,7 +147,7 @@ test.describe('the sideways camera', () => {
   // @spec JOURNEY-FLOW-CAMERA-002
   test('neighboring stages meet edge to edge while one slides in', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, (await stopTop(page, 'buckets')) - 300);
+    await jumpTo(page, (await stopTop(page, 'buckets')) - 300, 200);
     const a = await stage(page, 'chat');
     const b = await stage(page, 'buckets');
     await expectNear(b.x, a.x + a.width, 1, 'the next stage starts where the last one ends');
@@ -167,7 +156,7 @@ test.describe('the sideways camera', () => {
   // @spec JOURNEY-FLOW-CAMERA-003
   test('the page scrolls exactly as far as the stops stacked top to bottom', async ({ page }) => {
     await openJourney(page);
-    const v = await viewport(page);
+    const v = await screenSize(page);
     const stacked = STOPS.reduce((sum, id) => sum + LENGTH[id] * v.h - (ON_PREVIOUS.includes(id) ? v.h : 0), 0);
     await expectNear(await page.evaluate(() => document.documentElement.scrollHeight), stacked, 2, 'page height');
     let top = 0;
@@ -192,7 +181,7 @@ test.describe('the sideways camera', () => {
     // A sideways gesture moves the journey (by the page's scroll position), never the strip on its own.
     await page.keyboard.press('ArrowRight');
     await settle(page);
-    const v = await viewport(page);
+    const v = await screenSize(page);
     const expected = ((await stackedOffset(page, 'event')) * v.w) / v.h;
     await expectNear((await stage(page, 'event')).x, expected, 2, 'stages still where the scroll position puts them');
   });
@@ -210,7 +199,7 @@ test.describe('the sideways camera', () => {
     await expectNear(await scrollY(page), target, 2, 'at the chat stop’s catch point');
     expect(samples.filter((y) => y > from + 20 && y < target - 20).length, 'a jump, not a glide').toBeLessThanOrEqual(1);
     const t = (await page.locator('#chat [data-chat-title]').boundingBox())!;
-    const v = await viewport(page);
+    const v = await screenSize(page);
     expect(t.x >= 0 && t.x + t.width <= v.w && t.y >= 0 && t.y + t.height <= v.h, 'the found text is on screen').toBe(true);
   });
 
@@ -248,7 +237,7 @@ test.describe('the sideways camera', () => {
     await expectNear(await scrollY(page), await catchY(page, focusedStop as StopId), 2, 'at the focused stop’s catch point');
     expect(samples.some((y) => y > from + 20 && y < (samples.at(-1) ?? from) - 20), 'a glide').toBe(true);
     const r = await page.evaluate(() => { const b = document.activeElement!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
-    const v = await viewport(page);
+    const v = await screenSize(page);
     expect(r.x >= 0 && r.x + r.w <= v.w && r.y >= 0 && r.y + r.h <= v.h, 'the focused control is on screen').toBe(true);
   });
 

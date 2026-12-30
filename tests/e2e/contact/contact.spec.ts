@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { passBothGates, stop, stopTop, settle, expectNear, tokenRgb, recordFrames } from '../helpers';
+import { passBothGates, stop, stopTop, settle, expectNear, tokenRgb, recordFrames, box, cx, cy, popup, control, WIDE, TALL, openJourneyAt, screenSize } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -14,21 +14,10 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   section[data-flash]           while the stripes flash (full motion)
  */
 
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 const contact = (page: Page) => stop(page, 'contact');
-const box = async (l: Locator) => (await l.boundingBox())!;
-const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
-const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
 
-async function reduced(page: Page, size = WIDE) {
-  await page.setViewportSize(size);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Past both gates, so nothing holds the page back from this stop.
-  await passBothGates(page);
-  await contact(page).scrollIntoViewIfNeeded();
-  await settle(page);
-}
+/** Opens the journey past both gates, at the contact stop, in reduced motion. */
+const reduced = (page: Page, size = WIDE) => openJourneyAt(page, { size, reduced: true, through: 'both', at: 'contact' });
 
 test.describe('the sign', () => {
   // @spec JOURNEY-CONTACT-DRAW-001
@@ -187,9 +176,9 @@ test.describe('the sign', () => {
     for (const [size, lo, hi] of [[WIDE, 0.28, 0.40], [TALL, 0.80, 0.92]] as const) {
       await reduced(page, size);
       const sign = await box(contact(page).locator('[data-sign-drawing]'));
-      await expectNear(cx(sign), size.width / 2, 2, 'centered');
-      expect(sign.width / size.width).toBeGreaterThanOrEqual(lo);
-      expect(sign.width / size.width).toBeLessThanOrEqual(hi);
+      await expectNear(cx(sign), (await screenSize(page)).w / 2, 2, 'centered');
+      expect(sign.width / (await screenSize(page)).w).toBeGreaterThanOrEqual(lo);
+      expect(sign.width / (await screenSize(page)).w).toBeLessThanOrEqual(hi);
     }
   });
 

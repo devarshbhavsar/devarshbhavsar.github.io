@@ -124,3 +124,43 @@ describe('browser test settings', () => {
     expect([c.webServer].flat()[0]!.command).toMatch(/astro build/);
   });
 });
+
+describe('scrollbars in the browser tests', () => {
+  // @spec DEPLOY-GATE-006
+  it('the desktop project shows Chromium’s page scrollbar', async () => {
+    vi.resetModules();
+    const c = (await import('../../../playwright.config')).default;
+    const desktop = c.projects!.find((p) => p.name === 'desktop')!;
+    expect(desktop.use?.launchOptions?.ignoreDefaultArgs).toContain('--hide-scrollbars');
+  });
+});
+
+describe('running the tests on Linux locally', () => {
+  const SCRIPT = 'scripts/test-linux.sh';
+  const script = () => {
+    expect(existsSync(SCRIPT), `${SCRIPT} exists`).toBe(true);
+    return readFileSync(SCRIPT, 'utf8');
+  };
+
+  // @spec DEPLOY-LOCAL-001
+  it('npm run test:linux runs the unit tests, the build and the browser tests in the matching Playwright image', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect(pkg.scripts['test:linux']).toBe(SCRIPT);
+    const s = script();
+    expect(s).toMatch(/@playwright\/test\/package\.json/);
+    expect(s).toMatch(/mcr\.microsoft\.com\/playwright:v\$\{version\}-noble/);
+    expect(s).toMatch(/docker run/);
+    const inside = s.slice(s.indexOf('docker run'));
+    const order = ['npm ci', 'npm test', 'npm run build', 'npx playwright test'].map((c) => inside.indexOf(c));
+    expect(order.every((i) => i >= 0), 'every step runs').toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(inside).toMatch(/-e CI=1/);
+  });
+
+  // @spec DEPLOY-LOCAL-002
+  it('passes its arguments to playwright test', () => {
+    const s = script();
+    expect(s).toMatch(/npx playwright test "\$@"/);
+    expect(s).toMatch(/' bash "\$@"\s*$/);
+  });
+});

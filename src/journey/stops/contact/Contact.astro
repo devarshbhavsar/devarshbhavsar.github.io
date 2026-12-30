@@ -111,8 +111,8 @@ const pct = (v: number, from: number, size: number) => `${((v - from) / size) * 
 </StopSection>
 
 <style is:global>
-  .stage.contact-stage { display: block; padding: 0; --sign-w: min(34vw, 30rem); }
-  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --sign-w: 88vw; } }
+  .stage.contact-stage { display: block; padding: 0; --sign-w: min(calc(34 * var(--vw)), 30rem); }
+  @media (max-aspect-ratio: 999/1000) { .stage.contact-stage { --sign-w: calc(88 * var(--vw)); } }
   /* The wire comes in from the left edge, through the gap between the rails and behind the left
      post, and ends behind the board. */
   .contact-stage .contact-wire { right: auto; width: 50%; }

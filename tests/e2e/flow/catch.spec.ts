@@ -1,16 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import {
-  openJourney, completeCalendar, passBothGates, scrollY, settle, stopTop, stopMaxScroll,
-  gestureScroll, expectNear, useScrollStyle, wheelGesture, type StopId,
-} from '../helpers';
+import { openJourney, completeCalendar, passBothGates, scrollY, settle, stopTop, stopMaxScroll, gestureScroll, expectNear, useScrollStyle, wheelGesture, type StopId, catchY, jumpTo, touchDrag } from '../helpers';
 
 /** Where a stop catches a scroll gesture (flow-design.md § Catch points). */
-const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
-async function catchY(page: Page, id: StopId) {
-  const top = await stopTop(page, id);
-  const max = await stopMaxScroll(page, id);
-  return top + (CATCH_AT[id] ?? 0) * (max - top);
-}
 
 const wheel = wheelGesture;
 const flick = (total: number, step = 200) => Array.from({ length: Math.ceil(Math.abs(total) / step) }, () => Math.sign(total) * step);
@@ -21,10 +12,6 @@ async function atLaptop(page: Page) {
   await openJourney(page);
   await completeCalendar(page);
   await expectNear(await scrollY(page), await catchY(page, 'laptop'), 2, 'starts on the laptop catch point');
-}
-async function goTo(page: Page, y: number) {
-  await page.evaluate((to) => window.scrollTo(0, to), Math.ceil(y));
-  await settle(page);
 }
 
 test.describe('catch points in the Scrub style', () => {
@@ -70,7 +57,7 @@ test.describe('catch points in the Scrub style', () => {
   // @spec JOURNEY-FLOW-CATCH-002
   test('a held key’s repeats stop on the catch point', async ({ page }) => {
     await atLaptop(page);
-    await goTo(page, (await catchY(page, 'event')) - 120);
+    await jumpTo(page, (await catchY(page, 'event')) - 120);
     await page.keyboard.down('ArrowDown');
     for (let i = 0; i < 40; i++) await page.keyboard.down('ArrowDown'); // repeats while held
     await page.keyboard.up('ArrowDown');
@@ -81,7 +68,7 @@ test.describe('catch points in the Scrub style', () => {
   // @spec JOURNEY-FLOW-CATCH-003
   test('a new gesture continues past the catch point, as far as the next one', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, await catchY(page, 'event'));
+    await jumpTo(page, await catchY(page, 'event'));
     await wheel(page, flick(6000));
     await settle(page);
     await expectNear(await scrollY(page), await catchY(page, 'chat'), 2, 'first gesture: the chat stop');
@@ -98,7 +85,7 @@ test.describe('catch points in the Scrub style', () => {
   // @spec JOURNEY-FLOW-CATCH-004
   test('scrolling up stops on the previous stop’s catch point', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, await catchY(page, 'chat'));
+    await jumpTo(page, await catchY(page, 'chat'));
     await wheel(page, flick(-6000));
     await settle(page);
     await expectNear(await scrollY(page), await catchY(page, 'event'), 2, 'caught at the event stop');
@@ -270,7 +257,7 @@ test.describe('the Step style', () => {
   // @spec JOURNEY-FLOW-CATCH-017
   test('a second swipe during a glide goes on one more stop', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, await catchY(page, 'laptop'));
+    await jumpTo(page, await catchY(page, 'laptop'));
     await wheel(page, [60]);
     await pause(page);
     await wheel(page, [60]);
@@ -291,7 +278,7 @@ test.describe('the Step style', () => {
   // @spec JOURNEY-FLOW-CATCH-021
   test('a swipe started while the last one is still coasting does not push back the next swipe', async ({ page }) => {
     await passBothGates(page);
-    await goTo(page, await catchY(page, 'laptop'));
+    await jumpTo(page, await catchY(page, 'laptop'));
     // One swipe, then a second one merging into its coast with no gap: the second is swallowed
     // while the first glide runs.
     const coast = [60, 50, 40, 32, 26, 21, 17, 14, 11, 9, 8, 7, 6, 5, 5, 4, 4, 3];
@@ -316,7 +303,7 @@ test.describe('the Step style', () => {
   // @spec JOURNEY-FLOW-CATCH-019
   test('a Step glide stops at an uncompleted gate', async ({ page }) => {
     await atLaptop(page);
-    await goTo(page, await catchY(page, 'event'));
+    await jumpTo(page, await catchY(page, 'event'));
     await wheel(page, [60]);
     await settle(page);
     await expectNear(await scrollY(page), await catchY(page, 'chat'), 2, 'the chat stop');
@@ -329,14 +316,7 @@ test.describe('the Step style', () => {
 
 test.describe('sideways gestures', () => {
   /** A touch swipe sideways: a negative distance drags the finger left. */
-  async function touchSideways(page: Page, distance: number) {
-    const client = await page.context().newCDPSession(page);
-    const v = page.viewportSize()!;
-    await client.send('Input.synthesizeScrollGesture', {
-      x: Math.round(v.width / 2), y: Math.round(v.height / 2), xDistance: distance, yDistance: 0, gestureSourceType: 'touch', speed: 3000,
-    });
-    await client.detach();
-  }
+  const touchSideways = (page: Page, distance: number) => touchDrag(page, { dx: distance });
 
   // @spec JOURNEY-FLOW-CATCH-022
   test('a swipe right moves forward one stop and a swipe left moves back', async ({ page }) => {

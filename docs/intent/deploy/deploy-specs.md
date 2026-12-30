@@ -17,3 +17,9 @@ Design: `deploy-design.md`. "The deploy workflow" is `.github/workflows/deploy.y
 - [x] **DEPLOY-GATE-003**: While running in the deploy workflow, the browser tests shall retry a failing test up to two more times before counting it as failed.
 - [x] **DEPLOY-GATE-004**: While running outside the deploy workflow, the browser tests shall not retry a failing test.
 - [x] **DEPLOY-GATE-005**: If the browser tests fail in the deploy workflow, then the deploy workflow shall keep their HTML report, downloadable from the run, for seven days.
+- [x] **DEPLOY-GATE-006**: The browser tests' desktop project shall run Chromium with its page scrollbar shown.
+
+## Running the tests on Linux locally
+
+- [x] **DEPLOY-LOCAL-001**: When Devarsh runs `npm run test:linux` with Docker running, the project shall run the unit tests, the build and the browser tests inside the Playwright Ubuntu image whose version matches the installed Playwright.
+- [x] **DEPLOY-LOCAL-002**: When `npm run test:linux` is given arguments, the project shall pass them to `playwright test`.

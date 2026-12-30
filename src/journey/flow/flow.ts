@@ -6,6 +6,7 @@ import { stops, gateSettings, isGate, scrollStyle, type ScrollStyle, type StopId
 import { resolveScrollBeyond } from './gates';
 import { nextCatch, WheelGestures, GestureAxis, GESTURE_GAP_MS } from './catch';
 import { startCamera, type Camera } from './camera';
+import { clamp01 } from '../motion';
 import { chooseMode, type ScriptMode } from './modes';
 import type { Visitor } from '../visitor/visitor';
 import type { StopScene } from '../scene';
@@ -502,7 +503,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     for (const s of list) {
       if (s.kind === 'scrubbed' && mode === 'full') {
         const span = Math.max(1, height(s) - vh());
-        const p = Math.min(1, Math.max(0, (y - top(s)) / span));
+        const p = clamp01((y - top(s)) / span);
         s.el.dataset.progress = String(Math.round(p * 1000) / 1000);
         s.scene.render?.(p);
       }
@@ -534,7 +535,7 @@ export function startFlow(opts: { visitor: Visitor; scenes: Record<StopId, StopS
     const mid = y + vh() / 2;
     const s = list.find((st) => top(st) <= mid && top(st) + height(st) > mid) ?? list[0];
     const span = Math.max(1, height(s) - vh());
-    anchor = { id: s.id, fraction: Math.min(1, Math.max(0, (y - top(s)) / span)) };
+    anchor = { id: s.id, fraction: clamp01((y - top(s)) / span) };
   }
 
   let resizeFrame: number | null = null;

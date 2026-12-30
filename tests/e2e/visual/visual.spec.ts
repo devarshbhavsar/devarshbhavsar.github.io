@@ -1,17 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, passBothGates, stop, stopTop, stopMaxScroll, settle, goToStop, expectNear, WITH_POPUP, WITH_OBJECT, type StopId } from '../helpers';
+import { openJourney, passBothGates, withScrollbarRoom, stop, stopTop, stopMaxScroll, settle, goToStop, expectNear, WITH_POPUP, WITH_OBJECT, type StopId, box, popup, control, tokenRgb, screenSize } from '../helpers';
 
-const control = (page: Page, id: StopId) => stop(page, id).locator('[data-popup-control]');
-const popup = (page: Page, id: StopId) => stop(page, id).locator('[data-popup]');
-const tokenRgb = (page: Page, role: string) =>
-  page.evaluate((r) => {
-    const probe = document.createElement('div');
-    probe.style.color = `var(--${r})`;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    return c;
-  }, role);
 
 const goTo = goToStop;
 /** The laptop stop at rest, where its border shows (JOURNEY-LAPTOP-ZOOM-004). */
@@ -271,10 +260,13 @@ test.describe('popup look', () => {
   test('an open popup is a centered card in the background color with an ink outline', async ({ page }) => {
     await passBothGates(page);
     await goTo(page, 'airport');
+    const screenBefore = await screenSize(page);
     await control(page, 'airport').click();
     const card = popup(page, 'airport');
     const box = (await card.boundingBox())!;
-    const vp = page.viewportSize()!;
+    // Measured before the popup opens: while one is open the page's scrolling is locked, and
+    // the browser then reports the width without the scrollbar's strip.
+    const vp = { width: screenBefore.w, height: screenBefore.h };
     expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThanOrEqual(2);
     expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThanOrEqual(2);
     const s = await card.evaluate((el) => {
@@ -345,5 +337,58 @@ test.describe('typography', () => {
     await page.evaluate(() => document.fonts.ready);
     expect([...origins]).toEqual(['http://localhost:4322']);
     expect(fonts.length).toBeGreaterThan(0);
+  });
+});
+
+test.describe('the screen', () => {
+  // @spec VISUAL-SCREEN-001
+  test('beside a scrollbar that takes room, objects, text and wires are sized and centered on the width beside it', async ({ page }) => {
+    await withScrollbarRoom(page);
+    for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }]) {
+      for (const reduced of [true, false]) {
+        await page.setViewportSize(size);
+        await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        await passBothGates(page);
+        const screen = await page.evaluate(() => document.documentElement.clientWidth);
+        expect(screen, 'the scrollbar takes room').toBeLessThan(size.width - 10);
+        for (const id of WITH_OBJECT.filter((s) => s !== 'chat')) {
+          const at = `${id} at ${size.width}, ${reduced ? 'reduced' : 'full'}`;
+          if (!reduced) {
+            await page.evaluate((y) => window.scrollTo(0, y), await stopMaxScroll(page, id));
+            await settle(page);
+          } else {
+            await stop(page, id).scrollIntoViewIfNeeded();
+          }
+          const m = await stop(page, id).evaluate((sec) => {
+            const r = (q: string) => sec.querySelector(q)?.getBoundingClientRect() ?? null;
+            const stage = sec.getBoundingClientRect();
+            const o = r('[data-main-object]')!;
+            const t = r('[data-floating-text]');
+            const wires = [...sec.querySelectorAll('[data-wire]')].map((w) => w.getBoundingClientRect()).filter((w) => w.width > 0);
+            return {
+              left: stage.left, width: stage.width, object: (o.left + o.right) / 2 - stage.left, right: o.right - stage.left,
+              text: t ? (t.left + t.right) / 2 - stage.left : null,
+              wireRight: wires.length ? Math.max(...wires.map((w) => w.right)) - stage.left : null,
+            };
+          });
+          await expectNear(m.width, screen, 1, `${at}: the stop is the screen's width`);
+          if (id !== 'event') await expectNear(m.object, screen / 2, 2, `${at}: object centered`);
+          if (id !== 'event') expect(m.right, `${at}: object inside the screen`).toBeLessThanOrEqual(screen);
+          if (!reduced && id !== 'event' && id !== 'contact') {
+            // Sized as a share of the screen, each object stays clear of the continue pill.
+            const pill = await page.locator('[data-continue-pill]').boundingBox();
+            const ring = await stop(page, id).locator('[data-popup-control]').evaluate((c) => {
+              const r = c.getBoundingClientRect();
+              const cs = getComputedStyle(c);
+              return r.right + parseFloat(cs.getPropertyValue('--ring-gap')) + parseFloat(cs.getPropertyValue('--ring-spread'));
+            });
+            if (pill && size.width >= size.height) expect(ring, `${at}: the pulse clear of the pill`).toBeLessThan(pill.x);
+          }
+          if (m.text !== null && id !== 'event') await expectNear(m.text, screen / 2, 2, `${at}: text centered`);
+          // The contact stop's wire ends at the sign (JOURNEY-CONTACT).
+          if (m.wireRight !== null && id !== 'contact') await expectNear(m.wireRight, screen, 2, `${at}: wire to the screen's edge`);
+        }
+      }
+    }
   });
 });

@@ -15,7 +15,10 @@ export default defineConfig({
     baseURL: 'http://localhost:4322',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    // Chromium shows its page scrollbar, as visitors' browsers do: headless Chromium hides it
+    // by default, yet on Linux still keeps its room empty beside the page.
+    // @spec DEPLOY-GATE-006
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } } },
     // Safari's engine, for the laptop stop's scroll-driven zoom, where Safari rounds scroll positions to whole pixels.
     { name: 'safari', use: { ...devices['Desktop Safari'] }, testMatch: /laptop\/.*\.spec\.ts/, timeout: 90_000,
       // After the Chromium tests rather than alongside them: under the combined load its

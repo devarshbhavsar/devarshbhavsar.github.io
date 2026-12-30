@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { openJourney, completeCalendar, completeChat, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop, panInto } from '../helpers';
+import { openJourney, completeCalendar, completeChat, passBothGates, stop, stopTop, stopMaxScroll, settle, expectNear, goToStop, panInto, box, cx, cy, popup, control, WIDE, TALL, tokenRgb, openJourneyAt, type Size, screenSize } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -17,34 +17,17 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   section[data-arrived], [data-risen]  the visitor's data has arrived in the first bucket; its files stand
  */
 
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 const buckets = (page: Page) => stop(page, 'buckets');
 const pair = (page: Page) => buckets(page).locator('[data-pair]');
 const bucket = (page: Page, which: 'first' | 'second') => buckets(page).locator(`[data-bucket="${which}"]`);
 const front = (page: Page, which: 'first' | 'second') => bucket(page, which).locator('[data-bucket-front]');
 const files = (page: Page, which: 'first' | 'second') => buckets(page).locator(`[data-file][data-in="${which}"]`);
 const copies = (page: Page) => buckets(page).locator('[data-copy]');
-const box = async (l: Locator) => (await l.boundingBox())!;
-const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
-const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
 
-async function tokenRgb(page: Page, token: string) {
-  return page.evaluate((t) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(--${t})`;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    return c;
-  }, token);
-}
 
-async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
-  await page.setViewportSize(opts.size ?? WIDE);
-  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
+async function open(page: Page, opts: { reduced?: boolean; size?: Size } = {}) {
   // Answering the chat glides on to the buckets stop's catch point, its start.
-  await passBothGates(page);
+  await openJourneyAt(page, { reduced: opts.reduced, size: opts.size ?? WIDE, through: 'both' });
   if (!opts.reduced) await expect(buckets(page)).toHaveAttribute('data-risen', 'true');
 }
 
@@ -180,8 +163,8 @@ test.describe('the picture', () => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       const p = await box(pair(page));
-      await expectNear(cx(p), size.width / 2, 2, `pair centered at ${size.width}`);
-      const ratio = p.width / size.width;
+      await expectNear(cx(p), (await screenSize(page)).w / 2, 2, `pair centered at ${size.width}`);
+      const ratio = p.width / (await screenSize(page)).w;
       const [lo, hi] = size.width >= size.height ? [0.45, 0.55] : [0.65, 0.75];
       expect(ratio, `pair width at ${size.width}`).toBeGreaterThanOrEqual(lo);
       expect(ratio).toBeLessThanOrEqual(hi);
@@ -321,7 +304,7 @@ test.describe('the visitor’s data arrives', () => {
       expect(riding.length, `the dot rides the wire at ${size.width}`).toBeGreaterThan(10);
       for (const f of riding) {
         await expectNear(f.y, size.height / 2, 2, `on the wire’s line at pan ${f.pan.toFixed(2)}`);
-        const mid = size.width / 2;
+        const mid = (await screenSize(page)).w / 2;
         if (f.pan >= 0.5) await expectNear(f.x, mid, 3, `at the middle at ${f.pan.toFixed(2)}, ${size.width}`);
         else {
           // Between where the device's side stood when the pan began and the middle.
@@ -659,7 +642,7 @@ test.describe('floating text', () => {
       await expect(text.locator('h2')).toHaveText(content.stops.buckets.label);
       await expect(text.locator('p').first()).toHaveText(content.stops.buckets.line);
       const t = await box(text), p = await box(pair(page));
-      await expectNear(cx(t), size.width / 2, 2, `centered at ${size.width}`);
+      await expectNear(cx(t), (await screenSize(page)).w / 2, 2, `centered at ${size.width}`);
       expect(t.y, 'below the pair').toBeGreaterThanOrEqual(p.y + p.height);
       const sizes = await text.evaluate((el) => [parseFloat(getComputedStyle(el.querySelector('h2')!).fontSize), parseFloat(getComputedStyle(el.querySelector('p')!).fontSize)]);
       expect(sizes[1]).toBeLessThan(sizes[0]);

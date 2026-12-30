@@ -45,7 +45,7 @@ const popupId = 'popup-laptop';
   .laptop-scene .device-object { position: relative; display: block; width: auto; will-change: transform; }
   .laptop-scene .laptop-text {
     position: absolute; left: 50%; top: calc(50% + var(--device-below) + var(--ring-gap) + var(--ring-spread) + 0.5rem); transform: translateX(-50%);
-    width: max-content; max-width: min(24rem, 90vw); text-align: center;
+    width: max-content; max-width: min(24rem, calc(90 * var(--vw))); text-align: center;
   }
   .laptop-scene .laptop-text h2 { font-size: 1.75rem; line-height: 1.2; }
   .laptop-scene .laptop-text p { font-size: 1rem; }

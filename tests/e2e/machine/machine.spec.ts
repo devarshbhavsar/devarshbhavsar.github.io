@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { settle, openJourney, passBothGates, stop, stopTop, expectNear, tokenRgb, jumpTo, panInto, recordFrames } from '../helpers';
+import { settle, openJourney, passBothGates, stop, stopTop, expectNear, tokenRgb, jumpTo, panInto, recordFrames, box, cx, cy, popup, control, WIDE, TALL, openJourneyAt, screenSize } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -13,21 +13,10 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  *   section[data-scan]           waiting | lamps | scanning | done (full motion)
  */
 
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 const machine = (page: Page) => stop(page, 'machine');
-const box = async (l: Locator) => (await l.boundingBox())!;
-const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
-const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
 
-async function reduced(page: Page, size = WIDE) {
-  await page.setViewportSize(size);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Past both gates, so nothing holds the page back from this stop.
-  await passBothGates(page);
-  await machine(page).scrollIntoViewIfNeeded();
-  await settle(page);
-}
+/** Opens the journey past both gates, at the machine stop, in reduced motion. */
+const reduced = (page: Page, size = WIDE) => openJourneyAt(page, { size, reduced: true, through: 'both', at: 'machine' });
 
 /** Full motion, past both gates, with the lineage reveal played, resting at the lineage stop. */
 async function atLineage(page: Page, name?: string) {
@@ -56,9 +45,9 @@ test.describe('the machine', () => {
     for (const [size, lo, hi] of [[WIDE, 0.38, 0.5], [TALL, 0.66, 0.78]] as const) {
       await reduced(page, size);
       const m = await box(machine(page).locator('[data-machine]'));
-      await expectNear(cx(m), size.width / 2, 2, 'centered');
-      expect(m.width / size.width).toBeGreaterThanOrEqual(lo);
-      expect(m.width / size.width).toBeLessThanOrEqual(hi);
+      await expectNear(cx(m), (await screenSize(page)).w / 2, 2, 'centered');
+      expect(m.width / (await screenSize(page)).w).toBeGreaterThanOrEqual(lo);
+      expect(m.width / (await screenSize(page)).w).toBeLessThanOrEqual(hi);
       const w = await box(machine(page).locator('.mc-window'));
       await expectNear(cy(w), cy(await box(machine(page).locator('[data-wire]'))), 2, 'window on the wire');
     }
@@ -237,7 +226,7 @@ test.describe('popup, text and modes', () => {
       await expect(text.locator('h2')).toHaveText(content.stops.machine.label);
       await expect(text.locator('p')).toHaveText(content.stops.machine.line);
       const t = await box(text), c = await box(machine(page).locator('[data-popup-control]'));
-      await expectNear(cx(t), size.width / 2, 2, 'centered');
+      await expectNear(cx(t), (await screenSize(page)).w / 2, 2, 'centered');
       expect(t.y).toBeGreaterThanOrEqual(c.y + c.height);
     }
   });

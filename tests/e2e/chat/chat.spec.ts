@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, scrollY, expectNear, goToStop, wheelGesture, useScrollStyle } from '../helpers';
+import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, scrollY, expectNear, goToStop, wheelGesture, useScrollStyle, box, screenSize, popup, control, WIDE, TALL, tokenRgb, openJourneyAt, type Size } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -21,15 +21,9 @@ const screen = (page: Page) => chat(page).locator('[data-device]:visible [data-d
 const question = (page: Page) => chat(page).locator('[data-chat-question]');
 const field = (page: Page) => chat(page).locator('[data-chat-name]');
 const bubbles = (page: Page) => chat(page).locator('[data-bubble]');
-const viewport = (page: Page) => page.evaluate(() => ({ w: document.documentElement.clientWidth, h: innerHeight }));
-const WIDE = { width: 1280, height: 800 };
-const TALL = { width: 390, height: 844 };
 
-async function open(page: Page, opts: { reduced?: boolean; size?: { width: number; height: number } } = {}) {
-  await page.setViewportSize(opts.size ?? WIDE);
-  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
-  await openJourney(page);
-  await completeCalendar(page);
+async function open(page: Page, opts: { reduced?: boolean; size?: Size } = {}) {
+  await openJourneyAt(page, { reduced: opts.reduced, size: opts.size ?? WIDE, through: 'calendar' });
 }
 
 /** Scroll to the chat stop's hold point, where its interaction starts. */
@@ -41,18 +35,7 @@ async function toChat(page: Page, wait = true) {
   }
 }
 
-async function tokenRgb(page: Page, token: string) {
-  return page.evaluate((t) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(--${t})`;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    return c;
-  }, token);
-}
 
-const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
 const centerX = (b: { x: number; width: number }) => b.x + b.width / 2;
 const within = (inner: { x: number; y: number; width: number; height: number }, outer: { x: number; y: number; width: number; height: number }, slack = 1) =>
   inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
@@ -96,7 +79,7 @@ test.describe('the device', () => {
   test('a laptop takes 55% to 65% of the screen’s width', async ({ page }) => {
     await open(page, { size: WIDE });
     await toChat(page);
-    const share = (await box(device(page))).width / (await viewport(page)).w;
+    const share = (await box(device(page))).width / (await screenSize(page)).w;
     expect(share).toBeGreaterThanOrEqual(0.55);
     expect(share).toBeLessThanOrEqual(0.65);
   });
@@ -105,7 +88,7 @@ test.describe('the device', () => {
   test('a phone takes 65% to 75% of the screen’s height', async ({ page }) => {
     await open(page, { size: TALL });
     await toChat(page);
-    const share = (await box(device(page))).height / (await viewport(page)).h;
+    const share = (await box(device(page))).height / (await screenSize(page)).h;
     expect(share).toBeGreaterThanOrEqual(0.65);
     expect(share).toBeLessThanOrEqual(0.75);
   });
@@ -119,7 +102,7 @@ test.describe('the device', () => {
       const line = firstScreen.y + firstScreen.height / 2;
       await toChat(page);
       const s = await box(screen(page));
-      const v = await viewport(page);
+      const v = await screenSize(page);
       await expectNear(s.y + s.height / 2, line, 2, `on the line at ${size.width}`);
       await expectNear(centerX(s), v.w / 2, v.w * 0.02, `centered across at ${size.width}`);
     }
@@ -132,7 +115,7 @@ test.describe('the wire', () => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       await toChat(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const s = await box(screen(page));
       const d = await box(device(page));
       // The wire may be drawn in pieces either side of the device: take them all.
@@ -660,7 +643,7 @@ test.describe('floating text', () => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       await toChat(page);
-      const v = await viewport(page);
+      const v = await screenSize(page);
       const d = await box(device(page));
       const t = await box(chat(page).locator('[data-floating-text]'));
       expect(t.y, `below the device at ${size.width}`).toBeGreaterThanOrEqual(d.y + d.height);

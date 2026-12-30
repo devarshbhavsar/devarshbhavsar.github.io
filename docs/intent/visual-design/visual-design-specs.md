@@ -2,6 +2,10 @@
 
 Design: `visual-design-design.md`. "Color roles" are the named colors in `visual-design-design.md § Color roles`. "Popup control" is what opens a stop's popup: the stop's main object, or on the chat stop the ⓘ badge in the chat on the device's screen (`../journey/journey-design.md § Each stop's main object`). "Cartoon objects" are the drawn objects of every stop after the calendar stop, including the wire.
 
+## The screen
+
+- [x] **VISUAL-SCREEN-001**: Where the browser's page scrollbar takes room beside the page, the site shall size and center each stop's objects, text and wire against the width beside the scrollbar.
+
 ## Color roles
 
 - [x] **VISUAL-COLOR-001**: The site shall define every color role (`background`, `ink`, `ink-muted`, `body`, `detail`, `shade`, `dark`, `screen`, `accent`, `highlight`, `signal`, `cone`, `backdrop`, `chrome`, `surface`, `rule`, `teal`, `teal-tint`, `violet`) once, in a single tokens file, with the light values given in the design.

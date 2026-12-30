@@ -47,6 +47,58 @@ export const FINISHED: Partial<Record<StopId, number>> = { event: 0.375, lineage
 export const finishedAt = (id: StopId) => FINISHED[id] ?? 1;
 
 export const stop = (page: Page, id: StopId): Locator => page.locator(`section[data-stop="${id}"]`);
+export const popup = (page: Page, id: StopId): Locator => stop(page, id).locator('[data-popup]');
+export const control = (page: Page, id: StopId): Locator => stop(page, id).locator('[data-popup-control]');
+
+/** The two screen sizes most tests check: a laptop and a phone. */
+export type Size = { width: number; height: number };
+export const WIDE: Size = { width: 1280, height: 800 };
+export const TALL: Size = { width: 390, height: 844 };
+
+/** An element's box on the screen, and its center. */
+export const box = async (l: Locator) => (await l.boundingBox())!;
+export const cx = (b: { x: number; width: number }) => b.x + b.width / 2;
+export const cy = (b: { y: number; height: number }) => b.y + b.height / 2;
+
+/**
+ * The screen the page is drawn in: its width beside any scrollbar that takes room
+ * (visual-design-design.md § The screen), and its height. Use this, never the window
+ * size, for centering and shares of the screen.
+ */
+export const screenSize = (page: Page) =>
+  page.evaluate(() => ({ w: document.documentElement.clientWidth, h: innerHeight }));
+
+/** Where flow catches each scrubbed stop: the share of its stretch, else its start (flow-design.md § Catch points). */
+export const CATCH_AT: Partial<Record<StopId, number>> = { laptop: 0.6, event: 0.375 };
+export async function catchY(page: Page, id: StopId) {
+  const top = await stopTop(page, id);
+  const max = await stopMaxScroll(page, id);
+  return top + (CATCH_AT[id] ?? 0) * (max - top);
+}
+
+/**
+ * Set the screen size, motion preference and date for the next page load, then open the
+ * journey and go as far as asked: to its start, past the calendar, or past both gates;
+ * with `at`, on to that stop's start.
+ */
+export async function openJourneyAt(
+  page: Page,
+  opts: { size?: Size; reduced?: boolean; today?: Date; through?: 'start' | 'calendar' | 'both'; at?: StopId } = {},
+) {
+  if (opts.today) await page.clock.setFixedTime(opts.today);
+  if (opts.size) await page.setViewportSize(opts.size);
+  await page.emulateMedia({ reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
+  const through = opts.through ?? 'start';
+  if (through === 'both') await passBothGates(page);
+  else {
+    await openJourney(page);
+    if (through === 'calendar') await completeCalendar(page);
+  }
+  if (opts.at) {
+    await stop(page, opts.at).scrollIntoViewIfNeeded();
+    await settle(page);
+  }
+}
 
 export async function openJourney(page: Page) {
   await page.goto('/');
@@ -134,12 +186,39 @@ export async function passBothGates(page: Page, name?: string) {
   await completeChat(page, name);
 }
 
-/** Scroll the way a visitor does, through Chromium's input pipeline. */
+/**
+ * A finger dragged across the screen and lifted, sent as touch events through Chromium's
+ * input pipeline, as a phone sends them. A positive `dy` drags the finger up (scrolling
+ * down); a negative `dx` drags it left. The drag stays on the screen, so a long distance
+ * becomes a quick flick across most of it. Chromium's synthesized scroll gesture is not
+ * used: on Linux it sends no touch moves.
+ */
+export async function touchDrag(page: Page, { dx = 0, dy = 0 }: { dx?: number; dy?: number }, steps = 5, gapMs = 8) {
+  const { w, h } = await screenSize(page);
+  const fit = (d: number, room: number) => Math.sign(d) * Math.min(Math.abs(d), room * 0.6);
+  const [mx, my] = [fit(dx, w), fit(dy, h)];
+  const x0 = w / 2 - mx / 2, y0 = h / 2 + my / 2;
+  const client: CDPSession = await page.context().newCDPSession(page);
+  const at = (k: number) => [{ x: Math.round(x0 + (mx * k) / steps), y: Math.round(y0 - (my * k) / steps), id: 1 }];
+  // Timestamps let Chromium measure the finger's speed, so a quick drag flings on as a phone's does.
+  const t0 = Date.now() / 1000;
+  const time = (ms: number) => t0 + ms / 1000;
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0), timestamp: time(0) });
+  for (let k = 1; k <= steps; k++) {
+    await page.waitForTimeout(gapMs);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(k), timestamp: time(k * gapMs) });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: time(steps * gapMs + 1) });
+  await client.detach();
+}
+
+/** Scroll the way a visitor does, through Chromium's input pipeline: a wheel gesture, or a finger's drag. */
 export async function gestureScroll(
   page: Page,
   distance: number,
   source: 'mouse' | 'touch' = 'mouse',
 ): Promise<void> {
+  if (source === 'touch') return touchDrag(page, { dy: distance });
   const client: CDPSession = await page.context().newCDPSession(page);
   const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
   await client.send('Input.synthesizeScrollGesture', {
@@ -211,9 +290,9 @@ export async function tokenRgb(page: Page, token: string) {
 }
 
 /** Jump the page straight to a scroll position, with no glide, and let it settle. */
-export async function jumpTo(page: Page, y: number) {
-  await page.evaluate((to) => window.scrollTo(0, to), y);
-  await settle(page);
+export async function jumpTo(page: Page, y: number, quietMs = 300) {
+  await page.evaluate((to) => window.scrollTo(0, to), Math.ceil(y));
+  await settle(page, quietMs);
 }
 
 /** Jump to the scroll position `f` of the way through the pan into a stop from the one before it. */
@@ -251,4 +330,20 @@ export async function recordFrames<T>(page: Page, id: StopId, probe: string, ms:
     w.__rec = false;
     return w.__frames;
   }) as Promise<(T & { t: number })[]>;
+}
+
+/**
+ * Gives the page a classic scrollbar that takes room beside it, as Chrome on Windows and Linux
+ * does, whatever this machine's own scrollbars do. Call before the page loads.
+ */
+export async function withScrollbarRoom(page: Page, width = 15) {
+  await page.addInitScript((w) => {
+    const add = () => {
+      const s = document.createElement('style');
+      s.textContent = `::-webkit-scrollbar { width: ${w}px; height: ${w}px; background: #ddd; }`;
+      document.head.append(s);
+    };
+    if (document.head) add();
+    else document.addEventListener('DOMContentLoaded', add, { once: true });
+  }, width);
 }
