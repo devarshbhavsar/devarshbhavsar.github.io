@@ -30,7 +30,7 @@ Every stop from the laptop to the airport has a popup (`../journey/flow/flow-des
 - **The results**: a short list, usually two to four lines, each one outcome, with its number first where there is one.
 - **Built with**: one line, labelled "Built with", naming the main languages, frameworks and services used.
 
-The airport stop's popup keeps placeholder words until Devarsh describes the lounge check-in work; until then it has a summary only.
+The airport stop is Devarsh's current team, where the work has just begun: its popup has a summary of what the work covers, and no results or "Built with" line yet.
 
 How the popup looks is owned by the visual design (`../visual-design/visual-design-design.md § Popups`).
 
@@ -48,4 +48,4 @@ How the popup looks is owned by the visual design (`../visual-design/visual-desi
 
 ## Open Questions & Future Decisions
 
-- The airport stop's popup story, once Devarsh describes the lounge check-in work.
+- The airport stop's results and "Built with" line, once the lounge check-in work has them.
