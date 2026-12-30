@@ -561,6 +561,119 @@ test.describe('focus', () => {
   });
 });
 
+/**
+ * Stands in for an on-screen keyboard: the browser's visual viewport is replaced by one whose
+ * height and top the test sets with `window.__keyboard(height, top)`.
+ */
+async function fakeKeyboard(page: Page) {
+  await page.addInitScript(() => {
+    const vv = new EventTarget() as any;
+    let covered = 0;
+    let top = 0;
+    Object.defineProperties(vv, {
+      width: { get: () => document.documentElement.clientWidth },
+      height: { get: () => window.innerHeight - covered },
+      offsetTop: { get: () => top },
+      offsetLeft: { get: () => 0 },
+      pageTop: { get: () => window.scrollY + top },
+      pageLeft: { get: () => window.scrollX },
+      scale: { get: () => 1 },
+    });
+    Object.defineProperty(window, 'visualViewport', { get: () => vv, configurable: true });
+    (window as any).__keyboard = (h: number, t = 0) => {
+      covered = h;
+      top = t;
+      vv.dispatchEvent(new Event('resize'));
+      vv.dispatchEvent(new Event('scroll'));
+    };
+  });
+}
+
+const keyboard = (page: Page, h: number, top = 0) => page.evaluate(([h, top]) => (window as any).__keyboard(h, top), [h, top]);
+const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
+/** The device, its wire and its floating text, measured in one go. */
+const picture = (page: Page) =>
+  chat(page).evaluate((el) => {
+    const m = (s: string) => {
+      const r = [...el.querySelectorAll<HTMLElement>(s)].find((n) => n.offsetParent !== null || n instanceof SVGElement)!.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    return { device: m('[data-device-screen]'), wire: m('[data-wire]'), text: m('[data-floating-text]') };
+  });
+
+test.describe('the on-screen keyboard', () => {
+  // @spec JOURNEY-CHAT-KEYS-001, JOURNEY-CHAT-KEYS-002
+  test('while typing with the keyboard open, the field sits in the middle of what is still visible, the picture moving as one', async ({ page }) => {
+    for (const reduced of [false, true]) {
+      await fakeKeyboard(page);
+      await open(page, { size: TALL, reduced });
+      await toChat(page);
+      const before = await picture(page);
+      await field(page).focus();
+      for (const [h, top] of [[380, 0], [360, 120]]) {
+        await keyboard(page, h, top);
+        await page.waitForTimeout(500);
+        const visible = { top, height: TALL.height - h };
+        await expectNear(mid(await box(field(page))), visible.top + visible.height / 2, 4, `field in the middle (${h}, ${top}, reduced ${reduced})`);
+        const now = await picture(page);
+        const dy = now.device - before.device;
+        expect(dy, 'lifted').toBeLessThan(-20);
+        await expectNear(now.wire - before.wire, dy, 1, 'wire moves with the device');
+        await expectNear(now.text - before.text, dy, 1, 'text moves with the device');
+      }
+    }
+  });
+
+  // @spec JOURNEY-CHAT-KEYS-005
+  test('while typing with the keyboard open, the newest bubble shows just above the field', async ({ page }) => {
+    await fakeKeyboard(page);
+    await open(page, { size: TALL });
+    await toChat(page);
+    await field(page).focus();
+    for (const [h, top] of [[380, 0], [360, 120]]) {
+      await keyboard(page, h, top);
+      await page.waitForTimeout(500);
+      const newest = await box(chat(page).locator('[data-device]:visible [data-bubble]').last());
+      const f = await box(field(page));
+      expect(newest.y, `newest bubble below the top of what is visible (${h}, ${top})`).toBeGreaterThanOrEqual(top);
+      expect(newest.y + newest.height, `newest bubble above the field (${h}, ${top})`).toBeLessThanOrEqual(f.y);
+    }
+  });
+
+  // @spec JOURNEY-CHAT-KEYS-003
+  test('when the keyboard closes or the field loses focus, the device is centered on the screen again', async ({ page }) => {
+    await fakeKeyboard(page);
+    await open(page, { size: TALL });
+    await toChat(page);
+    const h = (await screenSize(page)).h;
+    await field(page).focus();
+    await keyboard(page, 380);
+    await page.waitForTimeout(500);
+    await keyboard(page, 0);
+    await page.waitForTimeout(500);
+    await expectNear((await picture(page)).device, h / 2, 2, 'back in place when the keyboard closes');
+    await keyboard(page, 380);
+    await page.waitForTimeout(500);
+    expect((await picture(page)).device, 'lifted again').toBeLessThan(h / 2 - 20);
+    await field(page).blur();
+    await page.waitForTimeout(500);
+    await expectNear((await picture(page)).device, h / 2, 2, 'back in place when the field loses focus');
+  });
+
+  // @spec JOURNEY-CHAT-KEYS-004
+  test('without the keyboard open, focusing the field moves nothing', async ({ page }) => {
+    for (const size of [TALL, WIDE]) {
+      await fakeKeyboard(page);
+      await open(page, { size });
+      await toChat(page);
+      const h = (await screenSize(page)).h;
+      await field(page).focus();
+      await page.waitForTimeout(500);
+      await expectNear((await picture(page)).device, h / 2, 2, `in place at ${size.width}`);
+    }
+  });
+});
+
 test.describe('colors', () => {
   const paint = (l: ReturnType<Page['locator']>) =>
     l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color }));

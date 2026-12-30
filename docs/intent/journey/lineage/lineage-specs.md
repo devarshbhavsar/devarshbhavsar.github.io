@@ -9,7 +9,10 @@ Design: `lineage-design.md`. "The map" is the lineage stop's drawn lineage map; 
 - [x] **JOURNEY-LINEAGE-MAP-003**: The lineage stop shall draw an `ink` chevron pointing right on the wire between each pair of neighboring nodes.
 - [x] **JOURNEY-LINEAGE-MAP-004**: While the map is in view, the lineage stop shall draw an `accent` ring around each lit node and color its label `accent`, and draw no ring around the other nodes.
 - [x] **JOURNEY-LINEAGE-MAP-005**: While the map is in view and the screen is at least as wide as it is tall, the lineage stop shall make the map's row of nodes between 40% and 68% of the screen's width, with the map's border centered on the screen within 2 pixels.
-- [x] **JOURNEY-LINEAGE-MAP-006**: While the map is in view and the screen is taller than it is wide, the lineage stop shall make the map's row of nodes between 50% and 70% of the screen's width, with the map's border centered on the screen within 2 pixels.
+- [x] **JOURNEY-LINEAGE-MAP-006**: While the map is in view and the screen is taller than it is wide, the lineage stop shall make the map's row of nodes between 40% and 70% of the screen's width, with the map's border centered on the screen within 2 pixels.
+- [x] **JOURNEY-LINEAGE-MAP-009**: While the screen is taller than it is wide, the lineage stop shall draw each node's circle at least 8% of the screen's width across.
+- [x] **JOURNEY-LINEAGE-MAP-010**: While the screen is taller than it is wide, the lineage stop shall show the node labels at no less than 12 pixels, with no two labels overlapping.
+- [x] **JOURNEY-LINEAGE-MAP-011**: When the screen's shape changes between wider-than-tall and taller-than-wide, the lineage stop shall swap the map between its wide and tall spacing without a reload.
 - [x] **JOURNEY-LINEAGE-MAP-007**: While the map is in view, the lineage stop shall keep the map's border, and any red dot at the gathering point, wholly left of the scroll-to-continue pill.
 - [x] **JOURNEY-LINEAGE-MAP-008**: The lineage stop shall place the gathering point on the wire's line right of the last node's ring and inside the map's border.
 

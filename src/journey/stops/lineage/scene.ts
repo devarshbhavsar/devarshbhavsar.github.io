@@ -4,7 +4,7 @@
 // gathering point and the map slides off with its stage. All of it follows the scroll both ways.
 // Design: docs/intent/journey/lineage/lineage-design.md
 import type { StopScene } from '../../scene';
-import { LIT, RING_R, nodeX, GATHER_X } from './geometry';
+import { LAYOUTS, LIT, type Layout, type LayoutName } from './geometry';
 import { clamp01, easeInOutCubic } from '../../motion';
 
 /** The stop's progress at which the rings have gathered into the dot. */
@@ -15,11 +15,14 @@ const DOT_R = 14;
 
 let section: HTMLElement | null = null;
 let stage: HTMLElement | null = null;
-let rings: SVGCircleElement[] = [];
+/** Each spacing's drawing of the map; only the one for the screen's shape shows. */
+interface Drawing { l: Layout; rings: SVGCircleElement[]; gather: SVGCircleElement | null; calendar: Element | null }
+let drawings: Drawing[] = [];
 let dot: HTMLElement | null = null;
-let gather: SVGCircleElement | null = null;
 let arrival: HTMLElement | null = null;
-let calendar: Element | null = null;
+const tall = window.matchMedia('(max-aspect-ratio: 999/1000)');
+/** The drawing showing now. */
+const shown = (): Drawing | undefined => drawings.find((d) => d.l === LAYOUTS[tall.matches ? 'tall' : 'wide']);
 /** Where the wire leaves the second bucket, on the buckets stop's stage. */
 let bucketsOut: Element | null = null;
 /** How far into the pan the dot has eased out to the middle of the screen; smooth at both ends. */
@@ -33,6 +36,7 @@ let lit = false;
  * middle, or the stage in place or past it.
  */
 function goneIn() {
+  const calendar = shown()?.calendar;
   if (!section || !calendar) return false;
   const vw = document.documentElement.clientWidth;
   return section.getBoundingClientRect().left <= 0.5 || calendar.getBoundingClientRect().left <= vw / 2 - DOT_R;
@@ -49,19 +53,21 @@ function setLit(on: boolean) {
   if (on) stage.dataset.inView = '';
   else {
     delete stage.dataset.inView;
-    rings.forEach((_, k) => placeRing(k, 0, 0));
+    placeRings(0, 0);
   }
 }
 
-/** Place ring `k`: `g` of the way from its node to the gathering point, at scale `s`. */
-function placeRing(k: number, g: number, s: number) {
-  const ring = rings[k];
-  if (!ring) return;
-  const dx = (GATHER_X - nodeX(LIT[k])) * g;
-  // Shrinking to the dot's size as it goes.
-  const shrink = 1 - g * (1 - 7 / RING_R);
-  ring.style.transform = `translate(${dx}px, 0) scale(${s * shrink})`;
-  ring.style.opacity = g >= 1 ? '0' : '1';
+/** Place every ring, in both drawings: `g` of the way from its node to the gathering point, at scale `s`. */
+function placeRings(g: number, s: number) {
+  for (const { l, rings } of drawings) {
+    rings.forEach((ring, k) => {
+      const dx = (l.gatherX - l.nodeX(LIT[k])) * g;
+      // Shrinking to the dot's size as it goes.
+      const shrink = 1 - g * (1 - 7 / l.ringR);
+      ring.style.transform = `translate(${dx}px, 0) scale(${s * shrink})`;
+      ring.style.opacity = g >= 1 ? '0' : '1';
+    });
+  }
 }
 
 /**
@@ -71,6 +77,7 @@ function placeRing(k: number, g: number, s: number) {
  * @spec JOURNEY-LINEAGE-ARRIVE-001, JOURNEY-LINEAGE-ARRIVE-003, JOURNEY-LINEAGE-ARRIVE-004, JOURNEY-LINEAGE-ARRIVE-005, JOURNEY-LINEAGE-ARRIVE-006, JOURNEY-LINEAGE-ARRIVE-010
  */
 function arrive() {
+  const calendar = shown()?.calendar;
   if (!section || !arrival || !bucketsOut || !calendar) return;
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
@@ -100,9 +107,10 @@ function arrive() {
 function handOff(p: number) {
   if (!section || !stage || !lit) return;
   const g = easeInOutCubic(clamp01(p / GATHERED));
-  rings.forEach((_, k) => placeRing(k, g, 1));
+  placeRings(g, 1);
   // The dot, at the gathering point, until this stage starts leaving to the left.
   const left = section.getBoundingClientRect().left;
+  const gather = shown()?.gather;
   if (!dot || !gather || p < GATHERED || left < -1) {
     if (dot) delete dot.dataset.shown;
     return;
@@ -122,11 +130,14 @@ export const scene: StopScene = {
     section = el;
     if (document.documentElement.dataset.mode !== 'full') return;
     stage = el.querySelector<HTMLElement>('.lineage-stage');
-    rings = [...el.querySelectorAll<SVGCircleElement>('[data-ring]')];
+    drawings = [...el.querySelectorAll<HTMLElement>('[data-layout]')].map((d) => ({
+      l: LAYOUTS[d.dataset.layout as LayoutName],
+      rings: [...d.querySelectorAll<SVGCircleElement>('[data-ring]')],
+      gather: d.querySelector<SVGCircleElement>('[data-gather]'),
+      calendar: d.querySelector('[data-node][data-index="0"] [data-node-circle]'),
+    }));
     dot = el.querySelector<HTMLElement>('[data-gather-dot]');
-    gather = el.querySelector<SVGCircleElement>('[data-gather]');
     arrival = el.querySelector<HTMLElement>('[data-arrival-dot]');
-    calendar = el.querySelector('[data-node][data-index="0"] [data-node-circle]');
     bucketsOut = document.querySelector('section[data-stop="buckets"] [data-wire="out"]');
     setLit(false);
   },

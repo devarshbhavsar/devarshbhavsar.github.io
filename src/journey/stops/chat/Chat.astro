@@ -33,6 +33,14 @@ const popupId = 'popup-chat';
      screen; the wire runs behind the device from edge to edge. */
   .stage.chat-stage { display: block; padding: 0; overflow: clip; --chat-k: 0.5; --device-k: var(--chat-k); }
   @media (max-aspect-ratio: 999/1000) { .stage.chat-stage { --chat-k: 0.64; } }
+  /* Lifted by the scene while an on-screen keyboard is open. @spec JOURNEY-CHAT-KEYS-002 */
+  .stage.chat-stage { translate: 0 var(--lift, 0px); }
+  html[data-mode='full'] .stage.chat-stage { transition: translate 0.25s ease-out; }
+  /* While lifted, the conversation sits at the bottom of the chat window. @spec JOURNEY-CHAT-KEYS-005 */
+  .chat-stage[data-lifted] .chat-log > :first-child { margin-top: auto; }
+  /* Lifted, it hides the neighboring stops' wire ends left on the wire's line behind it: the page's
+     background fills the stage and, by a shadow, the screen below it. */
+  .stage.chat-stage[data-lifted] { background: var(--background); box-shadow: 0 100vh 0 0 var(--background); }
 
   /* The chat is laid out at the device's own size: its text is the site's ordinary size,
      not a scaled-down picture of a full screen. */

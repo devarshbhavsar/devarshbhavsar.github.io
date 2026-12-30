@@ -1,6 +1,6 @@
 # Chat stop — EARS Specs
 
-Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone. "The wire's line" is the horizontal line level with the middle of the laptop stop's resting device's screen, across the middle of the screen (`../laptop/laptop-design.md § Floating text and the wire`). "The question" is the agent's "What's your name?" bubble. "The pan" is the continuous scroll from the event stop's pause into the chat stop (`chat-design.md § The pan into the chat`). "Reaching the hold point" is flow starting the chat stop's interaction (`../flow/flow-design.md § Stop kinds`). "The visitor interface" is `../visitor/visitor-design.md`. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the presentation modes in `../flow/flow-design.md § Presentation modes`.
+Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone. "The wire's line" is the horizontal line level with the middle of the laptop stop's resting device's screen, across the middle of the screen (`../laptop/laptop-design.md § Floating text and the wire`). "The question" is the agent's "What's your name?" bubble. "The pan" is the continuous scroll from the event stop's pause into the chat stop (`chat-design.md § The pan into the chat`). "Reaching the hold point" is flow starting the chat stop's interaction (`../flow/flow-design.md § Stop kinds`). "The visitor interface" is `../visitor/visitor-design.md`. "The visible part of the screen" is the part of the screen not covered by an on-screen keyboard (the browser's visual viewport); "the keyboard is open" means the visible part of the screen is shorter than the screen. "Full-motion mode", "reduced-motion mode" and "no-script mode" are the presentation modes in `../flow/flow-design.md § Presentation modes`.
 
 ## The device
 
@@ -53,6 +53,14 @@ Design: `chat-design.md`. "The device" is the chat stop's drawn laptop or phone.
 - [x] **JOURNEY-CHAT-FOCUS-001**: While the device is a laptop, when the question appears, the chat stop shall move keyboard focus to the message field.
 - [x] **JOURNEY-CHAT-FOCUS-002**: While the device is a phone, the chat stop shall not move keyboard focus to the message field on its own.
 - [x] **JOURNEY-CHAT-FOCUS-003**: While the message field has keyboard focus, the chat stop shall show the field's border at least 3 pixels thick in the `teal` role with the field filled in the `teal-tint` role, and shall not draw a focus outline in the `highlight` role around it.
+
+## The on-screen keyboard
+
+- [x] **JOURNEY-CHAT-KEYS-001**: While the message field has keyboard focus and the keyboard is open, the chat stop shall place the middle of the message field within 4 pixels of the middle of the visible part of the screen.
+- [x] **JOURNEY-CHAT-KEYS-002**: While the message field has keyboard focus and the keyboard is open, the chat stop shall move the device, its wire and its floating text together, by the same distance.
+- [x] **JOURNEY-CHAT-KEYS-005**: While the message field has keyboard focus and the keyboard is open, the chat stop shall show the newest bubble wholly within the visible part of the screen, above the message field.
+- [x] **JOURNEY-CHAT-KEYS-003**: When the keyboard closes or the message field loses keyboard focus, the chat stop shall return the device to its resting place, with the device's screen centered on the screen as JOURNEY-CHAT-DEVICE-007 requires.
+- [x] **JOURNEY-CHAT-KEYS-004**: While the keyboard is not open, the chat stop shall not move the device away from its resting place.
 
 ## Colors
 

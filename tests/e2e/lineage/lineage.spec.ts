@@ -4,6 +4,7 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
  * Lineage stop markers:
+ *   [data-layout=wide|tall]            the map drawn at the wide or the tall spacing; one shows at a time
  *   [data-map]                         the map's drawing
  *   [data-node][data-index=0..3]       a node; [data-lit] on the chat and both bucket nodes
  *   [data-node-label]                  a node's label (data-index)
@@ -16,6 +17,8 @@ import content from '../../../src/content/stops.json' with { type: 'json' };
  */
 
 const lineage = (page: Page) => stop(page, 'lineage');
+/** The map's drawing at the spacing for the screen's shape, the one showing. */
+const map = (page: Page) => lineage(page).locator('[data-layout]:visible');
 
 /** Opens the journey past both gates, at the lineage stop, in reduced motion. */
 const reduced = (page: Page, size = WIDE) => openJourneyAt(page, { size, reduced: true, through: 'both', at: 'lineage' });
@@ -43,9 +46,9 @@ test.describe('the map', () => {
   // @spec JOURNEY-LINEAGE-MAP-001
   test('four icon nodes in journey order, each labelled from the content file', async ({ page }) => {
     await reduced(page);
-    const nodes = lineage(page).locator('[data-node]');
+    const nodes = map(page).locator('[data-node]');
     await expect(nodes).toHaveCount(4);
-    const labels = await lineage(page).locator('[data-node-label]').allInnerTexts();
+    const labels = await map(page).locator('[data-node-label]').allInnerTexts();
     expect(labels.map((l) => l.trim())).toEqual(content.stops.lineage.nodes);
     const surface = await tokenRgb(page, 'surface'), ink = await tokenRgb(page, 'ink');
     for (let i = 0; i < 4; i++) {
@@ -63,7 +66,7 @@ test.describe('the map', () => {
     // Measured in one go, so the page cannot move between the wire and the nodes.
     const m = await lineage(page).evaluate((el) => {
       const w = el.querySelector('[data-wire]')!.getBoundingClientRect();
-      const nodes = [...el.querySelectorAll('[data-node-circle]')].map((c) => c.getBoundingClientRect());
+      const nodes = [...[...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-node-circle]')].map((c) => c.getBoundingClientRect());
       return { y: w.top + w.height / 2, nodes: nodes.map((b) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 })) };
     });
     const xs: number[] = [];
@@ -78,14 +81,14 @@ test.describe('the map', () => {
   // @spec JOURNEY-LINEAGE-MAP-003
   test('an ink chevron on the wire between each pair of neighbors', async ({ page }) => {
     await reduced(page);
-    const chevrons = lineage(page).locator('[data-chevron]');
+    const chevrons = map(page).locator('[data-chevron]');
     await expect(chevrons).toHaveCount(3);
     const ink = await tokenRgb(page, 'ink');
     for (let i = 0; i < 3; i++) {
       expect(await chevrons.nth(i).evaluate((el) => getComputedStyle(el).stroke)).toBe(ink);
       const c = await box(chevrons.nth(i));
-      const a = await box(lineage(page).locator(`[data-node][data-index="${i}"] [data-node-circle]`));
-      const b = await box(lineage(page).locator(`[data-node][data-index="${i + 1}"] [data-node-circle]`));
+      const a = await box(map(page).locator(`[data-node][data-index="${i}"] [data-node-circle]`));
+      const b = await box(map(page).locator(`[data-node][data-index="${i + 1}"] [data-node-circle]`));
       expect(c.x > a.x + a.width && c.x + c.width < b.x, `chevron ${i} between its nodes`).toBe(true);
     }
   });
@@ -96,23 +99,23 @@ test.describe('the map', () => {
     const accent = await tokenRgb(page, 'accent');
     for (let i = 0; i < 4; i++) {
       const lit = i >= 1;
-      const node = lineage(page).locator(`[data-node][data-index="${i}"]`);
+      const node = map(page).locator(`[data-node][data-index="${i}"]`);
       await expect(node.locator('[data-ring]')).toHaveCount(lit ? 1 : 0);
       if (lit) {
         expect(await node.locator('[data-ring]').evaluate((el) => getComputedStyle(el).stroke)).toBe(accent);
         await expect(node.locator('[data-ring]')).toBeVisible();
       }
-      const color = await lineage(page).locator(`[data-node-label][data-index="${i}"]`).evaluate((el) => getComputedStyle(el).color);
+      const color = await map(page).locator(`[data-node-label][data-index="${i}"]`).evaluate((el) => getComputedStyle(el).color);
       expect(color === accent, `label ${i}`).toBe(lit);
     }
   });
 
   // @spec JOURNEY-LINEAGE-MAP-005, JOURNEY-LINEAGE-MAP-006
   test('the row of nodes spans its share of the screen, its border centered', async ({ page }) => {
-    for (const [size, lo, hi] of [[WIDE, 0.4, 0.68], [TALL, 0.5, 0.7]] as const) {
+    for (const [size, lo, hi] of [[WIDE, 0.4, 0.68], [TALL, 0.4, 0.7]] as const) {
       await reduced(page, size);
-      const a = await box(lineage(page).locator('[data-node][data-index="0"] [data-node-circle]'));
-      const b = await box(lineage(page).locator('[data-node][data-index="3"] [data-node-circle]'));
+      const a = await box(map(page).locator('[data-node][data-index="0"] [data-node-circle]'));
+      const b = await box(map(page).locator('[data-node][data-index="3"] [data-node-circle]'));
       const w = b.x + b.width - a.x;
       const sw = (await screenSize(page)).w;
       // Within half a pixel: the row's width is drawn to a fraction of a pixel.
@@ -121,6 +124,53 @@ test.describe('the map', () => {
       const border = await box(lineage(page).locator('[data-popup-control]'));
       await expectNear(cx(border), (await screenSize(page)).w / 2, 2, 'border centered');
     }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-009
+  test('on a tall screen each circle is at least 8% of the screen across', async ({ page }) => {
+    for (const size of [TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
+      await reduced(page, size);
+      const sw = (await screenSize(page)).w;
+      const circles = map(page).locator('[data-node-circle]');
+      for (let i = 0; i < 4; i++) {
+        expect((await box(circles.nth(i))).width, `circle ${i} at ${size.width}`).toBeGreaterThanOrEqual(0.08 * sw);
+      }
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-010
+  test('on a tall screen the labels are at least 12 pixels and never overlap', async ({ page }) => {
+    for (const size of [TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
+      await reduced(page, size);
+      const labels = await map(page).locator('[data-node-label]').evaluateAll((els) =>
+        els.map((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right })),
+      );
+      expect(labels.length).toBe(4);
+      for (const [i, l] of labels.entries()) {
+        expect(l.size, `label ${i} at ${size.width}`).toBeGreaterThanOrEqual(12);
+        if (i > 0) expect(l.left, `label ${i} clear of label ${i - 1} at ${size.width}`).toBeGreaterThan(labels[i - 1].right);
+      }
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-011
+  test('turning the screen swaps the map between its wide and tall spacing without a reload', async ({ page }) => {
+    /** A circle's width over the distance between neighboring circles' middles. */
+    const fill = () => lineage(page).evaluate((el) => {
+      const c = [...[...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-node-circle]')].map((n) => n.getBoundingClientRect());
+      return c[0].width / (c[1].left + c[1].width / 2 - (c[0].left + c[0].width / 2));
+    });
+    await reduced(page, TALL);
+    await page.evaluate(() => ((window as any).__sameLoad = true));
+    const tall = await fill();
+    await page.setViewportSize({ width: TALL.height, height: TALL.width });
+    await settle(page);
+    const wide = await fill();
+    expect(tall, 'closer together on a tall screen').toBeGreaterThan(wide * 1.5);
+    await page.setViewportSize(TALL);
+    await settle(page);
+    await expectNear(await fill(), tall, 0.01, 'tall spacing again');
+    expect(await page.evaluate(() => (window as any).__sameLoad)).toBe(true);
   });
 
   // @spec JOURNEY-LINEAGE-MAP-007, JOURNEY-LINEAGE-MAP-008
@@ -140,9 +190,9 @@ test.describe('the map', () => {
         const cs = getComputedStyle(control);
         // The pulse's furthest reach: it starts --ring-gap out and spreads --ring-spread further.
         const ring = parseFloat(cs.getPropertyValue('--ring-gap')) + parseFloat(cs.getPropertyValue('--ring-spread'));
-        const last = r(s.querySelectorAll('[data-node]')[3].querySelector('[data-node-circle]')!);
-        const ringR = (r(s.querySelectorAll('[data-ring]')[2]).width || 0) / 2;
-        const g = r(s.querySelector('[data-gather]')!);
+        const last = r([...s.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-node]')[3].querySelector('[data-node-circle]')!);
+        const ringR = (r([...s.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-ring]')[2]).width || 0) / 2;
+        const g = r([...s.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelector('[data-gather]')!);
         return { pill: r(document.querySelector('[data-pill-face]')!).left, border: r(control).right + ring, borderIn: r(control).right,
           dot: r(s.querySelector('[data-gather-dot] .dot-core')!).right, gx: g.left + g.width / 2, lastX: last.left + last.width / 2, lastR: last.width / 2 };
       });
@@ -164,11 +214,11 @@ test.describe('arriving', () => {
       const s = await lineage(page).evaluate((el) => {
         const zoom = el.querySelector<HTMLElement>('[data-zoom]')!;
         const stage = el.querySelector('.lineage-stage')!.getBoundingClientRect();
-        const map = el.querySelector('[data-map]')!.getBoundingClientRect();
+        const map = [...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelector('[data-map]')!.getBoundingClientRect();
         return {
           opacity: Number(getComputedStyle(zoom).opacity), transform: getComputedStyle(zoom).transform,
           offset: map.left + map.width / 2 - (stage.left + stage.width / 2),
-          rings: [...el.querySelectorAll('[data-ring]')].map((r) => r.getBoundingClientRect().width),
+          rings: [...[...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-ring]')].map((r) => r.getBoundingClientRect().width),
           outline: getComputedStyle(el.querySelector('[data-popup-control]')!).getPropertyValue('--ring-color').trim(),
           text: getComputedStyle(el.querySelector('[data-floating-text]')!).visibility,
         };
@@ -188,7 +238,7 @@ test.describe('arriving', () => {
     await panInto(page, 'lineage', 0.6);
     type F = { reveal: string; outline: string; scale: number };
     const frames = await recordFrames<F>(page, 'lineage', `
-      const ring = section.querySelectorAll('[data-ring]');
+      const ring = [...section.querySelectorAll('[data-layout]')].find((d) => d.offsetParent !== null).querySelectorAll('[data-ring]');
       const last = ring[ring.length - 1];
       return { reveal: section.dataset.reveal, outline: getComputedStyle(section.querySelector('[data-popup-control]')).getPropertyValue('--ring-color').trim(),
         scale: new DOMMatrix(getComputedStyle(last).transform).a };
@@ -216,8 +266,8 @@ test.describe('arriving', () => {
           inView: el.querySelector('.lineage-stage')!.hasAttribute('data-in-view'),
           shown: getComputedStyle(dot).visibility === 'visible',
           x: core.left + core.width / 2, visR: core.left + core.width / 2 - right,
-          cal: el.querySelector('[data-node][data-index="0"] [data-node-circle]')!.getBoundingClientRect().left,
-          scales: [...el.querySelectorAll('[data-ring]')].map((r) => { const m = getComputedStyle(r).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }),
+          cal: [...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelector('[data-node][data-index="0"] [data-node-circle]')!.getBoundingClientRect().left,
+          scales: [...[...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-ring]')].map((r) => { const m = getComputedStyle(r).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }),
           outline: getComputedStyle(el.querySelector('[data-popup-control]')!).getPropertyValue('--ring-color').trim(),
         };
       });
@@ -249,7 +299,7 @@ test.describe('arriving', () => {
       const core = dot.querySelector('.dot-core')!.getBoundingClientRect();
       return { shown: getComputedStyle(dot).visibility === 'visible', x: core.left + core.width / 2, mid: document.documentElement.clientWidth / 2,
         out: document.querySelector('section[data-stop="buckets"] [data-wire="out"]')!.getBoundingClientRect().left,
-        rings: [...el.querySelectorAll('[data-ring]')].map((r) => new DOMMatrix(getComputedStyle(r).transform).a) };
+        rings: [...[...el.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-ring]')].map((r) => new DOMMatrix(getComputedStyle(r).transform).a) };
     });
     const mid = await at();
     expect(mid.shown).toBe(true);
@@ -329,8 +379,8 @@ test.describe('the hand-off', () => {
     await expect(lineage(page).locator('.lineage-stage')).toHaveAttribute('data-in-view', '');
     await expect(lineage(page).locator('[data-gather-dot]')).toBeHidden();
     for (let k = 0; k < 3; k++) {
-      const ring = await box(lineage(page).locator('[data-ring]').nth(k));
-      const node = await box(lineage(page).locator(`[data-node][data-index="${1 + k}"] [data-node-circle]`));
+      const ring = await box(map(page).locator('[data-ring]').nth(k));
+      const node = await box(map(page).locator(`[data-node][data-index="${1 + k}"] [data-node-circle]`));
       await expectNear(cx(ring), cx(node), 1.5, `ring ${k} on its node`);
     }
     const control = lineage(page).locator('[data-popup-control]');
@@ -342,11 +392,11 @@ test.describe('the hand-off', () => {
   // @spec JOURNEY-LINEAGE-HAND-001
   test('the rings move along the wire toward the gathering point', async ({ page }) => {
     await arrive(page);
-    const before = await Promise.all([0, 1, 2].map(async (k) => cx(await box(lineage(page).locator('[data-ring]').nth(k)))));
+    const before = await Promise.all([0, 1, 2].map(async (k) => cx(await box(map(page).locator('[data-ring]').nth(k)))));
     await at(page, 0.25);
-    const gather = cx(await box(lineage(page).locator('[data-gather]')));
+    const gather = cx(await box(map(page).locator('[data-gather]')));
     for (let k = 0; k < 3; k++) {
-      const ring = await box(lineage(page).locator('[data-ring]').nth(k));
+      const ring = await box(map(page).locator('[data-ring]').nth(k));
       expect(cx(ring), `ring ${k} moved right`).toBeGreaterThan(before[k] + 2);
       expect(cx(ring), `ring ${k} short of the point`).toBeLessThan(gather);
       await expectNear(cy(ring), await wireY(page), 2, `ring ${k} on the wire`);
@@ -360,11 +410,11 @@ test.describe('the hand-off', () => {
       await at(page, p);
       const dot = lineage(page).locator('[data-gather-dot]');
       await expect(dot).toHaveAttribute('data-shown', '');
-      const g = await box(lineage(page).locator('[data-gather]'));
+      const g = await box(map(page).locator('[data-gather]'));
       const d = await box(dot.locator('.dot-core'));
       await expectNear(cx(d), cx(g), 2, `dot at the gathering point at ${p}`);
       await expectNear(cy(d), await wireY(page), 2, 'on the wire');
-      for (const o of await lineage(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))) expect(o).toBe('0');
+      for (const o of await map(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))) expect(o).toBe('0');
     }
     for (const p of [0.3, 0.6, 1]) {
       await at(page, p);
@@ -409,8 +459,8 @@ test.describe('popup, text and modes', () => {
     await reduced(page);
     await settle(page);
     expect(await lineage(page).locator('[data-zoom]').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
-    await expect(lineage(page).locator('[data-ring]')).toHaveCount(3);
-    for (const o of await lineage(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))) expect(o).toBe('1');
+    await expect(map(page).locator('[data-ring]')).toHaveCount(3);
+    for (const o of await map(page).locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))) expect(o).toBe('1');
     await expect(lineage(page).locator('[data-gather-dot]')).toBeHidden();
   });
 });

@@ -6,21 +6,23 @@
 import StopSection from '../../StopSection.astro';
 import Popup from '../../flow/Popup.astro';
 import content from '../../../content/stops.json';
-import { BOX, GATHER_X, LIT, NODES, R, RING_R, ROW, SPACING, nodeX } from './geometry';
+import { LAYOUTS, LIT, NODES, R, type Layout } from './geometry';
 
 const text = content.stops.lineage;
 const popupId = 'popup-lineage';
 const icons = ['calendar', 'chat', 'bucket', 'bucket'] as const;
-const nodes = Array.from({ length: NODES }, (_, i) => ({ i, x: nodeX(i), icon: icons[i], label: text.nodes[i], lit: LIT.includes(i) }));
-/** Where a point of the drawing sits across its box, as a percentage. */
-const across = (x: number) => ((x - BOX.x) / BOX.w) * 100;
-const down = (y: number) => ((y - BOX.y) / BOX.h) * 100;
+const nodesOf = (l: Layout) => Array.from({ length: NODES }, (_, i) => ({ i, x: l.nodeX(i), icon: icons[i], label: text.nodes[i], lit: LIT.includes(i) }));
+/** Where a point of a drawing sits across its box, as a percentage. */
+const across = (l: Layout, x: number) => ((x - l.box.x) / l.box.w) * 100;
+const down = (l: Layout, y: number) => ((y - l.box.y) / l.box.h) * 100;
+const layouts = (['wide', 'tall'] as const).map((name) => ({ name, l: LAYOUTS[name], nodes: nodesOf(LAYOUTS[name]) }));
+const k = (l: Layout) => `${l.box.w / (l.row.right - l.row.left)}`;
 // A small pail, as the buckets stop draws them, for the bucket nodes' icon.
 const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
 ---
 <StopSection id="lineage" labelledby="stop-lineage-label">
   <div class="stage lineage-stage"
-       style={`--row-k: ${BOX.w / (ROW.right - ROW.left)}; --box-k: ${BOX.h / BOX.w}; --gather-x: ${across(GATHER_X)}%`}>
+       style={`--row-k-wide: ${k(LAYOUTS.wide)}; --box-k-wide: ${LAYOUTS.wide.box.h / LAYOUTS.wide.box.w}; --row-k-tall: ${k(LAYOUTS.tall)}; --box-k-tall: ${LAYOUTS.tall.box.h / LAYOUTS.tall.box.w}`}>
     <svg class="wire" data-wire viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <!-- The red dot the highlights gather into, at the gathering point. -->
     <!-- The red dot riding in from the second bucket as the view pans here. -->
@@ -34,32 +36,36 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
     <button type="button" class="lineage-control" data-popup-control popovertarget={popupId} aria-label={`${text.role}: ${content.ui.readMore}`}>
       <span class="lineage-object" data-main-object>
         <span class="lineage-zoom" data-zoom>
-          <svg data-map viewBox={`${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`} aria-hidden="true">
-            {nodes.slice(1).map((n) => (
-              <path class="ln-chevron" data-chevron d={`M${n.x - SPACING / 2 - 5},-8 L${n.x - SPACING / 2 + 4},0 L${n.x - SPACING / 2 - 5},8`} />
-            ))}
-            {nodes.map((n) => (
-              <g data-node data-index={n.i} data-lit={n.lit ? '' : undefined} transform={`translate(${n.x} 0)`}>
-                <circle class="ln-node" data-node-circle r={R} />
-                {n.icon === 'calendar' && (<>
-                  <rect class="ln-paper" x="-11" y="-10" width="22" height="21" rx="3" />
-                  <path class="ln-band" d="M-11,-7 Q-11,-10 -8,-10 L8,-10 Q11,-10 11,-7 L11,-3 L-11,-3 Z" />
-                  <path class="ln-thin" d="M-5,-13 V-8 M5,-13 V-8" />
-                </>)}
-                {n.icon === 'chat' && <path class="ln-paper" d="M-12,-9 Q-12,-12 -9,-12 L9,-12 Q12,-12 12,-9 L12,3 Q12,6 9,6 L-2,6 L-8,11 L-7,6 L-9,6 Q-12,6 -12,3 Z" />}
-                {n.icon === 'bucket' && (<>
-                  <path class="ln-pail" d={pail} />
-                  <ellipse class="ln-rim" cx="0" cy="-7" rx="11" ry="3" />
-                </>)}
-                {n.lit && <circle class="ln-ring" data-ring r={RING_R} />}
-              </g>
-            ))}
-            <!-- The gathering point, which the scene measures to place the red dot. -->
-            <circle data-gather cx={GATHER_X} cy="0" r="0.5" fill="none" />
-          </svg>
-          {nodes.map((n) => (
-            <span class:list={['ln-label', { 'ln-label-lit': n.lit }]} data-node-label data-index={n.i}
-                  style={`left: ${across(n.x)}%; top: ${down(RING_R + 4)}%`}>{n.label}</span>
+          {layouts.map(({ name, l, nodes }) => (
+            <span class="ln-layout" data-layout={name}>
+              <svg data-map viewBox={`${l.box.x} ${l.box.y} ${l.box.w} ${l.box.h}`} aria-hidden="true">
+                {nodes.slice(1).map((n) => (
+                  <path class="ln-chevron" data-chevron transform={`translate(${n.x - l.spacing / 2} 0) scale(${l.chevron})`} d="M-5,-8 L4,0 L-5,8" />
+                ))}
+                {nodes.map((n) => (
+                  <g data-node data-index={n.i} data-lit={n.lit ? '' : undefined} transform={`translate(${n.x} 0)`}>
+                    <circle class="ln-node" data-node-circle r={R} />
+                    {n.icon === 'calendar' && (<>
+                      <rect class="ln-paper" x="-11" y="-10" width="22" height="21" rx="3" />
+                      <path class="ln-band" d="M-11,-7 Q-11,-10 -8,-10 L8,-10 Q11,-10 11,-7 L11,-3 L-11,-3 Z" />
+                      <path class="ln-thin" d="M-5,-13 V-8 M5,-13 V-8" />
+                    </>)}
+                    {n.icon === 'chat' && <path class="ln-paper" d="M-12,-9 Q-12,-12 -9,-12 L9,-12 Q12,-12 12,-9 L12,3 Q12,6 9,6 L-2,6 L-8,11 L-7,6 L-9,6 Q-12,6 -12,3 Z" />}
+                    {n.icon === 'bucket' && (<>
+                      <path class="ln-pail" d={pail} />
+                      <ellipse class="ln-rim" cx="0" cy="-7" rx="11" ry="3" />
+                    </>)}
+                    {n.lit && <circle class="ln-ring" data-ring r={l.ringR} />}
+                  </g>
+                ))}
+                <!-- The gathering point, which the scene measures to place the red dot. -->
+                <circle data-gather cx={l.gatherX} cy="0" r="0.5" fill="none" />
+              </svg>
+              {nodes.map((n) => (
+                <span class:list={['ln-label', { 'ln-label-lit': n.lit }]} data-node-label data-index={n.i}
+                      style={`left: ${across(l, n.x)}%; top: ${down(l, l.ringR + 4)}%`}>{n.label}</span>
+              ))}
+            </span>
           ))}
         </span>
       </span>
@@ -77,9 +83,26 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
      a little wider, to take in the gathering point, and centered on the row. */
   /* About 60% of the screen, narrower on small screens so the border, and the pulse at its furthest, stay clear of the
      scroll-to-continue pill: its words on wide screens, its chevron alone on tall ones. */
-  .stage.lineage-stage { display: block; padding: 0; --row-w: min(calc(62 * var(--vw)), calc(87 * var(--vw)) - 380px); }
-  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(calc(64 * var(--vw)), calc(87 * var(--vw)) - 140px); } }
-  .lineage-stage { --map-w: calc(var(--row-w) * var(--row-k)); --map-h: calc(var(--map-w) * var(--box-k)); }
+  .stage.lineage-stage {
+    display: block; padding: 0; --row-k: var(--row-k-wide); --box-k: var(--box-k-wide);
+    --map-w: calc(min(calc(62 * var(--vw)), calc(87 * var(--vw)) - 380px) * var(--row-k));
+  }
+  /* On a tall screen the map takes the same room, its nodes closer together and so drawn larger.
+     @spec JOURNEY-LINEAGE-MAP-006, JOURNEY-LINEAGE-MAP-009, JOURNEY-LINEAGE-MAP-011 */
+  @media (max-aspect-ratio: 999/1000) {
+    .stage.lineage-stage {
+      --row-k: var(--row-k-tall); --box-k: var(--box-k-tall);
+      --map-w: min(calc(73.6 * var(--vw)), calc(100 * var(--vw)) - 161px);
+    }
+  }
+  .lineage-stage { --map-h: calc(var(--map-w) * var(--box-k)); }
+  /* One spacing shows at a time. */
+  .lineage-stage .ln-layout { position: relative; display: block; }
+  .lineage-stage .ln-layout[data-layout='tall'] { display: none; }
+  @media (max-aspect-ratio: 999/1000) {
+    .lineage-stage .ln-layout[data-layout='wide'] { display: none; }
+    .lineage-stage .ln-layout[data-layout='tall'] { display: block; }
+  }
   .stage.lineage-stage > .lineage-control {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
     padding: 0; border-radius: 1.25rem; line-height: 0;
@@ -100,6 +123,8 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
     position: absolute; transform: translateX(-50%); line-height: 1.2; white-space: nowrap;
     font-size: clamp(0.7rem, calc(1.25 * var(--vw)), 1rem); color: var(--ink-muted);
   }
+  /* @spec JOURNEY-LINEAGE-MAP-010 */
+  @media (max-aspect-ratio: 999/1000) { .ln-label { font-size: 0.75rem; } }
   .ln-label-lit { color: var(--accent); font-weight: 600; }
 
   /* The red dot at the gathering point (relative to the stage), shown only by the scene. */

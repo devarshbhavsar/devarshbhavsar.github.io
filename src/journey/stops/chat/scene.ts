@@ -104,6 +104,33 @@ function arrive(): Promise<void> {
   });
 }
 
+/**
+ * While the visitor types with an on-screen keyboard covering part of the screen, the whole
+ * picture lifts so the field sits in the middle of what is still visible; when the keyboard closes
+ * or the field loses focus, it goes back to its place.
+ * @spec JOURNEY-CHAT-KEYS-001, JOURNEY-CHAT-KEYS-002, JOURNEY-CHAT-KEYS-003, JOURNEY-CHAT-KEYS-004, JOURNEY-CHAT-KEYS-005
+ */
+function lift() {
+  const stage = section?.querySelector<HTMLElement>('.chat-stage');
+  if (!stage) return;
+  const vv = window.visualViewport;
+  const open = !!vv && !!input && document.activeElement === input && vv.height < window.innerHeight - 1;
+  if (!open || !vv || !input) {
+    stage.style.removeProperty('--lift');
+    delete stage.dataset.lifted;
+    return;
+  }
+  // The conversation settles to the bottom of the chat window, its newest bubble just above the field.
+  stage.dataset.lifted = '';
+  if (log) log.scrollTop = log.scrollHeight;
+  // Where the field would be with the picture in its place: the lift drawn right now, part way
+  // through its ease or not, taken off.
+  const drawn = parseFloat(getComputedStyle(stage).translate.split(' ')[1]) || 0;
+  const r = input.getBoundingClientRect();
+  const atRest = r.top + r.height / 2 - drawn;
+  stage.style.setProperty('--lift', `${vv.offsetTop + vv.height / 2 - atRest}px`);
+}
+
 export const scene: StopScene = {
   // @spec JOURNEY-CHAT-CONVO-003, JOURNEY-CHAT-CONVO-004, JOURNEY-CHAT-CONVO-005, JOURNEY-CHAT-CONVO-006, JOURNEY-CHAT-CONVO-007, JOURNEY-CHAT-CONVO-008, JOURNEY-CHAT-CONVO-011, JOURNEY-CHAT-CONVO-013, JOURNEY-CHAT-ARRIVE-004, JOURNEY-CHAT-ARRIVE-006
   mount(el, { visitor, complete }) {
@@ -115,6 +142,11 @@ export const scene: StopScene = {
     question = el.querySelector<HTMLElement>('[data-chat-question]');
     placeWindow();
     window.matchMedia('(min-aspect-ratio: 1/1)').addEventListener('change', placeWindow);
+    el.addEventListener('focusin', lift);
+    el.addEventListener('focusout', () => requestAnimationFrame(lift));
+    window.visualViewport?.addEventListener('resize', lift);
+    window.visualViewport?.addEventListener('scroll', lift);
+    window.addEventListener('resize', lift);
 
     // In full motion the question waits for the pan to come to rest; in reduced motion it is there from the start.
     if (document.documentElement.dataset.mode === 'full') el.dataset.arrival = 'waiting';
