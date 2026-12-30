@@ -75,10 +75,10 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
 <style is:global>
   /* The map's row of nodes is centered on the stage, on the wire's line; its drawing's box is
      a little wider, to take in the gathering point, and centered on the row. */
-  /* About 60% of the screen, narrower on small screens so the border stays clear of the
+  /* About 60% of the screen, narrower on small screens so the border, and the pulse at its furthest, stay clear of the
      scroll-to-continue pill: its words on wide screens, its chevron alone on tall ones. */
   .stage.lineage-stage { display: block; padding: 0; --row-w: min(62vw, 87vw - 360px); }
-  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(64vw, 87vw - 130px); } }
+  @media (max-aspect-ratio: 999/1000) { .stage.lineage-stage { --row-w: min(64vw, 87vw - 140px); } }
   .lineage-stage { --map-w: calc(var(--row-w) * var(--row-k)); --map-h: calc(var(--map-w) * var(--box-k)); }
   .stage.lineage-stage > .lineage-control {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -123,7 +123,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   .gather-dot .arrival-light { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }
 
   /* In full motion, while the map is not in view: no border, no text. */
-  html[data-mode='full'] .lineage-stage:not([data-in-view]) .lineage-control { outline-color: transparent; }
+  html[data-mode='full'] .lineage-stage:not([data-in-view]) .lineage-control { --ring-color: transparent; }
   html[data-mode='full'] .lineage-stage:not([data-in-view]) .lineage-text { visibility: hidden; opacity: 0; }
   .lineage-stage .lineage-text { transition: opacity 0.4s ease-out, visibility 0.4s; }
 

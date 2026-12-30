@@ -173,7 +173,7 @@ test.describe('the zoom-out', () => {
     await at(page, 0.5);
     const controlFade = await lap(page).locator('[data-popup-control]').evaluate((el) => {
       const c = getComputedStyle(el);
-      const i = c.transitionProperty.split(',').map((p) => p.trim()).findIndex((p) => p === 'outline-color' || p === 'all');
+      const i = c.transitionProperty.split(',').map((p) => p.trim()).findIndex((p) => p === '--ring-color' || p === 'outline-color' || p === 'all');
       return i < 0 ? null : parseFloat(c.transitionDuration.split(',')[i]);
     });
     expect(controlFade, 'border fades').not.toBeNull();
@@ -304,8 +304,7 @@ test.describe('the zoom-out', () => {
     /** The border shows when it has a style and a color that is not fully transparent. */
     const borderShown = () =>
       control.evaluate((el) => {
-        const c = getComputedStyle(el);
-        return c.outlineStyle !== 'none' && !/rgba\(.*,\s*0\)$|transparent/.test(c.outlineColor);
+        return !/rgba\(.*,\s*0\)$|transparent/.test(getComputedStyle(el).getPropertyValue('--ring-color').trim());
       });
     await at(page, 0.3);
     await expect.poll(borderShown).toBe(false);

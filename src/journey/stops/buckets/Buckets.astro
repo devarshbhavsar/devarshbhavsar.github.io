@@ -135,8 +135,8 @@ const buckets = [
   .stage.buckets-stage { display: block; padding: 0; overflow: clip; --pair-w: 50vw; --wall: calc(var(--pair-w) * var(--wall-k)); }
   /* On a tall screen the pair stays clear of the scroll-to-continue chevron at the right edge. */
   @media (max-aspect-ratio: 999/1000) { .stage.buckets-stage { --pair-w: 70vw; } }
-  /* --ring: the border's resting distance outside the control (popup-control.css's outline-offset). */
-  .buckets-stage { --u: calc(var(--pair-w) / 525); --pair-h: calc(var(--u) * 242); --ring: 4px; }
+  /* --ring: the border's resting distance outside the control, with its thickness (popup-control.css). */
+  .buckets-stage { --u: calc(var(--pair-w) / 525); --pair-h: calc(var(--u) * 242); --ring: var(--ring-gap); }
 
   /* The drawing's box is centered on the stage, both buckets on the wire's line across its middle.
      The control, and so its border, reaches past that box by --reach-* units on each side, less the

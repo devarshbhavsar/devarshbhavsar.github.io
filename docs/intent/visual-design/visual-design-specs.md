@@ -22,9 +22,10 @@ Design: `visual-design-design.md`. "Color roles" are the named colors in `visual
 
 ## Clickable popup controls
 
-- [x] **VISUAL-CLICK-001**: The site shall mark each popup control with a thick border in the `highlight` role around its outline.
-- [x] **VISUAL-CLICK-004**: While the page is in full-motion mode, the site shall pulse each shown popup control's highlight border continuously, with the same grow-and-fade as the outline around the calendar's "learn more".
-- [x] **VISUAL-CLICK-005**: While the page is in reduced-motion mode, the site shall show each popup control's highlight border steady, without a pulse.
+- [x] **VISUAL-CLICK-001**: The site shall mark each popup control with a marker in the `highlight` role around its outline: the pulsing ring in full-motion mode, a steady border otherwise.
+- [x] **VISUAL-CLICK-004**: While the page is in full-motion mode, the site shall mark each shown popup control and the calendar's "learn more" with a ring in the `highlight` role that repeatedly grows outward from nothing and fades out, with no steady border.
+- [x] **VISUAL-CLICK-005**: While the page is not in full-motion mode, the site shall mark each popup control with a steady border in the `highlight` role, with no pulsing ring.
+- [x] **VISUAL-CLICK-006**: The site shall start each popup control's marker, and the one around the calendar's "learn more", at least 8 pixels outside the control's edge.
 
 ## Floating text
 

@@ -474,16 +474,18 @@ test.describe('learn more', () => {
       return {
         style: c.outlineStyle,
         color: c.outlineColor,
-        animating: el.getAnimations().some((a) => a.playState === 'running'),
+        ring: c.getPropertyValue('--ring-color').trim(),
+        // The pulse is the ring that spreads from the outline (popup-control.css).
+        animating: el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'),
       };
     });
 
   // @spec JOURNEY-CALENDAR-LEARN-004
-  test('in full motion, a pulsing highlight outline surrounds “learn more”', async ({ page }) => {
+  test('in full motion, a highlight pulse, with no steady outline, surrounds “learn more”', async ({ page }) => {
     await open(page);
     const o = await outline(page);
-    expect(o.style).not.toBe('none');
-    expect(o.color).toBe(await tokenRgb(page, 'highlight'));
+    expect(o.style, 'no steady outline').toBe('none');
+    expect(o.ring).toBe(await tokenRgb(page, 'highlight'));
     expect(o.animating).toBe(true);
   });
 
@@ -504,8 +506,7 @@ test.describe('learn more', () => {
     await settle(page);
     await page.mouse.click(5, 5);
     const o = await outline(page);
-    expect(o.style).not.toBe('none');
-    expect(o.color).toBe(await tokenRgb(page, 'highlight'));
+    expect(o.ring).toBe(await tokenRgb(page, 'highlight'));
     expect(o.animating).toBe(true);
   });
 });

@@ -615,9 +615,9 @@ test.describe('the popup control', () => {
       p.width = Math.max(bs[0].x + bs[0].width, bs[1].x + bs[1].width) - p.x;
       p.height = Math.max(bs[0].y + bs[0].height, bs[1].y + bs[1].height) - p.y;
       expect(c.x <= p.x + 1 && c.x + c.width >= p.x + p.width - 1 && c.y <= p.y + 1 && c.y + c.height >= p.y + p.height - 1, 'around the pair').toBe(true);
-      const style = await control.evaluate((el) => ({ color: getComputedStyle(el).outlineColor, anim: getComputedStyle(el).animationName }));
+      const style = await control.evaluate((el) => ({ color: getComputedStyle(el).getPropertyValue('--ring-color').trim(), anim: getComputedStyle(el, '::after').animationName }));
       expect(style.color).toBe(await tokenRgb(page, 'highlight'));
-      expect(style.anim, reduced ? 'steady' : 'pulsing').toBe(reduced ? 'none' : 'popup-control-pulse');
+      expect(style.anim, reduced ? 'steady' : 'pulsing').toBe(reduced ? 'none' : 'ring-pulse');
     }
   });
 

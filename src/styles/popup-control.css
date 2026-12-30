@@ -1,6 +1,26 @@
-/* The thick highlight border marking each stop's popup control.
+/* The highlight marker on each stop's popup control, and on the calendar's "learn more":
+ * in full motion a ring that starts a little clear of the object, spreads outward and fades, over
+ * and over; in reduced motion a steady border in its place.
  * Design: visual-design-design.md § Clickable popup controls
- * @spec VISUAL-CLICK-001, VISUAL-CLICK-004, VISUAL-CLICK-005, VISUAL-COLOR-004 */
+ * @spec VISUAL-CLICK-001, VISUAL-CLICK-004, VISUAL-CLICK-005, VISUAL-CLICK-006, VISUAL-COLOR-004 */
+
+/* The marker's color. A stop hides its marker by setting it to transparent (for the border and
+ * the ring alike); registered so that it can fade. */
+@property --ring-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root {
+  /* The clear space between the object and the border. */
+  --ring-gap: 8px;
+  /* The steady border's thickness, in reduced motion and under keyboard focus. */
+  --ring-width: 4px;
+  /* How far the pulsing ring spreads before it has faded. */
+  --ring-spread: 12px;
+}
+
 [data-popup-control] {
   appearance: none;
   background: none;
@@ -9,8 +29,6 @@
   border-radius: 1rem;
   cursor: pointer;
   color: inherit;
-  outline: 4px solid var(--highlight);
-  outline-offset: 4px;
 }
 
 [data-popup-control][data-badge] {
@@ -22,10 +40,37 @@
   line-height: 1;
 }
 
-/* In full motion the border pulses, the same grow-and-fade as the calendar's "learn more"
- * outline; in reduced motion it stays steady. */
-html[data-mode='full'] [data-popup-control] { animation: popup-control-pulse 1.6s ease-in-out infinite; }
-@keyframes popup-control-pulse {
-  0%, 100% { outline-offset: 4px; outline-width: 4px; }
-  50% { outline-offset: 10px; outline-width: 1px; }
+/* The marker is shown through --ring-color; a stop hides it by setting that to transparent. */
+[data-popup-control], section[data-gate] [data-learn-more] {
+  --ring-color: var(--highlight);
+}
+
+/* Reduced motion: a steady border, standing clear of the object. */
+html:not([data-mode='full']) :is([data-popup-control], section[data-gate] [data-learn-more]) {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-gap);
+}
+
+/* Keyboard focus on a marked control: the same border, so focus never shows a second ring
+ * (focus.css draws a thinner, closer ring on everything else). */
+:is([data-popup-control], section[data-gate] [data-learn-more]):focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-gap);
+}
+
+/* Full motion: only the pulse. A ring on a box standing --ring-gap clear of the object grows out
+ * from that box's edge and fades, then starts again from nothing. It is a box shadow, which
+ * grows smoothly by fractions of a pixel, where an outline steps a whole pixel at a time. */
+html[data-mode='full'] :is([data-popup-control], section[data-gate] [data-learn-more])::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ring-gap));
+  border-radius: inherit;
+  pointer-events: none;
+  animation: ring-pulse 2s ease-out infinite;
+}
+@keyframes ring-pulse {
+  0% { box-shadow: 0 0 0 0 var(--ring-color); opacity: 0.8; }
+  70% { box-shadow: 0 0 0 var(--ring-spread) var(--ring-color); opacity: 0; }
+  100% { box-shadow: 0 0 0 0 var(--ring-color); opacity: 0; }
 }

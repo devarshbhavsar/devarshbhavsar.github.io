@@ -196,19 +196,13 @@ const newTab = (l: { newTab?: boolean }) => (l.newTab ? { target: '_blank', rel:
     font-size: clamp(1.05rem, 2.6cqw, 1.75rem); font-weight: 600;
   }
   .learn-more {
-    display: inline-block; padding: 0.5rem 1.1rem;
+    position: relative; display: inline-block; padding: 0.5rem 1.1rem;
     border: 2px solid var(--ink); border-radius: 999px; background: var(--ink);
     color: var(--surface); text-decoration: none; font-weight: 600;
   }
 
-  /* The outline that marks the journey's first action.
+  /* The marker on the journey's first action is the popup controls' own (popup-control.css).
      @spec JOURNEY-CALENDAR-LEARN-004, JOURNEY-CALENDAR-LEARN-005 */
-  section[data-gate] .learn-more { outline: 4px solid var(--highlight); outline-offset: 3px; }
-  html[data-mode='full'] section[data-gate] .learn-more { animation: learn-more-pulse 1.6s ease-in-out infinite; }
-  @keyframes learn-more-pulse {
-    0%, 100% { outline-offset: 3px; outline-width: 4px; }
-    50% { outline-offset: 9px; outline-width: 1px; }
-  }
 
   /* Short screens: today's contents side by side on one line.
      @spec JOURNEY-CALENDAR-SIZE-001, JOURNEY-CALENDAR-SIZE-002 */

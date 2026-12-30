@@ -42,8 +42,7 @@ async function at(page: Page, p: number) {
 /** The highlight ring shows when it has a style and a color that is not fully transparent. */
 const ringShown = (page: Page) =>
   dot(page).evaluate((el) => {
-    const c = getComputedStyle(el);
-    return c.outlineStyle !== 'none' && !/rgba\(.*,\s*0\)$|transparent/.test(c.outlineColor);
+    return !/rgba\(.*,\s*0\)$|transparent/.test(getComputedStyle(el).getPropertyValue('--ring-color').trim());
   });
 
 async function accentRgb(page: Page) {
@@ -488,7 +487,7 @@ test.describe('floating text', () => {
         await new Promise(requestAnimationFrame);
         const text = document.querySelector('#event [data-floating-text]')!;
         const ring = document.querySelector('#event [data-popup-control]')!;
-        return { text: parseFloat(getComputedStyle(text).opacity), ring: getComputedStyle(ring).outlineColor };
+        return { text: parseFloat(getComputedStyle(text).opacity), ring: getComputedStyle(ring).getPropertyValue('--ring-color').trim() };
       }, Math.ceil(top + p * (max - top)));
       expect(after.text, `text gone two frames after leaving for ${p}`).toBe(0);
       expect(after.ring, `ring gone two frames after leaving for ${p}`).toMatch(/rgba\(.*,\s*0\)$|transparent/);
@@ -516,7 +515,7 @@ test.describe('floating text', () => {
     const done = samples.find(([, o]) => o >= 0.99)![0];
     expect(done).toBeGreaterThanOrEqual(150);
     expect(done).toBeLessThanOrEqual(450);
-    expect(await dot(page).evaluate((el) => getComputedStyle(el).transitionProperty), 'ring fades too').toMatch(/outline-color|all/);
+    expect(await dot(page).evaluate((el) => getComputedStyle(el).transitionProperty), 'ring fades too').toMatch(/--ring-color|outline-color|all/);
   });
 });
 

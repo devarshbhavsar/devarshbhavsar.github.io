@@ -106,33 +106,56 @@ test.describe('cartoon objects', () => {
 });
 
 test.describe('popup controls', () => {
+  /** The pulsing ring's box shadow at 0, 600 and 1300 ms into its cycle: spread in pixels, opacity, color. */
+  const ringCycle = (el: Element) => {
+    const after = el.getAnimations({ subtree: true }).find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === '::after');
+    const at = (t: number) => {
+      after!.currentTime = t;
+      const a = getComputedStyle(el, '::after');
+      const fn = /rgba?\(([^)]*)\)/.exec(a.boxShadow);
+      const rgb = fn ? fn[1].split(',').slice(0, 3).map((n) => parseFloat(n)) : [];
+      const lengths = a.boxShadow.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map((n) => parseFloat(n));
+      const alpha = parseFloat(a.opacity);
+      return { rgb: rgb.join(', '), alpha, spread: lengths[3] ?? 0 };
+    };
+    if (!after) return { border: getComputedStyle(el).outlineStyle, own: el.getAnimations().length, cycle: null };
+    after.pause();
+    const cycle = { start: at(0), mid: at(600), late: at(1300) };
+    after.play();
+    return { border: getComputedStyle(el).outlineStyle, own: el.getAnimations().length, cycle };
+  };
+
   // @spec VISUAL-CLICK-001
-  test('every popup control has a thick highlight border', async ({ page }) => {
+  test('every popup control is marked in highlight blue', async ({ page }) => {
     await passBothGates(page);
     const blue = await tokenRgb(page, 'highlight');
     for (const id of WITH_POPUP) {
       await goTo(page, id);
-      const style = await control(page, id).evaluate((el) => {
-        // Read the border at the start of its pulse (VISUAL-CLICK-004), where it is at full thickness.
-        for (const a of el.getAnimations()) { a.pause(); a.currentTime = 0; }
-        const s = getComputedStyle(el);
-        return { color: s.outlineColor, width: parseFloat(s.outlineWidth), outline: s.outlineStyle };
-      });
-      expect(style.outline, id).not.toBe('none');
-      expect(style.color, id).toBe(blue);
-      expect(style.width, id).toBeGreaterThanOrEqual(3);
+      const color = await control(page, id).evaluate((el) => getComputedStyle(el).getPropertyValue('--ring-color').trim());
+      expect(color, id).toBe(blue);
     }
   });
 
   const pulsing = (page: Page, id: StopId) =>
-    control(page, id).evaluate((el) => el.getAnimations().some((a) => a.playState === 'running'));
+    control(page, id).evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
 
   // @spec VISUAL-CLICK-004
-  test('in full motion, every shown popup control’s border pulses, even after a popup has been opened', async ({ page }) => {
+  test('in full motion, every shown popup control is marked only by a ring that grows from nothing and fades, even after a popup has been opened', async ({ page }) => {
     await passBothGates(page);
+    const blue = (await tokenRgb(page, 'highlight')).replace(/^rgba?\(|\)$/g, '');
     for (const id of WITH_POPUP) {
       await goTo(page, id);
-      expect(await pulsing(page, id), id).toBe(true);
+      const r = await control(page, id).evaluate(ringCycle);
+      const m = { border: r.border, own: r.own, ...r.cycle };
+      expect(m.border, `${id}: no steady border`).toBe('none');
+      expect(m.own, `${id}: the control itself does not animate`).toBe(0);
+      expect(r.cycle, `${id}: a ring runs`).not.toBeNull();
+      expect(m.start!.spread, `${id}: from nothing`).toBeLessThan(0.5);
+      expect(m.mid!.spread, `${id}: growing`).toBeGreaterThan(m.start!.spread + 4);
+      expect(m.late!.spread, `${id}: further`).toBeGreaterThan(m.mid!.spread);
+      expect(m.mid!.alpha, `${id}: fading`).toBeLessThan(m.start!.alpha);
+      expect(m.late!.alpha, `${id}: almost gone`).toBeLessThan(0.15);
+      expect(m.mid!.rgb, `${id}: in highlight blue`).toBe(blue);
     }
     await goTo(page, 'laptop');
     await control(page, 'laptop').click();
@@ -141,14 +164,48 @@ test.describe('popup controls', () => {
   });
 
   // @spec VISUAL-CLICK-005
-  test('in reduced motion, popup control borders are steady', async ({ page }) => {
+  test('in reduced motion, popup controls have a steady highlight border, with no ring', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await passBothGates(page);
+    const blue = await tokenRgb(page, 'highlight');
     for (const id of WITH_POPUP) {
       expect(await pulsing(page, id), id).toBe(false);
-      const style = await control(page, id).evaluate((el) => getComputedStyle(el).outlineStyle);
-      expect(style, id).not.toBe('none');
+      const s = await control(page, id).evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { style: c.outlineStyle, color: c.outlineColor, width: parseFloat(c.outlineWidth), after: getComputedStyle(el, '::after').content };
+      });
+      expect(s.style, id).not.toBe('none');
+      expect(s.color, id).toBe(blue);
+      expect(s.width, `${id}: thick`).toBeGreaterThanOrEqual(3);
+      expect(['none', 'normal'], `${id}: no ring`).toContain(s.after);
     }
+  });
+
+  // @spec VISUAL-CLICK-006
+  test('every marker starts at least 8 pixels clear of its control, pulsing or steady', async ({ page }) => {
+    const learn = (page: Page) => page.locator('section[data-stop="calendar"] [data-learn-more]');
+    // Full motion: the box the ring grows from stands clear of the control on every side.
+    await passBothGates(page);
+    // How far the ring's box reaches past the control on its nearest side (its insets are negative).
+    const clearance = (el: Element) => {
+      const a = getComputedStyle(el, '::after');
+      return -Math.max(parseFloat(a.top), parseFloat(a.left), parseFloat(a.right), parseFloat(a.bottom));
+    };
+    for (const id of WITH_POPUP) {
+      await goTo(page, id);
+      expect(await control(page, id).evaluate(clearance), id).toBeGreaterThanOrEqual(8);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await settle(page);
+    expect(await learn(page).evaluate(clearance), 'learn more').toBeGreaterThanOrEqual(8);
+    // Reduced motion: the steady border's offset.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await page.waitForSelector('html[data-ready]');
+    for (const id of WITH_POPUP) {
+      expect(await control(page, id).evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset)), `${id}, reduced`).toBeGreaterThanOrEqual(8);
+    }
+    expect(await learn(page).evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset)), 'learn more, reduced').toBeGreaterThanOrEqual(8);
   });
 });
 

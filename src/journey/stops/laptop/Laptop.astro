@@ -66,9 +66,9 @@ const popupId = 'popup-laptop';
 
   /* While the device and its text are zooming, the highlight border is hidden. @spec JOURNEY-LAPTOP-ZOOM-004 */
   section[data-zoom='moving'] .device-control,
-  section[data-zoom='moving'] .device-control:focus-visible { outline-color: transparent; }
+  section[data-zoom='moving'] .device-control:focus-visible { --ring-color: transparent; }
 
   /* As the device settles the border fades in, and fades out when the visitor scrolls back
      into the zoom-out. @spec JOURNEY-LAPTOP-ZOOM-008 */
-  .laptop-scene .device-control { transition: outline-color 0.3s ease-out; }
+  .laptop-scene .device-control { transition: --ring-color 0.3s ease-out; }
 </style>

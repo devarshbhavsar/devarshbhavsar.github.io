@@ -147,7 +147,8 @@ test.describe('the map', () => {
         const r = (e: Element) => e.getBoundingClientRect();
         const control = s.querySelector('[data-popup-control]')!;
         const cs = getComputedStyle(control);
-        const ring = parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+        // The pulse's furthest reach: it starts --ring-gap out and spreads --ring-spread further.
+        const ring = parseFloat(cs.getPropertyValue('--ring-gap')) + parseFloat(cs.getPropertyValue('--ring-spread'));
         const last = r(s.querySelectorAll('[data-node]')[3].querySelector('[data-node-circle]')!);
         const ringR = (r(s.querySelectorAll('[data-ring]')[2]).width || 0) / 2;
         const g = r(s.querySelector('[data-gather]')!);
@@ -177,7 +178,7 @@ test.describe('arriving', () => {
           opacity: Number(getComputedStyle(zoom).opacity), transform: getComputedStyle(zoom).transform,
           offset: map.left + map.width / 2 - (stage.left + stage.width / 2),
           rings: [...el.querySelectorAll('[data-ring]')].map((r) => r.getBoundingClientRect().width),
-          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).outlineColor,
+          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).getPropertyValue('--ring-color').trim(),
           text: getComputedStyle(el.querySelector('[data-floating-text]')!).visibility,
         };
       });
@@ -198,7 +199,7 @@ test.describe('arriving', () => {
     const frames = await recordFrames<F>(page, 'lineage', `
       const ring = section.querySelectorAll('[data-ring]');
       const last = ring[ring.length - 1];
-      return { reveal: section.dataset.reveal, outline: getComputedStyle(section.querySelector('[data-popup-control]')).outlineColor,
+      return { reveal: section.dataset.reveal, outline: getComputedStyle(section.querySelector('[data-popup-control]')).getPropertyValue('--ring-color').trim(),
         scale: new DOMMatrix(getComputedStyle(last).transform).a };
     `, 2000, () => panInto(page, 'lineage', 1));
     const clear = 'rgba(0, 0, 0, 0)';
@@ -226,7 +227,7 @@ test.describe('arriving', () => {
           x: core.left + core.width / 2, visR: core.left + core.width / 2 - right,
           cal: el.querySelector('[data-node][data-index="0"] [data-node-circle]')!.getBoundingClientRect().left,
           scales: [...el.querySelectorAll('[data-ring]')].map((r) => { const m = getComputedStyle(r).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }),
-          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).outlineColor,
+          outline: getComputedStyle(el.querySelector('[data-popup-control]')!).getPropertyValue('--ring-color').trim(),
         };
       });
       if (!s.inView) {
@@ -342,9 +343,9 @@ test.describe('the hand-off', () => {
       await expectNear(cx(ring), cx(node), 1.5, `ring ${k} on its node`);
     }
     const control = lineage(page).locator('[data-popup-control]');
-    const s = await control.evaluate((el) => ({ color: getComputedStyle(el).outlineColor, anim: getComputedStyle(el).animationName }));
+    const s = await control.evaluate((el) => ({ color: getComputedStyle(el).getPropertyValue('--ring-color').trim(), anim: getComputedStyle(el, '::after').animationName }));
     expect(s.color).toBe(await tokenRgb(page, 'highlight'));
-    expect(s.anim).toBe('popup-control-pulse');
+    expect(s.anim).toBe('ring-pulse');
   });
 
   // @spec JOURNEY-LINEAGE-HAND-001

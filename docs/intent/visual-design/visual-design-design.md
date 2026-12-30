@@ -46,7 +46,7 @@ Every color on the site is a named role, defined once in a single tokens file. S
 | `dark` | `#4A4A4A` | Bezels and dark parts. |
 | `screen` | `#D7ECF6` | Screens, glass, the calendar app's selected areas. |
 | `accent` | `#E5322D` | The circle around today's date on the calendar, the red notification dot it becomes, the visitor's data in transit (the files' top lines, the lineage map's rings around the places holding the name, the name in the machine's window before it is masked, and the machine's lamps as they take it in), and the brief flash around the chat's name field and "Continue as Guest" when the visitor tries to move on without answering, and nothing else. |
-| `highlight` | `#1F6FEB` | The thick border marking a popup control, the pulsing outline around the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
+| `highlight` | `#1F6FEB` | The pulsing ring (a steady border in reduced motion) marking a popup control and the calendar's "learn more", and the focus ring, except on the chat's name field, which shows focus in `teal`. |
 | `signal` | `#F5C518` | The construction sign's stripes, board and small "UNDER construction" sign, and nothing else. |
 | `cone` | `#EE7D22` | The traffic cones at the construction sign, and nothing else. |
 | `backdrop` | `ink` at 50% opacity | The dimmed page behind an open popup. |
@@ -63,9 +63,9 @@ A single line in `ink`, 6 pixels wide, twice the weight of object outlines so it
 
 ## Clickable popup controls
 
-Each stop's popup control (its main object, or on the chat stop the ⓘ badge in the chat on the device's screen) opens that stop's popup. It is marked by a thick border in `highlight` around its outline, so every popup control reads the same way. In full-motion mode the border pulses whenever it is shown, the same gentle grow-and-fade as the outline around the calendar's "learn more", so every highlight marker on the site reads as "click me" the same way. In reduced-motion mode the border is steady.
+Each stop's popup control (its main object, or on the chat stop the ⓘ badge in the chat on the device's screen) opens that stop's popup. In full-motion mode it is marked only by a pulse: every two seconds a ring in `highlight` grows out from a line standing a little clear of the object, spreads a short way and fades out, like a pulse button, so the marker never presses against the drawing and nothing about the object's own outline changes. In reduced-motion mode, and without JavaScript, a steady thick border in `highlight` stands in the same place instead, since without the pulse nothing else would mark the control.
 
-The calendar's "learn more" button, the journey's first action, carries a pulsing outline in `highlight` whenever the calendar is on screen (see `../journey/calendar/calendar-design.md`).
+The calendar's "learn more" button, the journey's first action, carries the same marker whenever the calendar is on screen (see `../journey/calendar/calendar-design.md`).
 
 ## Floating text
 
@@ -86,7 +86,7 @@ Both are free, open-licence fonts, served from the site itself rather than a fon
 
 ## Motion
 
-Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. Two loops are the exception. The highlight pulse marks what can be clicked: around the calendar's "learn more" until the visitor activates it, and around each popup control's border. The buckets stop's copy repeats, because a bulk migration is ongoing work rather than one event (`../journey/buckets/buckets-design.md § The copy`). The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
+Cartoon objects move with gentle, physical character: a slight squash when something lands, a slight stretch when it starts moving, small overshoots that settle. Motion is never decorative looping; things move because the journey moves them. Two loops are the exception. The highlight pulse marks what can be clicked: the ring spreading from the border around the calendar's "learn more" and around each popup control (§ Clickable popup controls). The buckets stop's copy repeats, because a bulk migration is ongoing work rather than one event (`../journey/buckets/buckets-design.md § The copy`). The red dot glides along the wire smoothly. In reduced-motion mode no scene animates (owned by flow).
 
 ## The calendar app
 
@@ -111,7 +111,8 @@ Every other object is drawn as an inline SVG whose fills and strokes use the col
 | Decision | Alternatives considered | Rationale |
 |---|---|---|
 | The event stop's red dot glows: a soft glow and a fading tail, the one exception to flat fills. | A flat red dot like the other objects; several glowing lights. | A notification is a signal in transit; one glowing dot makes it read as a light moving along the wire, and keeping it the only glow on the site keeps it meaningful. |
-| Popup control borders pulse in full motion, with the same pulse as the "learn more" outline. | A steady border; pulsing only until the visitor opens a popup. | One pulse for everything clickable makes the marker read the same everywhere. |
+| Popup controls and "learn more" share one marker: in full motion only a ring that grows from a little clear of the object and fades; in reduced motion a steady border there. | A steady border with a ring spreading from it; the border itself growing and thinning; pulsing only until the visitor opens a popup. | One marker for everything clickable reads the same everywhere. A pulse alone, like a pulse button, draws the eye without a hard line around every drawing, and starting it clear of the object keeps it off the object's outline. The ring is a box shadow, which grows smoothly, where an outline moves a whole pixel at a time and stutters. |
+| The marker's ring is the site's own CSS. | A component library's pulse button (such as Astro Components Kit). | The ring is a few lines of CSS on the site's own drawn objects; a library's buttons would bring its own look and a dependency for one effect, and the HLD asks for a site that does not look assembled from a kit. |
 | Cartoon objects in a clean children's-book style, after Devarsh's reference laptop. | Printed paper objects on a paper surface; a blueprint drawing; transit signage; soft toy-like shapes; hand-drawn doodles. | Objects that are clearly a laptop, a phone, an S3 bucket, a pipeline, an LLM tell the story at a glance, and the calm outlined style feels hand-made rather than generated. |
 | The calendar app is layered: a `chrome` frame with a `surface` calendar card, and its own item colors (`teal`, `violet`). | A single flat surface with ink gridlines; copying a familiar calendar product's palette and controls. | A layered, color-coded app reads as a real product at a glance, which flat lines did not. Its own palette keeps it original, and leaving out non-working controls keeps every visible control honest. |
 | Two looks: a crisp calendar app for the landing page, cartoon objects for the rest. | Cartoon throughout; everything drawn in one printed-ink style. | The landing page should feel like a real app the visitor recognizes before the journey begins; zooming out to reveal it on a cartoon laptop is the bridge between the two looks. |
