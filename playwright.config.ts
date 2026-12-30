@@ -1,9 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Browser tests run against the production build, served by `astro preview`.
+// In the deploy workflow (CI set), the workflow has already built `dist/`, which is what gets
+// published, so the server only serves it; failing tests are retried there and not here.
+// @spec DEPLOY-GATE-003, DEPLOY-GATE-004, DEPLOY-GATE-005
+const CI = !!process.env.CI;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
+  retries: CI ? 2 : 0,
+  reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4322',
   },
@@ -16,9 +23,9 @@ export default defineConfig({
       dependencies: ['desktop'] },
   ],
   webServer: {
-    command: 'npx astro build && npx astro preview --port 4322 --ignore-lock',
+    command: CI ? 'npx astro preview --port 4322 --ignore-lock' : 'npx astro build && npx astro preview --port 4322 --ignore-lock',
     url: 'http://localhost:4322',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !CI,
     timeout: 120_000,
   },
 });
