@@ -52,6 +52,8 @@ const popupId = 'popup-event';
      stage's middle, which is the stop's finished picture. */
   /* (.stage.event-stage: outranks the stage rule that makes a stage's children position: relative.) */
   .stage.event-stage > .event-dot { position: absolute; left: var(--dot-x, 50%); top: 50%; width: 0; height: 0; z-index: 1; }
+  /* Inside the chat device and past the stretch: the light and tail are out of sight; the control stays reachable by Tab. */
+  .event-dot[data-inside] .dot-light, .event-dot[data-inside] .dot-tail { visibility: hidden; }
   .event-stage .dot-control {
     position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
     width: 3.25rem; height: 3.25rem; padding: 0; border-radius: 999px;

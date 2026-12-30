@@ -1,6 +1,6 @@
 # Event stop — EARS Specs
 
-Design: `event-design.md`. "The dot" is the event stop's red dot. "Progress" is the event stop's progress value from 0 to 1 (`../flow/flow-design.md § Stop kinds`). "The device" is the laptop stop's laptop or phone. In full-motion mode the dot "moves" while it travels along the wire, at progress 0 to 0.25 and 0.5 to 1, and is "paused" between 0.25 and 0.5; its place on the screen stays the same throughout. "Steering the view" is defined in `../flow/flow-design.md § The sideways camera`. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
+Design: `event-design.md`. "The dot" is the event stop's red dot. "Progress" is the event stop's progress value from 0 to 1 (`../flow/flow-design.md § Stop kinds`); past the end of the stop's stretch it stays 1. "The device" is the laptop stop's laptop or phone. In full-motion mode the dot "moves" while it travels along the wire, at progress 0 to 0.25 and 0.5 to 1, and is "paused" between 0.25 and 0.5; its place on the screen stays the same throughout. "Steering the view" is defined in `../flow/flow-design.md § The sideways camera`. "Full-motion mode", "reduced-motion mode" and "no-script presentation" are flow's modes.
 
 ## The wire
 
@@ -26,6 +26,7 @@ Design: `event-design.md`. "The dot" is the event stop's red dot. "Progress" is 
 - [x] **JOURNEY-EVENT-TRAVEL-005**: While the page is in full-motion mode and progress is between 0.5 and 1, the event stop shall steer the view right continuously as progress increases, from its own screen at progress 0.5 to the chat stop's screen at progress 1, so that the chat stop's device comes in from the right and the dot is hidden behind it at progress 1.
 - [x] **JOURNEY-EVENT-TRAVEL-006**: While the page is in full-motion mode and progress is between 0 and 1, the event stop shall never steer the view left as progress increases.
 - [x] **JOURNEY-EVENT-TRAVEL-007**: While the page is in full-motion mode, the event stop shall ease the view into and out of each of its two legs (progress 0 to 0.25 and 0.5 to 1), so that over the first 0.01 and the last 0.01 of progress in each leg the view moves less than a quarter of how far it moves over the leg's middle 0.01.
+- [x] **JOURNEY-EVENT-TRAVEL-008**: While the page is in full-motion mode and progress is 1, the event stop shall show no part of the dot, its glow or its tail.
 - [x] **JOURNEY-EVENT-TRAVEL-008**: While the page is in full-motion mode and progress is between 0.5 and 1, the event stop shall show the dot whenever its center is left of the chat stop's device's left side.
 - [x] **JOURNEY-EVENT-TRAVEL-009**: While the page is in full-motion mode and progress is between 0 and 0.25, the event stop shall show the dot whenever its center is right of the laptop stop's device's right side.
 

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openJourney, completeCalendar, stop, stopTop, stopMaxScroll, settle, expectNear } from '../helpers';
+import { openJourney, completeCalendar, completeChat, stop, stopTop, stopMaxScroll, settle, expectNear, panInto } from '../helpers';
 import content from '../../../src/content/stops.json' with { type: 'json' };
 
 /*
@@ -372,6 +372,30 @@ test.describe('the dot’s journey', () => {
         // Clear of the device's outline, the dot is what is drawn at its own center.
         if (r.x < r.left - 14) expect(r.shown, `drawn at ${p.toFixed(3)}, ${size.width}`).toBe(true);
       }
+    }
+  });
+});
+
+test.describe('the dot past its stretch', () => {
+  /** Whether any part of the event dot (core, glow or tail) is drawn inside the window. */
+  const anyShown = (page: Page) => page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#event [data-dot-core], #event [data-dot-glow], #event [data-dot-tail]')].some((e) => {
+      const r = e.getBoundingClientRect();
+      return getComputedStyle(e).visibility === 'visible' && r.right > 0 && r.left < innerWidth && r.width > 0;
+    }));
+
+  // @spec JOURNEY-EVENT-TRAVEL-008
+  test('nothing of the dot shows at the chat stop or in the pan on to the buckets, and it is back when the visitor returns', async ({ page }) => {
+    for (const size of SIZES) {
+      await open(page, { size });
+      await at(page, 1);
+      await completeChat(page, 'Sam');
+      for (const f of [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9]) {
+        await panInto(page, 'buckets', f);
+        expect(await anyShown(page), `no event dot ${f} of the way into the buckets, ${size.width}`).toBe(false);
+      }
+      await at(page, 0.4);
+      expect(await anyShown(page), `the paused dot is back, ${size.width}`).toBe(true);
     }
   });
 });

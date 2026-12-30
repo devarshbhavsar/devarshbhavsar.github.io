@@ -43,6 +43,7 @@ function render(progress: number) {
     // Reduced motion: the finished picture, the dot paused in the middle of the stage.
     stage.style.removeProperty('--dot-x');
     host?.style.removeProperty('clip-path');
+    host?.removeAttribute('data-inside');
     return;
   }
   // The dot is placed in the stage's own coordinates at the middle of the screen. Through the
@@ -62,6 +63,11 @@ function render(progress: number) {
     tail = 2 * Math.min(t, 1 - t);
   }
   stage.style.setProperty('--tail', tail.toFixed(3));
+  // At progress 1 the dot is inside the chat device, and it stays out of sight past the stretch:
+  // there the camera rests this stage off screen while the dot, drawn outside it, would land on screen.
+  // @spec JOURNEY-EVENT-TRAVEL-008
+  if (progress >= 1) host?.setAttribute('data-inside', '');
+  else host?.removeAttribute('data-inside');
   stage.style.setProperty('--dot-x', `${x}px`);
   // The laptop's device is drawn in front of the dot: nothing of the dot, its glow or its tail
   // shows left of the device's right side, so the dot comes out from under it. (The clip is
