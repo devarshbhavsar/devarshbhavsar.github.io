@@ -48,6 +48,10 @@ const DRAWN = {
 const CLEAR = 20;
 // The border's box around the drawing's box (0..PAIR.W across, MID ± HALF down): how far it reaches
 // past each side, negative where it comes inside.
+// How far right of the drawing's box's middle the middle of what is drawn sits; the pair is moved
+// left by as much, so what is drawn, and the border evenly around it, are centered.
+// @spec JOURNEY-BUCKETS-DRAW-002, JOURNEY-BUCKETS-POPUP-004
+const SHIFT = (DRAWN.left + DRAWN.right) / 2 - PAIR.W / 2;
 const reach = {
   left: CLEAR - DRAWN.left,
   right: CLEAR + DRAWN.right - PAIR.W,
@@ -66,7 +70,7 @@ const buckets = [
 ] as const;
 ---
 <StopSection id="buckets" labelledby="stop-buckets-label">
-  <div class="stage buckets-stage" style={`--wall-k: ${WALL_AT_WIRE / PAIR.W}; --reach-l: ${reach.left}; --reach-r: ${reach.right}; --reach-t: ${reach.top}; --reach-b: ${reach.bottom}`}>
+  <div class="stage buckets-stage" style={`--wall-k: ${WALL_AT_WIRE / PAIR.W}; --reach-l: ${reach.left}; --reach-r: ${reach.right}; --reach-t: ${reach.top}; --reach-b: ${reach.bottom}; --shift: ${SHIFT}`}>
     <!-- The wire comes in to the first bucket and leaves the second; none joins them. -->
     <svg class="wire buckets-wire buckets-wire-in" data-wire="in" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
     <svg class="wire buckets-wire buckets-wire-out" data-wire="out" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="100" y2="2" /></svg>
@@ -138,13 +142,13 @@ const buckets = [
   /* --ring: the border's resting distance outside the control, with its thickness (popup-control.css). */
   .buckets-stage { --u: calc(var(--pair-w) / 525); --pair-h: calc(var(--u) * 242); --ring: var(--ring-gap); }
 
-  /* The drawing's box is centered on the stage, both buckets on the wire's line across its middle.
+  /* What the pair draws is centered on the stage, both buckets on the wire's line across its middle.
      The control, and so its border, reaches past that box by --reach-* units on each side, less the
      border's own offset, so the border's inner edge stands evenly clear of the buckets, their handles and the standing files.
      (.stage.buckets-stage: outranks the stage rule that makes a stage's children position: relative.) */
   .stage.buckets-stage > .buckets-control {
     position: absolute; z-index: 1;
-    left: calc(50% - var(--pair-w) / 2 - var(--reach-l) * var(--u) + var(--ring));
+    left: calc(50% - var(--pair-w) / 2 - var(--shift) * var(--u) - var(--reach-l) * var(--u) + var(--ring));
     top: calc(50% - var(--pair-h) / 2 - var(--reach-t) * var(--u) + var(--ring));
     padding: 0; border-radius: 1.25rem; line-height: 0;
   }
@@ -152,8 +156,8 @@ const buckets = [
     margin: calc(var(--reach-t) * var(--u) - var(--ring)) calc(var(--reach-r) * var(--u) - var(--ring)) calc(var(--reach-b) * var(--u) - var(--ring)) calc(var(--reach-l) * var(--u) - var(--ring));
   }
   /* The wire's two pieces end at the buckets' sides, on the wire's line. */
-  .buckets-stage .buckets-wire-in { left: 0; width: calc(50% - var(--pair-w) / 2 + var(--wall)); }
-  .buckets-stage .buckets-wire-out { left: calc(50% + var(--pair-w) / 2 - var(--wall)); width: calc(50% - var(--pair-w) / 2 + var(--wall)); }
+  .buckets-stage .buckets-wire-in { left: 0; width: calc(50% - var(--pair-w) / 2 - var(--shift) * var(--u) + var(--wall)); }
+  .buckets-stage .buckets-wire-out { left: calc(50% + var(--pair-w) / 2 - var(--shift) * var(--u) - var(--wall)); width: calc(50% - var(--pair-w) / 2 + var(--shift) * var(--u) + var(--wall)); }
 
   /* The dot rides the wire from the chat device, outside this stage, into the first bucket, so in
      full motion nothing clips it but the scene's own clip, which keeps it off the chat device and

@@ -40,7 +40,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
             <span class="ln-layout" data-layout={name}>
               <svg data-map viewBox={`${l.box.x} ${l.box.y} ${l.box.w} ${l.box.h}`} aria-hidden="true">
                 {nodes.slice(1).map((n) => (
-                  <path class="ln-chevron" data-chevron transform={`translate(${n.x - l.spacing / 2} 0) scale(${l.chevron})`} d="M-5,-8 L4,0 L-5,8" />
+                  <path class="ln-chevron" data-chevron transform={`translate(${n.x - l.spacing / 2} 0) scale(${l.chevron})`} d="M-4.5,-8 L4.5,0 L-4.5,8" />
                 ))}
                 {nodes.map((n) => (
                   <g data-node data-index={n.i} data-lit={n.lit ? '' : undefined} transform={`translate(${n.x} 0)`}>
@@ -85,14 +85,18 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
      scroll-to-continue pill: its words on wide screens, its chevron alone on tall ones. */
   .stage.lineage-stage {
     display: block; padding: 0; --row-k: var(--row-k-wide); --box-k: var(--box-k-wide);
-    --map-w: calc(min(calc(62 * var(--vw)), calc(87 * var(--vw)) - 380px) * var(--row-k));
+    /* The border keeps the dot's room on both sides of the drawing, so the row is centered.
+       @spec JOURNEY-LINEAGE-MAP-012 */
+    --dot-room: 28px;
+    --map-w: calc(min(calc(71.3 * var(--vw)), calc(100 * var(--vw)) - 437px) - 2 * var(--dot-room));
   }
-  /* On a tall screen the map takes the same room, its nodes closer together and so drawn larger.
+  /* On a tall screen the map takes the room a phone leaves beside the pill, its nodes closer
+     together and so drawn larger.
      @spec JOURNEY-LINEAGE-MAP-006, JOURNEY-LINEAGE-MAP-009, JOURNEY-LINEAGE-MAP-011 */
   @media (max-aspect-ratio: 999/1000) {
     .stage.lineage-stage {
       --row-k: var(--row-k-tall); --box-k: var(--box-k-tall);
-      --map-w: min(calc(73.6 * var(--vw)), calc(100 * var(--vw)) - 161px);
+      --map-w: calc(min(calc(73.6 * var(--vw)), calc(100 * var(--vw)) - 155px) - 2 * var(--dot-room));
     }
   }
   .lineage-stage { --map-h: calc(var(--map-w) * var(--box-k)); }
@@ -105,7 +109,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   }
   .stage.lineage-stage > .lineage-control {
     position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    padding: 0; border-radius: 1.25rem; line-height: 0;
+    padding: 0 var(--dot-room); border-radius: 1.25rem; line-height: 0;
   }
   .lineage-stage .lineage-object { display: block; width: var(--map-w); }
   .lineage-stage .lineage-zoom { position: relative; display: block; }
@@ -125,6 +129,7 @@ const pail = 'M-11,-7 L11,-7 L8,11 Q0,14 -8,11 Z';
   }
   /* @spec JOURNEY-LINEAGE-MAP-010 */
   @media (max-aspect-ratio: 999/1000) { .ln-label { font-size: 0.75rem; } }
+  @media (max-aspect-ratio: 999/1000) and (max-width: 379px) { .ln-label { font-size: calc(3 * var(--vw)); } }
   .ln-label-lit { color: var(--accent); font-weight: 600; }
 
   /* The red dot at the gathering point (relative to the stage), shown only by the scene. */

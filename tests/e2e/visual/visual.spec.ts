@@ -362,7 +362,8 @@ test.describe('the screen', () => {
           const m = await stop(page, id).evaluate((sec) => {
             const r = (q: string) => sec.querySelector(q)?.getBoundingClientRect() ?? null;
             const stage = sec.getBoundingClientRect();
-            const o = r('[data-main-object]')!;
+            // The object as framed: its popup control's border where it has one, else the object.
+            const o = r('[data-popup-control]') ?? r('[data-main-object]')!;
             const t = r('[data-floating-text]');
             const wires = [...sec.querySelectorAll('[data-wire]')].map((w) => w.getBoundingClientRect()).filter((w) => w.width > 0);
             return {

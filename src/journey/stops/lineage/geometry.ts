@@ -9,8 +9,6 @@ export const R = 26;
 export const NODES = 4;
 /** The nodes holding the visitor's name: the chat and the two buckets. */
 export const LIT = [1, 2, 3];
-/** Room kept around a dot resting at the gathering point. */
-const DOT_ROOM = 36;
 
 export type LayoutName = 'wide' | 'tall';
 
@@ -22,26 +20,29 @@ export interface Layout {
   /** The chevrons' size, against the wide spacing's. */
   chevron: number;
   nodeX(i: number): number;
-  /** The gathering point: just past the last node's ring. */
+  /** The gathering point as drawn, just past the last node's ring; the scene moves it so that a
+   *  dot resting there stands `dotClear` pixels clear of the last circle at the drawing's scale. */
   gatherX: number;
+  dotClear: number;
   /** The row of nodes, from the first circle's left edge to the last one's right edge. */
   row: { left: number; right: number };
-  /** The drawing's box, centered on the wire's line: the row with the rings' room around it,
-   *  reaching right far enough to hold a dot resting at the gathering point. */
+  /** The drawing's box, centered on the wire's line and on the row: the row with the rings' room
+   *  around it. The dot's room is kept outside the drawing, by the border, on both sides. */
   box: { x: number; y: number; w: number; h: number };
 }
 
-function layout(spacing: number, ringGap: number, chevron: number): Layout {
-  const ringR = R + ringGap;
+/** A spacing's geometry. */
+function layout(o: { spacing: number; ringGap: number; chevron: number; dotClear: number }): Layout {
+  const { spacing, chevron, dotClear } = o;
+  const ringR = R + o.ringGap;
   const nodeX = (i: number) => i * spacing;
-  const gatherX = nodeX(NODES - 1) + ringR + 16;
-  const left = -ringR - 6;
-  const right = gatherX + DOT_ROOM + 6;
-  return { spacing, ringR, chevron, nodeX, gatherX, row: { left: -R, right: nodeX(NODES - 1) + R }, box: { x: left, y: -64, w: right - left, h: 128 } };
+  const last = nodeX(NODES - 1);
+  const room = ringR + 6;
+  return { spacing, ringR, chevron, nodeX, gatherX: last + ringR + 16, dotClear, row: { left: -R, right: last + R }, box: { x: -room, y: -64, w: last + 2 * room, h: 128 } };
 }
 
-// @spec JOURNEY-LINEAGE-MAP-009
+// @spec JOURNEY-LINEAGE-MAP-009, JOURNEY-LINEAGE-MAP-012, JOURNEY-LINEAGE-MAP-013, JOURNEY-LINEAGE-MAP-014
 export const LAYOUTS: Record<LayoutName, Layout> = {
-  wide: layout(160, 8, 1),
-  tall: layout(76, 6, 0.7),
+  wide: layout({ spacing: 160, ringGap: 8, chevron: 1, dotClear: 12 }),
+  tall: layout({ spacing: 84, ringGap: 3, chevron: 1.1, dotClear: 3.5 }),
 };

@@ -163,7 +163,13 @@ test.describe('the picture', () => {
     for (const size of [WIDE, TALL]) {
       await open(page, { size });
       const p = await box(pair(page));
-      await expectNear(cx(p), (await screenSize(page)).w / 2, 2, `pair centered at ${size.width}`);
+      // What is drawn: from the first bucket's left side to the second bucket's handle at its furthest.
+      const drawn = await buckets(page).evaluate((el) => {
+        const first = el.querySelector('[data-bucket="first"] [data-bucket-outline]')!.getBoundingClientRect();
+        const handle = el.querySelector('[data-bucket="second"] [data-handle]')!.getBoundingClientRect();
+        return { left: first.left, right: handle.right };
+      });
+      await expectNear((drawn.left + drawn.right) / 2, (await screenSize(page)).w / 2, 2, `pair centered as drawn at ${size.width}`);
       const ratio = p.width / (await screenSize(page)).w;
       const [lo, hi] = size.width >= size.height ? [0.45, 0.55] : [0.65, 0.75];
       expect(ratio, `pair width at ${size.width}`).toBeGreaterThanOrEqual(lo);
@@ -601,6 +607,14 @@ test.describe('the popup control', () => {
       const style = await control.evaluate((el) => ({ color: getComputedStyle(el).getPropertyValue('--ring-color').trim(), anim: getComputedStyle(el, '::after').animationName }));
       expect(style.color).toBe(await tokenRgb(page, 'highlight'));
       expect(style.anim, reduced ? 'steady' : 'pulsing').toBe(reduced ? 'none' : 'ring-pulse');
+    }
+  });
+
+  // @spec JOURNEY-BUCKETS-POPUP-004
+  test('the border is centered on the screen', async ({ page }) => {
+    for (const size of [WIDE, TALL, { width: 1440, height: 900 }, { width: 360, height: 780 }]) {
+      await open(page, { size });
+      await expectNear(cx(await box(buckets(page).locator('[data-popup-control]'))), (await screenSize(page)).w / 2, 2, `border centered at ${size.width}`);
     }
   });
 

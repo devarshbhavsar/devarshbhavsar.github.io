@@ -4,7 +4,7 @@
 // gathering point and the map slides off with its stage. All of it follows the scroll both ways.
 // Design: docs/intent/journey/lineage/lineage-design.md
 import type { StopScene } from '../../scene';
-import { LAYOUTS, LIT, type Layout, type LayoutName } from './geometry';
+import { LAYOUTS, LIT, NODES, R, type Layout, type LayoutName } from './geometry';
 import { clamp01, easeInOutCubic } from '../../motion';
 
 /** The stop's progress at which the rings have gathered into the dot. */
@@ -16,7 +16,7 @@ const DOT_R = 14;
 let section: HTMLElement | null = null;
 let stage: HTMLElement | null = null;
 /** Each spacing's drawing of the map; only the one for the screen's shape shows. */
-interface Drawing { l: Layout; rings: SVGCircleElement[]; gather: SVGCircleElement | null; calendar: Element | null }
+interface Drawing { l: Layout; svg: SVGSVGElement | null; rings: SVGCircleElement[]; gather: SVGCircleElement | null; calendar: Element | null }
 let drawings: Drawing[] = [];
 let dot: HTMLElement | null = null;
 let arrival: HTMLElement | null = null;
@@ -57,11 +57,28 @@ function setLit(on: boolean) {
   }
 }
 
+/**
+ * The gathering point in a drawing's units: a dot resting there stands the layout's set distance
+ * clear of the last circle, whatever the drawing's scale; the drawing's point is kept on it.
+ * @spec JOURNEY-LINEAGE-MAP-013
+ */
+function gatherX(d: Drawing) {
+  const { l } = d;
+  if (!d.svg) return l.gatherX;
+  const scale = d.svg.getBoundingClientRect().width / l.box.w;
+  if (!scale) return l.gatherX;
+  const x = l.nodeX(NODES - 1) + R + (DOT_R + l.dotClear) / scale;
+  d.gather?.setAttribute('cx', `${x}`);
+  return x;
+}
+
 /** Place every ring, in both drawings: `g` of the way from its node to the gathering point, at scale `s`. */
 function placeRings(g: number, s: number) {
-  for (const { l, rings } of drawings) {
+  for (const d of drawings) {
+    const { l, rings } = d;
+    const to = gatherX(d);
     rings.forEach((ring, k) => {
-      const dx = (l.gatherX - l.nodeX(LIT[k])) * g;
+      const dx = (to - l.nodeX(LIT[k])) * g;
       // Shrinking to the dot's size as it goes.
       const shrink = 1 - g * (1 - 7 / l.ringR);
       ring.style.transform = `translate(${dx}px, 0) scale(${s * shrink})`;
@@ -132,6 +149,7 @@ export const scene: StopScene = {
     stage = el.querySelector<HTMLElement>('.lineage-stage');
     drawings = [...el.querySelectorAll<HTMLElement>('[data-layout]')].map((d) => ({
       l: LAYOUTS[d.dataset.layout as LayoutName],
+      svg: d.querySelector<SVGSVGElement>('[data-map]'),
       rings: [...d.querySelectorAll<SVGCircleElement>('[data-ring]')],
       gather: d.querySelector<SVGCircleElement>('[data-gather]'),
       calendar: d.querySelector('[data-node][data-index="0"] [data-node-circle]'),

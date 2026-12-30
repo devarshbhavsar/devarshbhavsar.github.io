@@ -5,7 +5,7 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 ## The picture
 
 - [x] **JOURNEY-BUCKETS-DRAW-001**: The buckets stop shall draw two buckets of the same drawing side by side, each a pail with an open rim, walls tapering to a narrower bottom, and a handle pivoting on a stud on its front whose arm reaches out past the bucket's right wall, in the `body`, `shade`, `dark` and `ink` roles, with no text or logo on them.
-- [x] **JOURNEY-BUCKETS-DRAW-002**: The buckets stop shall center the pair horizontally on the screen, within 2 pixels.
+- [x] **JOURNEY-BUCKETS-DRAW-002**: The buckets stop shall center what the pair draws, from the first bucket's left side to the far end of the second bucket's handle, horizontally on the screen, within 2 pixels.
 - [x] **JOURNEY-BUCKETS-DRAW-003**: The buckets stop shall center each bucket vertically on the wire's line, within 2 pixels.
 - [x] **JOURNEY-BUCKETS-DRAW-004**: While the screen is at least as wide as it is tall, the buckets stop shall make the pair between 45% and 55% of the screen's width.
 - [x] **JOURNEY-BUCKETS-DRAW-005**: While the screen is taller than it is wide, the buckets stop shall make the pair between 65% and 75% of the screen's width.
@@ -55,6 +55,7 @@ Design: `buckets-design.md`. "The buckets" are the buckets stop's two drawn buck
 - [x] **JOURNEY-BUCKETS-POPUP-001**: The buckets stop shall make the pair its popup control, so that activating either bucket opens the buckets stop's popup.
 - [x] **JOURNEY-BUCKETS-POPUP-002**: The buckets stop shall show one `highlight` border around the pair, pulsing in full-motion mode and steady otherwise.
 - [x] **JOURNEY-BUCKETS-POPUP-003**: The buckets stop shall keep the inner edge of the pair's `highlight` border clear of both buckets, their handles and their standing files by between 10% and 20% of one bucket's drawn width on every side, the gaps on the four sides differing by no more than 3% of that width.
+- [x] **JOURNEY-BUCKETS-POPUP-004**: The buckets stop shall center the pair's `highlight` border horizontally on the screen, within 2 pixels.
 
 ## Floating text
 

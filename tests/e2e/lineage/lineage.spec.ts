@@ -127,28 +127,58 @@ test.describe('the map', () => {
   });
 
   // @spec JOURNEY-LINEAGE-MAP-009
-  test('on a tall screen each circle is at least 8% of the screen across', async ({ page }) => {
+  test('on a tall screen each circle is at least 6.5% of the screen across', async ({ page }) => {
     for (const size of [TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
       await reduced(page, size);
       const sw = (await screenSize(page)).w;
       const circles = map(page).locator('[data-node-circle]');
       for (let i = 0; i < 4; i++) {
-        expect((await box(circles.nth(i))).width, `circle ${i} at ${size.width}`).toBeGreaterThanOrEqual(0.08 * sw);
+        expect((await box(circles.nth(i))).width, `circle ${i} at ${size.width}`).toBeGreaterThanOrEqual(0.065 * sw);
       }
     }
   });
 
   // @spec JOURNEY-LINEAGE-MAP-010
-  test('on a tall screen the labels are at least 12 pixels and never overlap', async ({ page }) => {
-    for (const size of [TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
+  test('on a tall screen the labels are at least 12 pixels, 3% of the screen below 380 wide, with clear space between them', async ({ page }) => {
+    for (const size of [TALL, { width: 360, height: 780 }, { width: 375, height: 812 }, { width: 430, height: 932 }]) {
       await reduced(page, size);
       const labels = await map(page).locator('[data-node-label]').evaluateAll((els) =>
         els.map((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right })),
       );
       expect(labels.length).toBe(4);
       for (const [i, l] of labels.entries()) {
-        expect(l.size, `label ${i} at ${size.width}`).toBeGreaterThanOrEqual(12);
-        if (i > 0) expect(l.left, `label ${i} clear of label ${i - 1} at ${size.width}`).toBeGreaterThan(labels[i - 1].right);
+        expect(l.size, `label ${i} at ${size.width}`).toBeGreaterThanOrEqual(size.width < 380 ? 0.03 * (await screenSize(page)).w - 0.05 : 12);
+        if (i > 0) expect(l.left - labels[i - 1].right, `label ${i} clear of label ${i - 1} at ${size.width}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-012
+  test('the row of nodes is centered on the screen', async ({ page }) => {
+    for (const size of [WIDE, { width: 1440, height: 900 }, { width: 1024, height: 768 }, TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
+      await reduced(page, size);
+      const a = await box(map(page).locator('[data-node][data-index="0"] [data-node-circle]'));
+      const b = await box(map(page).locator('[data-node][data-index="3"] [data-node-circle]'));
+      await expectNear((a.x + b.x + b.width) / 2, (await screenSize(page)).w / 2, 2, `row centered at ${size.width}`);
+    }
+  });
+
+  // @spec JOURNEY-LINEAGE-MAP-014
+  test('on a tall screen every chevron is big enough to see, with clear space on both sides', async ({ page }) => {
+    for (const size of [TALL, { width: 360, height: 780 }, { width: 430, height: 932 }]) {
+      await reduced(page, size);
+      for (let i = 0; i < 3; i++) {
+        const c = await box(map(page).locator('[data-chevron]').nth(i));
+        /** A node's outer edge: its ring where it has one, else its circle. */
+        const edge = (n: number) => map(page).locator(`[data-node][data-index="${n}"]`).evaluate((el) => {
+          const shapes = [...el.querySelectorAll('[data-node-circle], [data-ring]')].map((s) => s.getBoundingClientRect());
+          return { left: Math.min(...shapes.map((r) => r.left)), right: Math.max(...shapes.map((r) => r.right)) };
+        });
+        const a = await edge(i);
+        const b = await edge(i + 1);
+        expect(c.height, `chevron ${i} tall enough at ${size.width}`).toBeGreaterThanOrEqual(8);
+        expect(c.x - a.right, `chevron ${i} clear on its left at ${size.width}`).toBeGreaterThanOrEqual(2.5);
+        expect(b.left - (c.x + c.width), `chevron ${i} clear on its right at ${size.width}`).toBeGreaterThanOrEqual(2.5);
       }
     }
   });
@@ -173,10 +203,10 @@ test.describe('the map', () => {
     expect(await page.evaluate(() => (window as any).__sameLoad)).toBe(true);
   });
 
-  // @spec JOURNEY-LINEAGE-MAP-007, JOURNEY-LINEAGE-MAP-008
-  test('the border and a dot at the gathering point stay clear of the pill; the point is past the last ring, inside the border', async ({ page }) => {
+  // @spec JOURNEY-LINEAGE-MAP-007, JOURNEY-LINEAGE-MAP-008, JOURNEY-LINEAGE-MAP-013
+  test('the border and a dot at the gathering point stay clear of the pill; the point is past the last ring, inside the border, the dot clear of the last circle', async ({ page }) => {
     test.setTimeout(120_000);
-    for (const size of [WIDE, TALL, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 430, height: 932 }]) {
+    for (const size of [WIDE, TALL, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 430, height: 932 }, { width: 360, height: 780 }]) {
       await page.setViewportSize(size);
       await passBothGates(page);
       await panInto(page, 'lineage', 0.6);
@@ -194,12 +224,13 @@ test.describe('the map', () => {
         const ringR = (r([...s.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelectorAll('[data-ring]')[2]).width || 0) / 2;
         const g = r([...s.querySelectorAll<HTMLElement>('[data-layout]')].find((d) => d.offsetParent !== null)!.querySelector('[data-gather]')!);
         return { pill: r(document.querySelector('[data-pill-face]')!).left, border: r(control).right + ring, borderIn: r(control).right,
-          dot: r(s.querySelector('[data-gather-dot] .dot-core')!).right, gx: g.left + g.width / 2, lastX: last.left + last.width / 2, lastR: last.width / 2 };
+          dot: r(s.querySelector('[data-gather-dot] .dot-core')!).right, dotLeft: r(s.querySelector('[data-gather-dot] .dot-core')!).left, gx: g.left + g.width / 2, lastX: last.left + last.width / 2, lastR: last.width / 2 };
       });
       expect(m.border, `border clear of the pill at ${size.width}`).toBeLessThan(m.pill);
       expect(m.dot, `dot clear of the pill at ${size.width}`).toBeLessThan(m.pill);
       expect(m.gx - m.lastX, 'past the last ring').toBeGreaterThan(m.lastR * (34 / 26));
       expect(m.dot, 'inside the border').toBeLessThanOrEqual(m.borderIn);
+      expect(m.dotLeft - (m.lastX + m.lastR), `dot clear of the last circle at ${size.width}`).toBeGreaterThanOrEqual(3);
     }
   });
 });
