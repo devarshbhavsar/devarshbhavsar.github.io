@@ -122,8 +122,10 @@ test.describe('the device’s screen', () => {
       const inCopy = await page.evaluate(() => !!document.activeElement?.closest('section[data-stop="laptop"] [data-device-screen]'));
       expect(inCopy, `Tab ${i}`).toBe(false);
     }
-    // Tabbing can carry the page on to later stops; come back to the device's screen to click.
+    // Tabbing carries focus, and the page with it, on to later stops; start afresh to click.
+    await open(page, { size: { width: 1280, height: 800 } });
     await at(page, 1);
+    await expect(screen(page)).toHaveCount(1);
     const learn = screen(page).locator('[data-learn-more]');
     const url = page.url();
     await learn.click({ force: true });
